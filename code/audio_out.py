@@ -38,9 +38,17 @@ class AudioOut:
         """Play a short sound now (interrupts the reading, which then continues)."""
         self.prompts.put(np.asarray(audio, dtype=np.int16))
 
-    def clear_prompts(self):
+    def clear_waiting(self):
+        """Drop prompts that have not started yet (the current one finishes)."""
         while not self.prompts.empty():
-            self.prompts.get_nowait()
+            try:
+                self.prompts.get_nowait()
+            except queue.Empty:
+                break
+
+    def clear_prompts(self):
+        """Drop all prompts, also the one playing now."""
+        self.clear_waiting()
         self._prompt = None
 
     def _next(self):
@@ -58,15 +66,28 @@ class AudioOut:
                 return b, "speech"
         return None, "silence"
 
-    def _run(self):
-        silence = np.zeros(self.block, np.int16)
+    def _open(self):
         if self.fake:
-            stream = None
-        else:
-            import sounddevice as sd
-            stream = sd.OutputStream(samplerate=self.sr, channels=1, dtype="int16",
-                                     blocksize=self.block, device=self.device)
-            stream.start()
+            return None
+        import sounddevice as sd
+        stream = sd.OutputStream(samplerate=self.sr, channels=1, dtype="int16",
+                                 blocksize=self.block, device=self.device)
+        stream.start()
+        return stream
+
+    def _run(self):
+        """Week 6: if the sound device fails (USB card unplugged, Bluetooth
+        speaker off), wait and open it again instead of stopping for good."""
+        while not self._stop.is_set():
+            try:
+                self._loop()
+            except Exception as e:
+                print("audio device error, retrying in 2 s:", e)
+                time.sleep(2.0)
+
+    def _loop(self):
+        silence = np.zeros(self.block, np.int16)
+        stream = self._open()
         try:
             while not self._stop.is_set():
                 b, kind = self._next()

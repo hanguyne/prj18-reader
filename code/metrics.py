@@ -12,6 +12,7 @@ import csv
 import datetime
 import platform
 import subprocess
+import threading
 from pathlib import Path
 
 
@@ -42,6 +43,7 @@ def device_name():
 
 class Metrics:
     FIELDS = ["time", "run_id", "device", "image", "stage", "value", "temp_c"]
+    _lock = threading.Lock()            # several threads log at the same time
 
     def __init__(self, csv_path):
         self.path = Path(csv_path)
@@ -52,7 +54,7 @@ class Metrics:
                 csv.writer(f).writerow(self.FIELDS)
 
     def log(self, run_id, stage, value, image=""):
-        with open(self.path, "a", newline="") as f:
+        with self._lock, open(self.path, "a", newline="") as f:
             csv.writer(f).writerow([
                 datetime.datetime.now().isoformat(timespec="seconds"), run_id,
                 self.device, image, stage,

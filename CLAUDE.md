@@ -141,12 +141,13 @@ prj18-reader/                  ← repo GitHub
 ├── .gitignore
 ├── requirements.txt
 ├── config.yaml
-├── code/                      # audio_out, capture, config, input_keyboard, metrics, ocr,
-│                              # pipeline, player, preprocess, run_v0, textproc, tts,
-│                              # buttons_test, tts_bench
+├── code/                      # main.py (chạy sản phẩm), controller.py (4 nút, phiên, lỗi),
+│                              # capture, pipeline, preprocess, ocr, textproc, tts, player,
+│                              # audio_out, feedback (píp), prompts (câu báo lỗi), config,
+│                              # metrics, input_keyboard; run_v0, buttons_test, tts_bench
 ├── deploy/                    # (trống)
 ├── eval/
-│   ├── eval_accuracy.py, summarize.py
+│   ├── eval_accuracy.py, summarize.py, test_controller.py
 │   └── results/
 ├── tools/                     # make_pages.py, build_metadata.py, rename_photos.py
 ├── modeling/
@@ -209,7 +210,7 @@ Quy ước:
 - **Mọi việc đều để lại bằng chứng cho báo cáo:** file kết quả, log, ảnh, sơ đồ, lịch sử commit.
 
 **Chạy code**
-- Luôn chạy từ **thư mục gốc** (`cd ~/prj18-reader`), ví dụ `python code/run_v0.py`, `python eval/eval_accuracy.py`. Đường dẫn trong `config.yaml` tính từ thư mục gốc: `models/`, `dataset/`.
+- Luôn chạy từ **thư mục gốc** (`cd ~/prj18-reader`): sản phẩm `python code/main.py`; kiểm tra hành vi nút `python eval/test_controller.py`; đo CER `python eval/eval_accuracy.py`. Đường dẫn trong `config.yaml` tính từ thư mục gốc: `models/`, `dataset/`.
 - Dùng `.venv` ở thư mục gốc. Gói mới thì thêm vào `requirements.txt`, không cài lẻ.
 - Laptop dùng Ubuntu, Python 3.14. Trên Pi, OpenCV, numpy và Picamera2 lấy từ `apt`, và venv được tạo với `--system-site-packages`.
 
@@ -217,7 +218,8 @@ Quy ước:
 - **Code chỉ sửa ở bản ngoài** (`code/`, `eval/`, `tools/`, `modeling/`, `deploy/`, `config.yaml`). Không chép code vào `weeks/`.
 - **Không sửa `weeks/week1`, `weeks/week2`, `weeks/guides`** (bản lưu). Thư mục của tuần hiện tại trong `weeks/` chỉ chứa báo cáo tuần, ghi chú và kết quả thử nghiệm nháp.
 - **Git:** commit thường xuyên; cuối mỗi tuần đánh tag `weekN`; bản nộp cuối kỳ tag `v1.0`.
-- Mỗi bước pipeline là **một hàm riêng**: `capture()`, `preprocess()`, `ocr()`, `order_layout()`, `split_sentences()`, `speak()`, `on_button()`.
+- Mỗi bước pipeline là **một hàm riêng** (`code/pipeline.py`): `find_page()` → `sharpness()` → `clean_page()` → `read_text()` → `to_sentences()`. `controller.py` chạy từng bước, kiểm tra lỗi theo bảng ở mục 1.4a và dừng/tạm dừng giữa hai bước. Nút được xử lý ở `Controller.handle()`.
+- Sau mỗi thay đổi ở `controller.py`, `player.py`, `pipeline.py`: chạy `python eval/test_controller.py`, phải ra ALL PASS.
 - Tham số theo ngôn ngữ (gói OCR, giọng Piper), camera và kiểu nút **khai báo trong `config.yaml`**, không viết cứng trong code: `camera_source: file | webcam | picamera`, `input: keyboard | gpio`.
 - Pi 5 **không dùng `RPi.GPIO`**. Phải dùng `gpiozero` (backend `lgpio`).
 - Camera Module 3 chỉ chạy với thư viện **Picamera2** bản mới. Chụp ở độ phân giải đầy đủ 4608 × 2592; **không bật chế độ HDR** khi chụp trang, vì HDR chỉ cho ảnh tối đa 3 MP.
@@ -246,7 +248,7 @@ Trạng thái 12 việc ở mục 1.5:
 | # | Việc | Trạng thái | Ghi chú |
 |---|---|---|---|
 | 1 | Repo Git + GitHub công khai | Xong (16/12) | https://github.com/hanguyne/prj18-reader (nhánh `main`) |
-| 2 | Code theo thiết kế (laptop) | Đang làm | Pipeline (từ code tuần 2) chạy trên laptop (ảnh file + phím c/p/r/s). Còn khác thiết kế: ĐỌC LẠI mới đọc lại câu hiện tại; TẠM DỪNG chỉ có tác dụng khi đang đọc; chưa có controller, quản lý phiên, tiếng píp; chưa báo lỗi bằng tiếng (lỗi camera làm chương trình dừng hẳn, không thấy trang thì bỏ qua, chưa kiểm tra ảnh mờ, không có chữ thì im lặng) |
+| 2 | Code theo thiết kế (laptop) | Code xong, chờ chạy thử thật | `code/main.py` + `controller.py`: 4 nút, phiên, píp, lỗi 1–5, ĐỌC LẠI cả trang, TẠM DỪNG ở mọi bước. `eval/test_controller.py` ALL PASS (19 kiểm tra, giọng và loa giả lập). Chưa chạy với Piper và loa thật trên laptop. Lỗi 3 đang tắt (`blur_threshold: 0`) cho tới khi có ngưỡng (việc 5). Cần tải giọng `vi_VN-vais1000-medium` để nói câu báo lỗi |
 | 3 | Sắp thứ tự đọc nhiều cột | Chưa làm | Hiện để Tesseract (psm 3) tự xếp thứ tự |
 | 4 | Lên Pi | Đang làm | Camera đã cắm vào Pi và chụp thử được; chưa chạy cả pipeline trên Pi |
 | 5 | Dataset camera thiết bị, ngưỡng ảnh mờ | Chưa làm | Mới có dataset điện thoại (32 ảnh en; `dataset/vi/` trống) |

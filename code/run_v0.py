@@ -112,7 +112,7 @@ def main():
                 print("PAUSE" if r.player.toggle_pause() else "PLAY")
             elif ev == "repeat":
                 print("REPEAT")
-                r.player.repeat()
+                r.player.restart()
             elif ev == "speed":
                 r.change_speed()
             elif ev == "quit":

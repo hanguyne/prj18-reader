@@ -1,17 +1,20 @@
 """
-player.py - Player v0: read a list of sentences aloud, sentence by sentence.
+player.py - Player v1: read a list of sentences aloud, sentence by sentence.
 
 Two threads work at the same time:
-  * producer (here): turns sentence i+1, i+2 into sound with Piper
+  * producer (here): turns the next sentences into sound with Piper
   * AudioOut (audio_out.py): asks next_block() every 46 ms and plays it
-So while sentence 1 is playing, sentence 2 is already being prepared.
+While sentence 1 is playing, sentences 2 and 3 are already prepared.
 
-Controls (week 2): pause/resume, repeat the current sentence, speed.
-A new speed is used for sentences that are not synthesized yet.
-(Week 3 / Player v1: step back, re-synthesize waiting sentences, beep.)
+Controls (CLAUDE.md 1.1):
+  toggle_pause()   pause / resume (reacts within one 46 ms block)
+  restart()        read the whole page again from the beginning (button REPEAT)
+  set_speed(s)     new speed; sentences already prepared at the old speed are
+                   thrown away and made again at the new speed
+
+Each prepared sentence is kept in `cache` as (audio, speed it was made at).
 """
 import threading
-import time
 
 import numpy as np
 
@@ -20,7 +23,7 @@ class Player:
     def __init__(self, tts, audio_out, speed=1.0, lookahead=2, gap_s=0.15):
         self.tts, self.out = tts, audio_out
         self.speed, self.lookahead = speed, lookahead
-        self.gap = np.zeros(int(gap_s * audio_out.sr), np.int16)   # pause between sentences
+        self.gap = np.zeros(int(gap_s * audio_out.sr), np.int16)
         self.cv = threading.Condition()
         self.sentences, self.cache = [], {}
         self.i = 0               # sentence being played
@@ -29,9 +32,12 @@ class Player:
         self.active = self.paused = False
         self.on_first_audio = self.on_done = None
         self._first = False
-        self.stats = {"synth_s": 0.0, "audio_s": 0.0, "first_synth_s": None}
+        self._reset_stats()
         audio_out.source = self.next_block
         threading.Thread(target=self._producer, daemon=True).start()
+
+    def _reset_stats(self):
+        self.stats = {"synth_s": 0.0, "audio_s": 0.0, "first_synth_s": None, "underruns": 0}
 
     # ---------------------------------------------------------- commands
     def load(self, sentences, on_first_audio=None, on_done=None):
@@ -42,22 +48,31 @@ class Player:
             self.active, self.paused = bool(sentences), False
             self.on_first_audio, self.on_done = on_first_audio, on_done
             self._first = True
-            self.stats = {"synth_s": 0.0, "audio_s": 0.0, "first_synth_s": None}
+            self._reset_stats()
             self.cv.notify_all()
+
+    def set_tts(self, tts):
+        """Change the voice (language). Stops the current page."""
+        self.stop()
+        with self.cv:
+            self.tts = tts
 
     def toggle_pause(self):
         with self.cv:
             self.paused = not self.paused
             return self.paused
 
-    def repeat(self):
-        """Start the current sentence again."""
+    def restart(self):
         with self.cv:
-            self.pos = 0
+            self.i = self.pos = 0
+            self.paused = False
+            self.active = bool(self.sentences)
+            self.cv.notify_all()
 
     def set_speed(self, speed):
         with self.cv:
-            self.speed = speed             # v0: only sentences not yet synthesized
+            self.speed = speed       # _next_job() now sees the waiting sentences as "old"
+            self.cv.notify_all()
 
     def stop(self):
         with self.cv:
@@ -65,6 +80,11 @@ class Player:
             self.active = False
             self.sentences, self.cache = [], {}
             self.cv.notify_all()
+
+    def status(self):
+        with self.cv:
+            return {"active": self.active, "paused": self.paused, "index": self.i,
+                    "n": len(self.sentences), "speed": self.speed}
 
     # ------------------------------------------------- AudioOut asks this
     def next_block(self):
@@ -77,17 +97,19 @@ class Player:
                 done_cb = self.on_done
                 block = None
             elif self.i not in self.cache:
-                return None                # not synthesized yet (underrun) -> silence
+                if not self._first:
+                    self.stats["underruns"] += 1     # speech waits for the synthesizer
+                return None
             else:
-                audio = self.cache[self.i]
+                audio = self.cache[self.i][0]
                 n = self.out.block
                 block = audio[self.pos:self.pos + n]
                 self.pos += n
-                if self.pos >= len(audio):  # sentence finished -> next one
-                    self.cache.pop(self.i - 1, None)
+                if self.pos >= len(audio):            # sentence finished -> next one
+                    self.cache.pop(self.i, None)       # finished sentence: free it
                     self.i += 1
                     self.pos = 0
-                    self.cv.notify_all()   # producer may prepare one more
+                    self.cv.notify_all()
                 if self._first:
                     self._first = False
                     first_cb = self.on_first_audio
@@ -103,12 +125,16 @@ class Player:
 
     # ------------------------------------------------------- producer
     def _next_job(self):
-        """Index of the next sentence to synthesize, or None."""
+        """Index of the next sentence to (re)synthesize, or None."""
         if not self.active:
             return None
-        for j in range(self.i, min(self.i + 1 + self.lookahead, len(self.sentences))):
+        last = min(self.i + 1 + self.lookahead, len(self.sentences))
+        for j in range(self.i, last):
             if j not in self.cache:
                 return j
+            playing_now = (j == self.i and self.pos > 0)
+            if self.cache[j][1] != self.speed and not playing_now:
+                return j                              # made at an old speed: make again
         return None
 
     def _producer(self):
@@ -118,15 +144,17 @@ class Player:
                 while j is None:
                     self.cv.wait()
                     j = self._next_job()
-                gen, text, speed = self.gen, self.sentences[j], self.speed
-            audio, dt = self.tts.synth(text, speed)          # slow part, outside the lock
+                gen, text, speed, tts = self.gen, self.sentences[j], self.speed, self.tts
+            audio, dt = tts.synth(text, speed)                 # slow part, outside the lock
             audio = np.concatenate([audio, self.gap])
             with self.cv:
-                if gen != self.gen:                          # page changed meanwhile
+                if gen != self.gen or speed != self.speed:     # page or speed changed meanwhile
                     continue
-                self.cache[j] = audio
+                if j == self.i and self.pos > 0:               # already playing the old one
+                    continue
+                self.cache[j] = (audio, speed)
                 self.stats["synth_s"] += dt
                 self.stats["audio_s"] += len(audio) / self.out.sr
-                if j == 0:
+                if j == 0 and self.stats["first_synth_s"] is None:
                     self.stats["first_synth_s"] = dt
                 self.cv.notify_all()

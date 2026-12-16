@@ -1,0 +1,53 @@
+"""
+main.py - start the reader.
+
+    python code/main.py                    # buttons from config.yaml (input: keyboard | gpio)
+    python code/main.py --bench 10         # 10 automatic captures, to measure TTFA
+
+Keyboard (laptop): c = CHỤP, p = TẠM DỪNG, r = ĐỌC LẠI, s = TỐC ĐỘ, q = quit.
+"""
+import argparse
+import signal
+import sys
+import time
+
+import config
+from controller import Controller
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bench", type=int, default=0, help="N automatic captures (TTFA)")
+    ap.add_argument("--set", action="append", default=[], help="override, e.g. ocr.psm=6")
+    args = ap.parse_args()
+    cfg = config.load(overrides=args.set)
+    ctl = Controller(cfg)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        if args.bench:
+            for k in range(args.bench):
+                print(f"run {k + 1}/{args.bench}")
+                ctl.handle("capture")
+                t = time.time()
+                while not (ctl.first_audio.is_set() or ctl.idle.is_set()) and time.time() - t < 120:
+                    time.sleep(0.05)
+                time.sleep(1.5)                  # hear a little; the next capture stops it
+            print("timings ->", ctl.metrics.path)
+            return
+        if cfg["input"] == "gpio":
+            from input_gpio import gpio_events
+            events = gpio_events(cfg)
+        else:
+            from input_keyboard import keyboard_events
+            events = keyboard_events()
+        print("Ready. Keys: c = CHỤP, p = TẠM DỪNG, r = ĐỌC LẠI, s = TỐC ĐỘ, q = quit")
+        for ev in events:
+            ctl.handle(ev)
+            if not ctl.running:
+                break
+    finally:
+        ctl.close()
+
+
+if __name__ == "__main__":
+    main()

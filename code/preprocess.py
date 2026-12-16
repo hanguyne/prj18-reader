@@ -47,8 +47,18 @@ def find_page_quad(gray, min_area_ratio=0.25):
         for eps in (0.02, 0.03, 0.05):             # try a few simplification levels
             approx = cv2.approxPolyDP(c, eps * peri, True)
             if len(approx) == 4 and cv2.isContourConvex(approx):
+                if _is_frame(approx.reshape(4, 2), small.shape):
+                    continue                     # the photo border, not a page
                 return approx.reshape(4, 2).astype(np.float32) / s
     return None
+
+
+def _is_frame(quad, shape, margin=0.01):
+    """True if all 4 corners lie on the edge of the photo: the "page" found is
+    just the photo border (e.g. only the table is in view -> error 2)."""
+    h, w = shape
+    m = margin * max(h, w)
+    return all(min(x, y, w - 1 - x, h - 1 - y) <= m for x, y in quad)
 
 
 def order_corners(q):
@@ -175,6 +185,20 @@ def preprocess(img, steps=None, long_side=3200):
     info["t_total"] = round(time.perf_counter() - t0, 3)
     info["t_steps"] = {k: round(v, 3) for k, v in t.items()}
     return g, info
+
+
+def sharpness(gray):
+    """How sharp the page is (error 3 "Ảnh bị mờ", CLAUDE.md 1.4a).
+
+    Variance of the Laplacian (edge strength): sharp text -> high, blurred -> low.
+    Measured on the flattened page, resized to 1000 px so the value does not
+    depend on the photo size, and only on its inner 80 % (no page border).
+    """
+    s = 1000.0 / max(gray.shape)
+    g = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    h, w = g.shape
+    inner = g[h // 10: 9 * h // 10, w // 10: 9 * w // 10]
+    return float(cv2.Laplacian(inner, cv2.CV_64F).var())
 
 
 def otsu_v0(img):
