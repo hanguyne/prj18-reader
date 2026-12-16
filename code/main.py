@@ -33,6 +33,10 @@ def main():
                     time.sleep(0.05)
                 time.sleep(1.5)                  # hear a little; the next capture stops it
             print("timings ->", ctl.metrics.path)
+            time.sleep(0.5)                      # let the last values be written
+            sys.path.insert(0, str(config.path(cfg, "eval")))
+            from latency_report import report
+            report(ctl.metrics.path, run=ctl.run_id)
             return
         if cfg["input"] == "gpio":
             from input_gpio import gpio_events
