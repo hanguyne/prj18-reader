@@ -5,7 +5,8 @@ Week 2:
   * drop junk lines (1-2 odd characters, page numbers such as "- 3 -")
   * split into sentences after . ! ? (not after Mr. Dr. e.g. or inside 3.5)
   * cut very long sentences at ; or , so that each TTS piece stays short
-    (a short first piece = the user hears something sooner)
+  * first_chunk: the FIRST piece is cut even shorter (at a comma or a space),
+    because TTFA waits for the synthesis of the first piece only
 """
 import re
 import unicodedata
@@ -60,7 +61,20 @@ def _split_long(sentence, max_chars=MAX_CHARS):
     return parts
 
 
-def split_sentences(text, max_chars=MAX_CHARS):
+def shorten_first(sentences, first_chunk):
+    """Cut the first sentence at a comma (or a space) before `first_chunk` chars."""
+    if not sentences or not first_chunk or len(sentences[0]) <= first_chunk:
+        return sentences
+    s = sentences[0]
+    cut = s.rfind(", ", 20, first_chunk)
+    if cut < 0:
+        cut = s.rfind(" ", 20, first_chunk)
+    if cut < 0:
+        return sentences
+    return [s[:cut + 1].strip(), s[cut + 1:].strip()] + sentences[1:]
+
+
+def split_sentences(text, max_chars=MAX_CHARS, first_chunk=0):
     sentences = []
     for para in clean(text):
         start = 0
@@ -80,7 +94,7 @@ def split_sentences(text, max_chars=MAX_CHARS):
     out = []
     for s in sentences:
         out += _split_long(s, max_chars)
-    return out
+    return shorten_first(out, first_chunk)
 
 
 if __name__ == "__main__":

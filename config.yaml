@@ -17,6 +17,8 @@ webcam: {index: 0, width: 1920, height: 1080}
 picamera: {width: 4608, height: 2592, autofocus: true}
 
 capture:
+  rotate: 0                       # 0 | 90 | 180 | 270 (clockwise): how the camera is mounted;
+                                  # 90/270 = A4 long side along the long side of the 16:9 photo
   blur_threshold: 0               # sharpness below this = error 3 "Ảnh bị mờ"; 0 = off until
                                   # calibrated on the device dataset (CLAUDE.md 1.5, task 5)
 
@@ -36,6 +38,11 @@ layout:                           # reading order (WP2), code/layout.py
   col_gap_factor: 0.8
   para_gap: 0.8                   # vertical gap > 0.8 x letter height = new paragraph
   min_line_conf: 30               # lines below this confidence with <= 3 letters are junk
+
+textproc:
+  max_chars: 220                  # longer sentences are cut at ; or ,
+  first_chunk: 0                  # > 0: cut the first sentence before this many letters
+                                  # (shorter first TTS piece -> lower TTFA); 0 = off
 
 # ---- speech --------------------------------------------------------------
 tts:

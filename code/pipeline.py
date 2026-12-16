@@ -43,7 +43,8 @@ def read_text(clean, cfg, lang=None):
 
 
 def to_sentences(text, cfg):
-    return split_sentences(text)
+    tp = cfg.get("textproc", {})
+    return split_sentences(text, tp.get("max_chars", 220), tp.get("first_chunk", 0))
 
 
 def process(img, cfg, lang=None):

@@ -9,12 +9,19 @@ camera_source in config.yaml:
     file      read image_path (laptop, no camera)
     webcam    USB webcam with OpenCV
     picamera  Camera Module 3 with Picamera2 (Pi only)
+
+capture.rotate in config.yaml (0 | 90 | 180 | 270, clockwise): how the camera is
+mounted. The photo is turned right after capture, so the rest of the pipeline
+always sees the page upright. Example: camera turned by 90 degrees so that the
+long side of the A4 page lies along the long side of the 16:9 photo.
 """
 import time
 
 import cv2
 
 from config import path
+
+ROTATE = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
 
 
 class Camera:
@@ -60,6 +67,9 @@ class Camera:
                 self.dev.set_controls({"AfMode": controls.AfModeEnum.Auto})
                 self.dev.autofocus_cycle()           # blocks until the lens is focused
             img = self.dev.capture_array("main")
+        rot = int(self.cfg.get("capture", {}).get("rotate", 0)) % 360
+        if rot:
+            img = cv2.rotate(img, ROTATE[rot])
         return img, time.perf_counter() - t
 
     def close(self):
@@ -71,9 +81,12 @@ class Camera:
 
 
 if __name__ == "__main__":
-    # Test: python code/capture.py   -> saves cam.jpg
+    # Test: python code/capture.py --set camera_source=picamera --set capture.rotate=90
+    #       -> saves cam.jpg (after rotation): is the page upright and complete?
+    import sys
     import config
-    cfg = config.load()
+    sets = [a for k, a in zip(sys.argv, sys.argv[1:]) if k == "--set"]
+    cfg = config.load(overrides=sets)
     cam = Camera(cfg)
     img, t = cam.grab()
     cam.close()
