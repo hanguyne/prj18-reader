@@ -273,8 +273,8 @@ class Controller:
         # 5. sentences -> error 4
         s.sentences = to_sentences(s.text, cfg)
         log("n_sentences", len(s.sentences))
-        print(f"  {len(s.sentences)} sentences, skew {cinfo['skew_deg']} deg, "
-              f"{oinfo.get('columns', '?')} column(s)")
+        cols = f", {oinfo['columns']} column(s)" if oinfo.get("columns") else ""
+        print(f"  {len(s.sentences)} sentences, skew {cinfo['skew_deg']} deg{cols}")
         if not s.sentences:
             return self._fail(s, 4)
         if not self._checkpoint(s):              # paused here = start reading paused
