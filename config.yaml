@@ -24,7 +24,18 @@ capture:
 preprocess:
   steps: [page, deskew, light, clahe]   # remove a step to switch it off
   long_side: 3200                 # size of the straightened page (about 300 DPI for A4)
-ocr: {oem: 1, psm: 3}
+ocr:
+  oem: 1                          # 1 = LSTM neural network engine
+  psm: 3                          # page segmentation mode: 3 auto, 4 one column, 6 one block
+  tessdata: apt                   # apt | fast | best  (see code/ocr.py)
+  threads: 0                      # OMP_THREAD_LIMIT for Tesseract; 0 = Tesseract default
+layout:                           # reading order (WP2), code/layout.py
+  method: xycut                   # xycut = our layout.py | tesseract = Tesseract's own order
+  wide_ratio: 0.6                 # a line wider than 60 % of the text = title / 1-column line
+  gap_factor: 1.2                 # space > 1.2 x letter height inside a line = column gap
+  col_gap_factor: 0.8
+  para_gap: 0.8                   # vertical gap > 0.8 x letter height = new paragraph
+  min_line_conf: 30               # lines below this confidence with <= 3 letters are junk
 
 # ---- speech --------------------------------------------------------------
 tts:

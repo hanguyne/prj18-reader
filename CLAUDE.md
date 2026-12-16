@@ -142,12 +142,13 @@ prj18-reader/                  ← repo GitHub
 ├── requirements.txt
 ├── config.yaml
 ├── code/                      # main.py (chạy sản phẩm), controller.py (4 nút, phiên, lỗi),
-│                              # capture, pipeline, preprocess, ocr, textproc, tts, player,
+│                              # capture, pipeline, preprocess, ocr, layout (thứ tự đọc),
+│                              # textproc, tts, player,
 │                              # audio_out, feedback (píp), prompts (câu báo lỗi), config,
 │                              # metrics, input_keyboard; run_v0, buttons_test, tts_bench
 ├── deploy/                    # (trống)
 ├── eval/
-│   ├── eval_accuracy.py, summarize.py, test_controller.py
+│   ├── eval_accuracy.py, summarize.py, reading_order.py, test_controller.py
 │   └── results/
 ├── tools/                     # make_pages.py, build_metadata.py, rename_photos.py
 ├── modeling/
@@ -218,7 +219,7 @@ Quy ước:
 - **Code chỉ sửa ở bản ngoài** (`code/`, `eval/`, `tools/`, `modeling/`, `deploy/`, `config.yaml`). Không chép code vào `weeks/`.
 - **Không sửa `weeks/week1`, `weeks/week2`, `weeks/guides`** (bản lưu). Thư mục của tuần hiện tại trong `weeks/` chỉ chứa báo cáo tuần, ghi chú và kết quả thử nghiệm nháp.
 - **Git:** commit thường xuyên; cuối mỗi tuần đánh tag `weekN`; bản nộp cuối kỳ tag `v1.0`.
-- Mỗi bước pipeline là **một hàm riêng** (`code/pipeline.py`): `find_page()` → `sharpness()` → `clean_page()` → `read_text()` → `to_sentences()`. `controller.py` chạy từng bước, kiểm tra lỗi theo bảng ở mục 1.4a và dừng/tạm dừng giữa hai bước. Nút được xử lý ở `Controller.handle()`.
+- Mỗi bước pipeline là **một hàm riêng** (`code/pipeline.py`): `find_page()` → `sharpness()` → `clean_page()` → `read_text()` (OCR + thứ tự đọc bằng `layout.py`) → `to_sentences()`. `controller.py` chạy từng bước, kiểm tra lỗi theo bảng ở mục 1.4a và dừng/tạm dừng giữa hai bước. Nút được xử lý ở `Controller.handle()`.
 - Sau mỗi thay đổi ở `controller.py`, `player.py`, `pipeline.py`: chạy `python eval/test_controller.py`, phải ra ALL PASS.
 - Tham số theo ngôn ngữ (gói OCR, giọng Piper), camera và kiểu nút **khai báo trong `config.yaml`**, không viết cứng trong code: `camera_source: file | webcam | picamera`, `input: keyboard | gpio`.
 - Pi 5 **không dùng `RPi.GPIO`**. Phải dùng `gpiozero` (backend `lgpio`).
@@ -249,7 +250,7 @@ Trạng thái 12 việc ở mục 1.5:
 |---|---|---|---|
 | 1 | Repo Git + GitHub công khai | Xong (16/12) | https://github.com/hanguyne/prj18-reader (nhánh `main`) |
 | 2 | Code theo thiết kế (laptop) | Xong (16/12) | `code/main.py` + `controller.py`: 4 nút, phiên, píp, lỗi 1–5, ĐỌC LẠI cả trang, TẠM DỪNG ở mọi bước. `eval/test_controller.py` ALL PASS (19 kiểm tra); đã chạy thử trên laptop với Piper và loa thật, có giọng `vi_VN-vais1000-medium` cho câu báo lỗi. Lỗi 3 đang tắt (`blur_threshold: 0`) cho tới khi có ngưỡng (việc 5) |
-| 3 | Sắp thứ tự đọc nhiều cột | Chưa làm | Hiện để Tesseract (psm 3) tự xếp thứ tự |
+| 3 | Sắp thứ tự đọc nhiều cột | Code xong, chờ đo trên laptop | `code/layout.py` (mặc định `layout.method: xycut`; `tesseract` = để Tesseract tự xếp, giữ lại để so sánh). `eval_accuracy.py` có thêm cột `order`. Claude đo thử trên 14 ảnh điện thoại 2–3 cột (máy của Claude, không phải số chính thức): cả hai cách đều đúng thứ tự 100% và cùng CER, nên dataset hiện tại chưa cho thấy khác biệt |
 | 4 | Lên Pi | Đang làm | Camera đã cắm vào Pi và chụp thử được; chưa chạy cả pipeline trên Pi |
 | 5 | Dataset camera thiết bị, ngưỡng ảnh mờ | Chưa làm | Mới có dataset điện thoại (32 ảnh en; `dataset/vi/` trống) |
 | 6 | Đánh giá khách quan trên Pi | Chưa làm | Mới có số đo trên laptop với ảnh điện thoại |

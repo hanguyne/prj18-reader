@@ -263,17 +263,17 @@ class Controller:
         if not self._checkpoint(s):
             return
 
-        # 4. OCR
-        t = time.perf_counter()
-        s.text = read_text(s.clean, cfg)
-        log("t_ocr", time.perf_counter() - t)
+        # 4. OCR + reading order (columns)
+        s.text, oinfo = read_text(s.clean, cfg)
+        log("t_ocr", oinfo["t_ocr"])
         if not self._checkpoint(s):
             return
 
         # 5. sentences -> error 4
         s.sentences = to_sentences(s.text, cfg)
         log("n_sentences", len(s.sentences))
-        print(f"  {len(s.sentences)} sentences, skew {cinfo['skew_deg']} deg")
+        print(f"  {len(s.sentences)} sentences, skew {cinfo['skew_deg']} deg, "
+              f"{oinfo.get('columns', '?')} column(s)")
         if not s.sentences:
             return self._fail(s, 4)
         if not self._checkpoint(s):              # paused here = start reading paused

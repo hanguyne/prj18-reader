@@ -42,6 +42,20 @@ def summarize(csv_path):
             add(f"Mean CER (%) by {col}", d.pivot_table(index="variant", columns=col,
                                                        values="cer_pct", aggfunc="mean"))
 
+    # reading order on multi-column pages (target >= 90 %)
+    if "order" in d and pd.to_numeric(d.order, errors="coerce").notna().any():
+        d["order_pct"] = 100 * pd.to_numeric(d.order, errors="coerce")
+        add("Reading order correct (% of paragraphs), multi-column pages",
+            d[d.order_pct.notna()].pivot_table(index="variant", columns="columns",
+                                               values="order_pct", aggfunc="mean"))
+    # how much of the error is only about accents / tone marks?
+    if "cer_nodia" in d and d.cer_nodia.notna().any():
+        d["nodia_pct"] = 100 * d.cer_nodia
+        t = d.groupby("variant")[["cer_pct", "nodia_pct"]].mean()
+        t["diacritic part"] = t.cer_pct - t.nodia_pct
+        add("CER with and without diacritics (%)",
+            t.rename(columns={"cer_pct": "CER", "nodia_pct": "CER without diacritics"}))
+
     # targets of the project (roadmap, part 0)
     if "light" in d and d.light.notna().any():
         clean = d[(d.light == "L0") & (d.angle_deg == 0)]

@@ -15,6 +15,13 @@ CER = (insertions + deletions + substitutions) / number of characters in the
 ground truth. Before comparing, both texts are normalized (Unicode NFC, same
 quotes and dashes, all line breaks and spaces -> one space).
 
+Also measured:
+    order     reading-order score (multi-column pages), see reading_order.py
+    cer_nodia CER after removing all accents/tone marks (Vietnamese): the part
+              of the errors that is NOT about diacritics
+    The OCR settings come from config.yaml (ocr.psm, ocr.tessdata, layout.method)
+    and can be changed with --set, e.g.  --set layout.method=tesseract
+
 Output: eval/results/accuracy_<lang>_<source>.csv  + OCR text of every photo
         in eval/results/ocr_text/... ; tables are printed by summarize.py.
 """
@@ -29,10 +36,11 @@ from pathlib import Path
 import cv2
 import jiwer
 
-WEEK = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(WEEK / "code"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "code"))
 import config                                    # noqa: E402
-from ocr import ocr_text                         # noqa: E402
+from ocr import page_text                        # noqa: E402
+from reading_order import order_score            # noqa: E402
 from preprocess import ALL_STEPS, otsu_v0, preprocess   # noqa: E402
 from summarize import summarize                  # noqa: E402
 
@@ -45,6 +53,11 @@ def norm(s):
     for a, b in PUNCT.items():
         s = s.replace(a, b)
     return re.sub(r"\s+", " ", s).strip()
+
+
+def strip_diacritics(s):
+    s = unicodedata.normalize("NFD", s.replace("đ", "d").replace("Đ", "D"))
+    return unicodedata.normalize("NFC", "".join(c for c in s if unicodedata.category(c) != "Mn"))
 
 
 def apply_variant(img, variant, cfg):
@@ -77,6 +90,7 @@ def main():
     lang = args.lang or cfg["language"]
     tess_lang = config.lang_info(cfg, lang)["ocr"]
     oc = cfg["ocr"]
+    method = cfg.get("layout", {}).get("method", "tesseract")
     dataset = config.path(cfg, cfg["dataset_dir"])
     meta = dataset / "metadata.csv"
     if not meta.exists():
@@ -94,10 +108,12 @@ def main():
     out_csv = res_dir / f"{name}.csv"
     res_dir.mkdir(parents=True, exist_ok=True)
     print(f"{len(rows)} photos x {len(args.variants)} variants, tesseract {tess_lang} "
-          f"--oem {oc['oem']} --psm {oc['psm']}")
+          f"--oem {oc['oem']} --psm {oc['psm']}, tessdata {oc.get('tessdata', 'apt')}, "
+          f"layout {method}")
 
     fields = ["image", "page_id", "columns", "font_pt", "light", "led", "angle_deg",
-              "variant", "cer", "wer", "t_pre_s", "t_ocr_s", "page_found", "skew_deg"]
+              "variant", "cer", "wer", "cer_nodia", "order", "mean_conf",
+              "t_pre_s", "t_ocr_s", "page_found", "skew_deg"]
     with open(out_csv, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -106,31 +122,37 @@ def main():
             if img is None:
                 print("  cannot read", r["image"])
                 continue
-            gt = norm((dataset / r["gt"]).read_text(encoding="utf-8"))
+            gt_raw = (dataset / r["gt"]).read_text(encoding="utf-8")
+            gt = norm(gt_raw)
             for v in args.variants:
                 t = time.perf_counter()
                 proc, info = apply_variant(img, v, cfg)
                 t_pre = time.perf_counter() - t
-                t = time.perf_counter()
-                hyp = ocr_text(proc, tess_lang, oc["oem"], oc["psm"], oc.get("tessdata_dir"))
-                t_ocr = time.perf_counter() - t
+                hyp, oinfo = page_text(proc, cfg, lang)
+                t_ocr = oinfo["t_ocr"]
                 d = text_dir / v
                 d.mkdir(parents=True, exist_ok=True)
                 (d / (Path(r["image"]).stem + ".txt")).write_text(hyp, encoding="utf-8")
                 h = norm(hyp)
                 cer = jiwer.cer(gt, h) if h else 1.0
                 wer = jiwer.wer(gt, h) if h else 1.0
+                cer_nd = jiwer.cer(strip_diacritics(gt), strip_diacritics(h)) if h else 1.0
+                order = order_score(gt_raw, hyp) if int(r["columns"]) > 1 else ""
                 w.writerow({"image": r["image"], "page_id": r["page_id"],
                             "columns": r["columns"], "font_pt": r["font_pt"],
                             "light": r["light"], "led": r["led"], "angle_deg": r["angle_deg"],
                             "variant": v, "cer": round(cer, 4), "wer": round(wer, 4),
+                            "cer_nodia": round(cer_nd, 4),
+                            "order": round(order, 3) if order != "" and order is not None else "",
+                            "mean_conf": oinfo.get("mean_conf", ""),
                             "t_pre_s": round(t_pre, 3), "t_ocr_s": round(t_ocr, 3),
                             "page_found": info.get("page_found", ""),
                             "skew_deg": info.get("skew_deg", "")})
                 f.flush()
                 print(f"[{k:2d}/{len(rows)}] {Path(r['image']).name:24s} {v:12s} "
                       f"CER {100 * cer:6.1f} %  WER {100 * wer:6.1f} %  "
-                      f"({t_pre:.2f} + {t_ocr:.2f} s)")
+                      + (f"order {order:.2f}  " if isinstance(order, float) else "")
+                      + f"({t_pre:.2f} + {t_ocr:.2f} s)")
     print(f"-> {out_csv}\n")
     summarize(out_csv)
 
