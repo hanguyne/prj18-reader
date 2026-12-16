@@ -223,6 +223,15 @@ class Controller:
                     self.set_state(IDLE)
                     self.idle.set()
 
+    def _save_debug(self, s, name, img):
+        """debug.save_images: keep the photo / page / clean image of each session
+        in eval/debug/ (to find out why a page failed). Off in the product."""
+        if img is not None and self.cfg.get("debug", {}).get("save_images"):
+            import cv2
+            d = config.path(self.cfg, self.cfg["log_dir"]).parent / "debug"
+            d.mkdir(parents=True, exist_ok=True)
+            cv2.imwrite(str(d / f"{s.id}_{name}.jpg"), img)
+
     def _steps(self, s):
         cfg = self.cfg
         image = cfg["image_path"] if cfg["camera_source"] == "file" else "camera"
@@ -240,6 +249,7 @@ class Controller:
         if s.img is None:
             return self._fail(s, 1)
         log("t_cap", time.perf_counter() - t)
+        self._save_debug(s, "1photo", s.img)
         if not self._checkpoint(s):
             return
         with self.cv:
@@ -249,6 +259,7 @@ class Controller:
         # 2. find the page -> error 2;  sharpness -> error 3
         t = time.perf_counter()
         s.page, pinfo = find_page(s.img, cfg)
+        self._save_debug(s, "2page", s.page)
         if s.page is None:
             return self._fail(s, 2)
         sharp = sharpness(s.page)
@@ -261,6 +272,8 @@ class Controller:
         # 3. clean the page (deskew, light, clahe)
         s.clean, cinfo = clean_page(s.page, cfg)
         log("t_pre", time.perf_counter() - t)
+        log("skew_deg", cinfo["skew_deg"])
+        self._save_debug(s, "3clean", s.clean)
         if not self._checkpoint(s):
             return
 
@@ -271,6 +284,9 @@ class Controller:
             return
 
         # 5. sentences -> error 4
+        if cfg.get("debug", {}).get("save_images"):
+            (config.path(cfg, cfg["log_dir"]).parent / "debug" / f"{s.id}_4text.txt").write_text(
+                s.text, encoding="utf-8")
         s.sentences = to_sentences(s.text, cfg)
         log("n_sentences", len(s.sentences))
         cols = f", {oinfo['columns']} column(s)" if oinfo.get("columns") else ""

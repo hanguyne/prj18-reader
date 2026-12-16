@@ -54,3 +54,8 @@ audio:
 # ---- buttons -------------------------------------------------------------
 input: keyboard                   # keyboard (week 2-3) | gpio (Pi, from week 4)
 gpio: {capture: 17, pause: 27, repeat: 22, speed: 23, bounce_s: 0.05, hold_s: 1.0}
+
+# ---- development only ------------------------------------------------------
+debug:
+  save_images: false              # true: save photo/page/clean image + OCR text of each
+                                  # session to eval/debug/ (not in Git). Off in the product.
