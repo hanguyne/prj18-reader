@@ -130,7 +130,7 @@ Tài liệu gốc: `docs/roadmap.md` (6 tuần phát triển + 1 tuần nộp) v
 
 ## 2. Cấu trúc thư mục
 
-Thư mục gốc là **bản hoàn chỉnh**, đưa lên GitHub. Code chỉ có một bản, ở thư mục gốc. `weeks/` giữ báo cáo và phần làm của từng tuần, chỉ nằm trên laptop, không lên GitHub.
+Thư mục gốc là **bản hoàn chỉnh**, đưa lên GitHub: https://github.com/hanguyne/prj18-reader. Code chỉ có một bản, ở thư mục gốc. `weeks/` giữ báo cáo và phần làm của từng tuần, chỉ nằm trên laptop, không lên GitHub.
 
 ### 2.1 Cây thư mục
 
@@ -245,7 +245,7 @@ Trạng thái 12 việc ở mục 1.5:
 
 | # | Việc | Trạng thái | Ghi chú |
 |---|---|---|---|
-| 1 | Repo Git + GitHub công khai | Chưa làm | Chưa có `.git` trong thư mục |
+| 1 | Repo Git + GitHub công khai | Xong (16/12) | https://github.com/hanguyne/prj18-reader (nhánh `main`) |
 | 2 | Code theo thiết kế (laptop) | Đang làm | Pipeline (từ code tuần 2) chạy trên laptop (ảnh file + phím c/p/r/s). Còn khác thiết kế: ĐỌC LẠI mới đọc lại câu hiện tại; TẠM DỪNG chỉ có tác dụng khi đang đọc; chưa có controller, quản lý phiên, tiếng píp; chưa báo lỗi bằng tiếng (lỗi camera làm chương trình dừng hẳn, không thấy trang thì bỏ qua, chưa kiểm tra ảnh mờ, không có chữ thì im lặng) |
 | 3 | Sắp thứ tự đọc nhiều cột | Chưa làm | Hiện để Tesseract (psm 3) tự xếp thứ tự |
 | 4 | Lên Pi | Đang làm | Camera đã cắm vào Pi và chụp thử được; chưa chạy cả pipeline trên Pi |
