@@ -4,10 +4,12 @@
 # and the venv is created with --system-site-packages.
 opencv-python; platform_machine != "aarch64"
 numpy; platform_machine != "aarch64"          # Pi: from apt (python3-numpy), matches apt OpenCV
+numpy<2; platform_machine == "aarch64"        # Pi: apt OpenCV is built for NumPy 1.x; without this pip pulls NumPy 2 and "import cv2" fails
 pillow
 pytesseract
 piper-tts
 sounddevice
 jiwer
-pandas
+pandas; platform_machine != "aarch64"
+pandas<3; platform_machine == "aarch64"       # pandas 3 needs NumPy 2 (see numpy<2 above)
 pyyaml
