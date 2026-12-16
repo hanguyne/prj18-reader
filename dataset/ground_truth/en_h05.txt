@@ -1,0 +1,17 @@
+Sub-Headings Inside Columns
+
+Printing
+
+The history of printing began long before the invention of the modern press. Early scribes copied manuscripts by hand, and each copy carried small differences from the original. When movable type appeared, the same page could be reproduced hundreds of times without a single change.
+
+Reading Devices
+
+A reading device for people who cannot see must solve several problems at once. It has to find the page, straighten the image, recognize the words, and speak them in the right order, all within a few seconds of a button press.
+
+Recognition
+
+Optical character recognition works best on clean, high-contrast images. Shadows, blur and a tilted page all increase the number of mistakes that the recognizer makes, so most systems spend a surprising amount of effort on preparing the image before any letter is read.
+
+Speech
+
+Neural speech synthesis converts a sentence into sound by predicting an acoustic signal from text. Small models with fewer than 20 million parameters can now run on a single-board computer without any network connection.

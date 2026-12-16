@@ -1,0 +1,13 @@
+Unbalanced Columns and a Note
+
+Optical character recognition works best on clean, high-contrast images. Shadows, blur and a tilted page all increase the number of mistakes that the recognizer makes, so most systems spend a surprising amount of effort on preparing the image before any letter is read.
+
+When two columns share a page, a naive recognizer reads straight across both of them. The result is a stream of words that mixes unrelated sentences and is impossible to follow, even for a patient listener.
+
+Streaming the speech sentence by sentence hides most of the computation time. While the first sentence is being spoken, the second and the third are already being prepared in the background.
+
+The Moon is about 384,400 kilometres from the Earth. Light reflected from its surface takes a little more than 1.2 seconds to reach us, which means that we always see the Moon as it was a moment ago.
+
+Rivers shape the land through which they flow. Over thousands of years, a slow current can carve a deep valley, move enormous amounts of sand, and build a fertile delta where it finally meets the sea.
+
+Note: Libraries do far more than lend books. Many of them offer quiet rooms for study, free internet access, language classes, and help for people who need to fill in forms or search for a job.

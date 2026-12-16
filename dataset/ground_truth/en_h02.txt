@@ -1,0 +1,19 @@
+Columns Around a Full-Width Paragraph
+
+Streaming the speech sentence by sentence hides most of the computation time. While the first sentence is being spoken, the second and the third are already being prepared in the background.
+
+A tactile button with a raised symbol gives immediate and reliable feedback. The user does not need a screen, and a short beep confirms that the command has been received.
+
+The Moon is about 384,400 kilometres from the Earth. Light reflected from its surface takes a little more than 1.2 seconds to reach us, which means that we always see the Moon as it was a moment ago.
+
+Bread is one of the oldest prepared foods. Flour, water, salt and yeast are mixed, left to rise for several hours, shaped, and baked in a hot oven until the crust turns golden brown.
+
+Rivers shape the land through which they flow. Over thousands of years, a slow current can carve a deep valley, move enormous amounts of sand, and build a fertile delta where it finally meets the sea.
+
+In 1969, two astronauts walked on the surface of the Moon while a third stayed in orbit. The mission lasted eight days, and the pictures sent back to Earth were watched by hundreds of millions of people.
+
+Libraries do far more than lend books. Many of them offer quiet rooms for study, free internet access, language classes, and help for people who need to fill in forms or search for a job.
+
+A good night of sleep improves memory, mood and concentration. Most adults need between seven and nine hours, yet surveys show that a large share of people regularly sleep less than six.
+
+The first computers filled entire rooms and consumed as much power as a small factory. Today, a phone that fits in a pocket is millions of times faster and runs for a whole day on a small battery.

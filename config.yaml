@@ -30,7 +30,7 @@ ocr:
   tessdata: apt                   # apt | fast | best  (see code/ocr.py)
   threads: 0                      # OMP_THREAD_LIMIT for Tesseract; 0 = Tesseract default
 layout:                           # reading order (WP2), code/layout.py
-  method: xycut                   # xycut = our layout.py | tesseract = Tesseract's own order
+  method: tesseract               # tesseract = Tesseract's own order (default) | xycut = our layout.py
   wide_ratio: 0.6                 # a line wider than 60 % of the text = title / 1-column line
   gap_factor: 1.2                 # space > 1.2 x letter height inside a line = column gap
   col_gap_factor: 0.8

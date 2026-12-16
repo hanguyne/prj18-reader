@@ -1,4 +1,9 @@
 page_id,lang,page,columns,font_pt
+en_h01,en,h1,2,10
+en_h02,en,h2,2,11
+en_h03,en,h3,3,9
+en_h04,en,h4,2,10
+en_h05,en,h5,2,10
 en_p01,en,1,1,10
 en_p02,en,2,1,10
 en_p03,en,3,1,12

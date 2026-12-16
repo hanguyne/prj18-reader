@@ -1,0 +1,11 @@
+image,page_id,method,order,cer,t_ocr_s
+en_h01.png,en_h01,tesseract,1.0,0.005,0.95
+en_h01.png,en_h01,xycut,1.0,0.005,1.01
+en_h02.png,en_h02,tesseract,1.0,0.0028,1.18
+en_h02.png,en_h02,xycut,1.0,0.0028,1.26
+en_h03.png,en_h03,tesseract,1.0,0.0047,0.83
+en_h03.png,en_h03,xycut,1.0,0.0047,0.87
+en_h04.png,en_h04,tesseract,1.0,0.0046,0.92
+en_h04.png,en_h04,xycut,1.0,0.0,0.91
+en_h05.png,en_h05,tesseract,1.0,0.0056,0.76
+en_h05.png,en_h05,xycut,1.0,0.0056,0.75
