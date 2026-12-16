@@ -1,0 +1,13 @@
+# Python packages for ~/prj18-reader/.venv (shared by all weeks)
+#   pip install -r requirements.txt
+# On the Pi, OpenCV and Picamera2 come from apt (python3-opencv, python3-picamera2),
+# and the venv is created with --system-site-packages.
+opencv-python; platform_machine != "aarch64"
+numpy; platform_machine != "aarch64"          # Pi: from apt (python3-numpy), matches apt OpenCV
+pillow
+pytesseract
+piper-tts
+sounddevice
+jiwer
+pandas
+pyyaml

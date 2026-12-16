@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# large or downloaded files (not in Git; see README for how to get them)
+models/
+*.onnx
+*.onnx.json
+*.wav
+dataset/en/
+dataset/vi/
+dataset/pages/
+dataset/Raw Image*/
+dataset/unused_zip_source/
+*.jpg
+*.jpeg
+**/eval/results/ocr_text/
+**/debug/
+cam.jpg
+out.png
+
+# kept in Git: dataset/source_*.txt, dataset/ground_truth/, dataset/*.csv, eval/results/*.csv, *.md
+
+# weekly work and reports (kept on this laptop only)
+weeks/

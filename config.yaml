@@ -1,0 +1,36 @@
+# config.yaml - Camera-Based Reader
+# All paths are relative to the project root (~/prj18-reader).
+
+language: en                      # en | vi   (Vietnamese is tested from week 3)
+languages:
+  en: {ocr: eng, voice: en_US-lessac-medium}
+  vi: {ocr: vie, voice: vi_VN-vais1000-medium}
+
+models_dir: models             # Piper voices (.onnx + .onnx.json)
+dataset_dir: dataset
+log_dir: eval/results             # CSV files with the measurements
+
+# ---- capture -------------------------------------------------------------
+camera_source: file               # file | webcam | picamera
+image_path: dataset/en/en_p03_L0_A0.jpg   # the "photo" used when camera_source = file
+webcam: {index: 0, width: 1920, height: 1080}
+picamera: {width: 4608, height: 2592, autofocus: true}
+
+# ---- processing ----------------------------------------------------------
+preprocess:
+  steps: [page, deskew, light, clahe]   # remove a step to switch it off
+  long_side: 3200                 # size of the straightened page (about 300 DPI for A4)
+ocr: {oem: 1, psm: 3}
+
+# ---- speech --------------------------------------------------------------
+tts:
+  speed: 1.0                      # 0.8 | 1.0 | 1.25 | 1.5
+  speeds: [0.8, 1.0, 1.25, 1.5]
+audio:
+  sample_rate: 22050              # rate of the Piper "medium" voices
+  block: 1024                     # samples per write = 46 ms -> pause reacts within 46 ms
+  device: null                    # null = default sound device
+
+# ---- buttons -------------------------------------------------------------
+input: keyboard                   # keyboard (week 2-3) | gpio (Pi, from week 4)
+gpio: {capture: 17, pause: 27, repeat: 22, speed: 23, bounce_s: 0.05, hold_s: 1.0}

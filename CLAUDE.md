@@ -1,0 +1,265 @@
+# CLAUDE.md – prj18-reader
+
+Hướng dẫn cho Claude khi làm việc trong thư mục này. Đọc file này trước khi sửa bất cứ thứ gì.
+
+## 1. Mục tiêu và phương hướng
+
+### 1.1 Sản phẩm
+**Đề #18 – Camera-Based Reader for the Visually Impaired**, môn Multimedia Embedded Systems (Hệ thống nhúng đa phương tiện), HUST, học kỳ 20261.
+Nhóm: **Nguyễn Thị Thu Hà (20233848)**, **Bùi Thanh Thảo (20233876)**.
+
+Máy đọc trang in cho người khiếm thị: đặt trang dưới camera, bấm nút, nghe đọc to. Mọi xử lý chạy ngay trên thiết bị (Raspberry Pi 5 của nhóm). Thiết bị có **đèn LED chiếu sáng**. Camera: **Raspberry Pi Camera Module 3 Wide, bản thường (có lọc hồng ngoại, không phải NoIR)** (12 MP, tự lấy nét, góc nhìn 120° chéo, 102° × 67°); đã cắm vào Pi và chụp thử được. Khoảng cách camera → trang hiện đo tạm **20–25 cm**. Với camera này, tờ A4 nghiêng 20° cần cách ít nhất khoảng 23 cm mới thấy trọn trang, nên đề xuất cố định giá đỡ ở khoảng **25 cm** (khoảng 190 DPI trên trang). Cần chụp thử trên thiết bị để chốt.
+
+Pipeline:
+
+**Bấm nút → chụp ảnh trang → làm sạch ảnh (WP1) → nhận dạng chữ (WP2) → sắp thứ tự đọc, tách câu (WP2) → đọc to từng câu (WP3) → loa**
+
+Mỗi bước là một module riêng trong `code/`.
+
+**Điều khiển: 4 nút**
+- **CHỤP:** chụp ảnh và bắt đầu một phiên mới theo pipeline. Nếu đang có phiên cũ (đang chạy hay đã đọc xong) thì phiên cũ bị huỷ và xoá dữ liệu trước. Đây là cách duy nhất để dừng hẳn một phiên.
+- **TẠM DỪNG:** bấm một lần để tạm dừng, bấm lần nữa để tiếp tục. Không có thao tác giữ lâu.
+  - **Đang đọc ra loa:** ngừng đọc ngay; bấm lần nữa thì đọc tiếp từ chỗ đã dừng. Đây là yêu cầu bắt buộc.
+  - **Đang ở bước khác** (chụp, xử lý ảnh, OCR...): làm xong bước hiện tại rồi mới tạm dừng; bấm lần nữa thì chạy tiếp bước sau.
+- **ĐỌC LẠI:** đọc lại toàn bộ văn bản của trang từ đầu. Chỉ chạy lại phần đọc (bước tổng hợp giọng và phát ra loa), không chụp hay xử lý lại ảnh.
+  - Đang đọc dở, đang tạm dừng hay đã đọc xong đều xử lý như nhau: đọc lại ngay từ đầu trang. Nếu đang tạm dừng thì bỏ tạm dừng.
+  - Đang xử lý ảnh (chưa có chữ): nút không có tác dụng.
+  - Không có trang nào để đọc: báo Lỗi 5 (mục 1.4).
+- **TỐC ĐỘ:** đổi tốc độ đọc.
+
+Trên laptop, 4 phím `c` (CHỤP), `p` (TẠM DỪNG), `r` (ĐỌC LẠI), `s` (TỐC ĐỘ) thay cho 4 nút.
+
+**Mỗi ảnh là một phiên riêng.** Dữ liệu của phiên (ảnh chụp, ảnh đã xử lý, chữ, âm thanh) chỉ lưu tạm. Đọc xong trang thì dữ liệu vẫn được giữ để có thể ĐỌC LẠI. Dữ liệu chỉ bị xoá khi người dùng bấm CHỤP để bắt đầu phiên mới. Quy tắc này chỉ áp dụng khi chạy như sản phẩm. Log thời gian đo và kết quả của các script đánh giá vẫn được giữ lại làm bằng chứng cho báo cáo.
+
+### 1.2 Đề bắt buộc (theo bảng đề #18)
+- **Goal:** chụp trang in và đọc to ngay trên thiết bị (on-device).
+- **Min Tech Specs:** Pi + camera, nút bấm vật lý, loa/tai nghe, OpenCV, Tesseract OCR, Piper (hoặc neural TTS tương đương).
+- **Work packages:**
+  - WP1: chụp trang + deskew / hiệu chỉnh ánh sáng;
+  - WP2: OCR on-device + sắp thứ tự đọc (layout ordering);
+  - WP3: neural TTS + điều khiển phát (pause, speed, repeat).
+- **Minimum Outcomes:** HW: thiết bị đọc có nút bấm. SW: imaging pipeline, OCR module, TTS player, báo cáo độ chính xác & độ trễ.
+
+Báo cáo cuối kỳ phải ghi **% yêu cầu kỹ thuật của đề đã đạt**, nên danh sách trên là checklist chính để chấm tiến độ.
+
+### 1.3 Yêu cầu của môn học (ngoài bảng đề)
+**Báo cáo tuần** theo template bắt buộc *Progress Report*: thông tin chung (project #, title, trang Figma, trang Jira, thành viên, kỳ báo cáo) → 1. Latest progress (tóm tắt 200–300 từ; System design; **System modeling, ít nhất 2 ngôn ngữ**; HW/SW development; Testing) → 2. Review of technical activities → 3. Personal contribution → 4. TODO (vấn đề còn lại, việc kỳ tới, milestone). Nhóm chọn UML (PlantUML) + SystemC.
+
+**Báo cáo cuối kỳ** (sửa từ template báo cáo tuần):
+- 20–30 trang, không tính mã nguồn. Nộp đúng hạn, không gia hạn; mọi thành viên đều phải nộp (turn-in).
+- Trong 3 trang đầu phải có: (1) mã/số đề; (2) tên đề; (3) trang web dự án; (4) họ tên + MSSV các thành viên (đúng như lúc nhận đề); (5) bảng phân công và mức hoàn thành của từng người; (6) số báo cáo tiến độ đã nộp; (7) % yêu cầu kỹ thuật của đề đã đạt; (8) link GitHub công khai chứa mã nguồn chạy được.
+- Nội dung bám theo tiêu chí chấm, kèm bằng chứng đã làm, viết, biên dịch và chạy chương trình.
+- **Hạn nộp:** bản mềm báo cáo cuối kỳ **22/12/2026**; bản in (1 bản/nhóm) nộp cho thầy **24/12/2026**.
+- **Bảo vệ:** mỗi sinh viên phải chạy được mã nguồn **trên máy tính của mình**.
+- Rubric (sơ bộ): Innovation 15%, Technical Depth 20%, Multimedia Integration 20%, HW–SW Co-Design 15%, Functionality & Performance 15%, Usability & UX 10%, Documentation 5%, Reusability 5%.
+
+### 1.4 Nhóm tự đặt
+
+**a. Ràng buộc thiết kế (áp dụng ngay từ đầu)**
+- Offline hoàn toàn; không cần màn hình.
+- **Tiếng píp:** 1 tiếng píp rõ ràng khi bấm nút, **chỉ khi chức năng của nút thực sự được thực hiện**. Bấm mà nút không có tác dụng thì không píp. Đọc xong trang cũng píp 1 tiếng giống vậy.
+- **Câu nói thành tiếng chỉ dùng để báo lỗi.** Không có câu nhắc kiểu "Đang xử lý", "Hết trang".
+
+**Bảng lỗi** (sơ đồ: `docs/pipeline.svg`). Kiểm tra theo thứ tự pipeline, gặp lỗi đầu tiên thì báo và dừng, nên mỗi phiên báo nhiều nhất 1 lỗi. Mỗi lỗi chỉ được kiểm tra khi các bước trước nó đã qua. Lỗi 1–4 huỷ phiên và chờ bấm CHỤP.
+
+| # | Lỗi | Ở bước | Chỉ kiểm tra khi | Điều kiện báo lỗi | Máy nói |
+|---|---|---|---|---|---|
+| 1 | Lỗi camera | Chụp ảnh | vừa bấm CHỤP | camera báo lỗi hoặc không trả về ảnh | "Lỗi camera. Hãy bấm chụp lại." |
+| 2 | Không thấy trang | Làm sạch ảnh | đã có ảnh | không tìm được khung trang | "Không thấy trang. Hãy đặt lại trang rồi bấm chụp." |
+| 3 | Ảnh bị mờ | Làm sạch ảnh | đã thấy trang | độ nét của trang thấp hơn ngưỡng (ngưỡng chọn bằng số đo trên dataset) | "Ảnh bị mờ. Hãy giữ yên trang rồi bấm chụp lại." |
+| 4 | Không có chữ | Tách câu | trang đủ nét | lọc rác xong không còn câu nào | "Không tìm thấy chữ trên trang." |
+| 5 | Chưa có trang | ngoài pipeline | bấm ĐỌC LẠI | không có danh sách câu: chưa chụp trang nào, hoặc phiên gần nhất bị huỷ vì lỗi 1–4 | "Chưa có trang nào. Hãy bấm chụp." |
+
+- **Lỗi hệ thống** (thiếu Tesseract, thiếu giọng đọc, loa không nhận...): kiểm tra lúc khởi động, chỉ ghi log, không báo bằng tiếng.
+- Câu báo lỗi **luôn nói tiếng Việt**, kể cả khi đang đọc trang tiếng Anh.
+- Không có lỗi "Ảnh quá tối", vì thiết bị có đèn LED chiếu sáng.
+
+**b. Đánh giá sản phẩm**
+
+Sản phẩm phải được đánh giá theo hai cách: **khách quan** (máy đo, ra chỉ số) và **chủ quan** (người dùng thử và chấm).
+
+**b1. Đánh giá khách quan** (thước đo cho báo cáo độ chính xác và độ trễ mà đề yêu cầu)
+
+Điều kiện đo chuẩn: Pi 5 + camera của thiết bị, LED bật, **mọi ảnh (thẳng và nghiêng) chụp ở cùng khoảng cách cố định của giá đỡ** (mục 1.1).
+
+| Chỉ tiêu | Mục tiêu | Đo thế nào |
+|---|---|---|
+| CER tiếng Anh, trang đặt thẳng | ≤ 3% | dataset en, góc 0° |
+| CER tiếng Anh, trang nghiêng đến 20° | ≤ 10% | dataset en, góc 10° và 20° |
+| Trang nhiều cột đọc đúng thứ tự | ≥ 90% số đoạn | so thứ tự đoạn với ground truth |
+| TTFA (bấm CHỤP → nghe câu đầu) | trung bình ≤ 3 s; lần chậm nhất ≤ 6 s | ≥ 10 lần; báo cáo trung bình ± độ lệch chuẩn và lần chậm nhất |
+| Phản hồi nút (bấm → píp) | < 200 ms | log thời gian |
+| TẠM DỪNG khi đang đọc (bấm → tắt tiếng) | < 200 ms | log thời gian |
+| CER tiếng Việt, trang đặt thẳng (nếu làm tiếng Việt) | ≤ 5% | dataset vi, góc 0° |
+| Nhận đúng ngôn ngữ của trang (nếu làm tiếng Việt) | ≥ 95% số trang | dataset en + vi |
+
+Đo và báo cáo, không đặt mục tiêu: thời gian từng bước (chụp, làm sạch ảnh, OCR, tạo giọng câu đầu), RTF của TTS, WER, nhiệt độ CPU và có bị giảm xung (throttling) không. Có thể thêm: so sánh LED bật / tắt; so sánh laptop / Pi.
+
+**b2. Đánh giá chủ quan** (người dùng thử và chấm; làm khi thiết bị đã chạy ổn)
+- **Test người dùng:** 5 người bịt mắt, mỗi người làm 4 tác vụ, thử đủ 4 nút: đọc một trang, tạm dừng rồi tiếp tục, đổi tốc độ, nghe lại cả trang. Chấm bằng bảng hỏi **SUS** (thang 0–100), **mục tiêu ≥ 68** (mức trung bình của thang SUS). Ghi kèm thời gian hoàn thành và số lần bấm sai.
+- **Chấm giọng đọc (MOS):** người nghe chấm độ dễ hiểu và độ tự nhiên của giọng đọc theo thang 1–5; báo cáo điểm trung bình.
+
+**c. Tính năng thêm** (chỉ làm khi phần 1.2 đã chạy trên Pi; làm theo thứ tự ưu tiên dưới đây)
+1. Tự khởi động khi cấp nguồn.
+2. **Tiếng Việt, tự nhận diện ngôn ngữ theo từng trang** (không cần nút đổi ngôn ngữ): trang tiếng nào đọc bằng giọng tiếng đó. OCR với `vie+eng`, đoán ngôn ngữ theo tỉ lệ từ có chữ/dấu riêng của tiếng Việt (ngưỡng chọn bằng số đo trên dataset), nạp sẵn cả hai giọng Piper. Mỗi trang một ngôn ngữ. Cần đo so sánh: OCR 1 lần bằng `vie+eng` với OCR 2 lần (đoán ngôn ngữ rồi OCR lại bằng đúng ngôn ngữ) về CER và TTFA. Câu báo lỗi vẫn luôn bằng tiếng Việt.
+3. **Đọc được trang đặt quay ở mọi góc (0–360°).** Đề chỉ yêu cầu deskew, nên đây là phần mở rộng. Cần: thêm bước nhận biết chiều chữ bằng Tesseract OSD (0/90/180/270°) giữa bước làm sạch ảnh và OCR; mở rộng deskew lên ±45°; sắp 4 góc trang theo hướng quanh tâm thay vì theo tổng x + y; chụp thêm ảnh quay 90/180/270° và vài góc lẻ để đo. OSD không chắc chắn thì giữ 0° và chạy tiếp (không có lỗi mới; trang không chữ vẫn rơi vào Lỗi 4). Phải đo lại TTFA vì OSD làm tăng thời gian.
+
+Không có mục innovation riêng: trong báo cáo, trình bày mục 2 (tự nhận diện ngôn ngữ) và/hoặc mục 3 (đọc mọi góc) làm tính năng innovation.
+
+### 1.5 Phương hướng: thứ tự công việc
+
+| # | Việc | Mục liên quan | Xong khi | Loại |
+|---|---|---|---|---|
+| 1 | Tạo repo Git, đẩy lên GitHub công khai | 1.3 | Có link GitHub; mọi thay đổi sau đó đều được commit | Bắt buộc |
+| 2 | Code theo thiết kế, chạy trên laptop: controller, 4 nút, phiên, tiếng píp, bảng lỗi 1–5, ĐỌC LẠI cả trang, TẠM DỪNG ở mọi bước | 1.1, 1.4a | Dùng bàn phím thử đủ mọi hành vi ở mục 1.1 và 1.4a | Bắt buộc |
+| 3 | Sắp thứ tự đọc cho trang nhiều cột | 1.2 (WP2) | Trang nhiều cột đọc đúng thứ tự | Bắt buộc |
+| 4 | Lên Pi: camera, 4 nút GPIO, loa, LED, giá đỡ ở khoảng cách cố định | 1.1, 1.2 | Bấm nút trên thiết bị là nghe đọc, không cần laptop | Bắt buộc |
+| 5 | Chụp dataset bằng camera thiết bị (mọi góc cùng một khoảng cách); chọn ngưỡng ảnh mờ | 1.4a, 1.4b1 | Đủ ảnh để đo; có ngưỡng độ nét | Bắt buộc |
+| 6 | Đánh giá khách quan trên Pi | 1.4b1 | Có đủ số cho bảng chỉ tiêu | Bắt buộc |
+| 7 | Mô hình hoá: UML (use case, component, sequence, state machine) + SystemC, so sánh với số đo thật | 1.3 | Có sơ đồ và kết quả mô phỏng | Bắt buộc |
+| 8 | Đánh giá chủ quan: SUS, MOS | 1.4b2 | Có điểm SUS và MOS | Nhóm tự đặt |
+| 9 | Tính năng thêm: tự khởi động → tiếng Việt → đọc mọi góc | 1.4c | Từng tính năng chạy và được đo lại | Nhóm tự đặt |
+| 10 | Báo cáo cuối kỳ, trang web dự án, README | 1.3 | **Nộp bản mềm 22/12** | Bắt buộc |
+| 11 | Slide, tập demo, mỗi người chạy thử code trên máy mình | 1.3 | Sẵn sàng bảo vệ | Bắt buộc |
+| 12 | In báo cáo, nộp bản cứng | 1.3 | **Nộp 24/12** | Bắt buộc |
+
+- Việc 7 có thể làm song song với việc 2–6; riêng phần so sánh SystemC với số đo thật phải chờ việc 6.
+- Việc 8 và 9 chỉ làm khi còn thời gian; nếu khoảng 20/12 chưa xong thì bỏ qua để viết báo cáo, vì hạn 22/12 không gia hạn.
+
+Tài liệu gốc: `docs/roadmap.md` (6 tuần phát triển + 1 tuần nộp) và `docs/spec.md` (yêu cầu chức năng FR/NFR).
+
+## 2. Cấu trúc thư mục
+
+Thư mục gốc là **bản hoàn chỉnh**, đưa lên GitHub. Code chỉ có một bản, ở thư mục gốc. `weeks/` giữ báo cáo và phần làm của từng tuần, chỉ nằm trên laptop, không lên GitHub.
+
+### 2.1 Cây thư mục
+
+```
+prj18-reader/                  ← repo GitHub
+├── CLAUDE.md
+├── README.md                  # (chưa có) cách cài, cách chạy, cách tải models/dataset
+├── .gitignore
+├── requirements.txt
+├── config.yaml
+├── code/                      # audio_out, capture, config, input_keyboard, metrics, ocr,
+│                              # pipeline, player, preprocess, run_v0, textproc, tts,
+│                              # buttons_test, tts_bench
+├── deploy/                    # (trống)
+├── eval/
+│   ├── eval_accuracy.py, summarize.py
+│   └── results/
+├── tools/                     # make_pages.py, build_metadata.py, rename_photos.py
+├── modeling/
+│   ├── uml/                   # sequence.puml
+│   └── systemc/               # (trống)
+├── docs/                      # spec.md, roadmap.md, pipeline.svg
+├── dataset/
+│   ├── source_en.txt, source_vi.txt
+│   ├── pages/                 # en_p01–p11.pdf, vi_p01–p09.pdf
+│   ├── ground_truth/          # en_p01–p11.txt, vi_p01–p09.txt
+│   ├── en/                    # 32 ảnh en_pXX_L*_A*.jpg
+│   ├── vi/                    # (trống)
+│   ├── Raw Image/             # 24 ảnh gốc từ điện thoại
+│   ├── metadata.csv, pages.csv, pages_en.csv, pages_vi.csv
+│   ├── shotlist_en.csv/.md, shotlist_vi.csv/.md
+│   └── unused_zip_source/
+├── models/                    # en_US-lessac-medium.onnx, .onnx.json
+├── .venv/
+└── weeks/                     # không lên GitHub
+    ├── guides/                # week2_guide.md … week7_guide.md, code/week2_code.zip … week6_code.zip
+    ├── week1/                 # bản lưu tuần 1
+    ├── week2/                 # bản lưu tuần 2 (kèm old_week2_guide.md)
+    └── khac/                  # Untitled 1.odt
+```
+
+### 2.2 Vai trò của từng phần
+
+| Phần | Vai trò | Lên GitHub? |
+|---|---|---|
+| `CLAUDE.md` | Ngữ cảnh dự án cho Claude: mục tiêu, thiết kế, luật, hiện trạng | Có |
+| `README.md` | Hướng dẫn cài và chạy cho người khác (người chấm) | Có |
+| `requirements.txt` | Danh sách thư viện Python cần cài vào `.venv` (`pip install -r requirements.txt`) | Có |
+| `config.yaml` | Mọi tham số chương trình đọc khi chạy: nguồn ảnh, kiểu nút, giọng, tốc độ, các bước tiền xử lý, chân GPIO | Có |
+| `code/` | Code sản phẩm: chụp, làm sạch ảnh, OCR, tách câu, đọc to, xử lý nút. Chạy cả laptop lẫn Pi | Có |
+| `deploy/` | Cài sản phẩm lên Pi: script cài đặt, service tự khởi động | Có |
+| `eval/` | Script đánh giá: CER/WER, thời gian từng bước, TTFA, SUS | Có |
+| `eval/results/` | Kết quả đo chính thức, bằng chứng cho các con số trong báo cáo | Có (trừ `ocr_text/`) |
+| `tools/` | Công cụ chuẩn bị dữ liệu: tạo trang in, đổi tên ảnh, chụp dataset. Không chạy trong sản phẩm | Có |
+| `modeling/uml/`, `modeling/systemc/` | Mô hình hoá cho báo cáo: sơ đồ UML (PlantUML) và mô hình SystemC | Có |
+| `docs/` | Tài liệu: yêu cầu chức năng (`spec.md`), roadmap, sơ đồ pipeline, hình và báo cáo cuối kỳ | Có |
+| `dataset/source_*.txt`, `ground_truth/`, các file `.csv` | Văn bản gốc, đáp án đúng để tính CER, bảng mô tả trang và ảnh | Có |
+| `dataset/pages/`, `en/`, `vi/`, `Raw Image/` | PDF trang in và ảnh chụp | Không (quá nặng) |
+| `dataset/unused_zip_source/` | Văn bản nguồn cũ, không dùng | Không |
+| `models/` | Giọng Piper đã tải về; tải lại được bằng `python -m piper.download_voices <tên giọng>` | Không (quá nặng, không phải sản phẩm của nhóm) |
+| `.venv/` | Môi trường Python | Không |
+| `weeks/guides/` | Hướng dẫn và code mẫu từng tuần, viết theo thiết kế nút cũ, chưa chạy thử trên phần cứng | Không |
+| `weeks/week1/`, `weeks/week2/` | Bản lưu của tuần 1, 2 (chỉ đọc) | Không |
+| `weeks/weekN/` (tuần hiện tại) | Báo cáo tuần, ghi chú, kết quả thử nghiệm nháp | Không |
+
+Quy ước:
+- **Tên ảnh dataset điện thoại:** `<lang>_p<trang>_L<ánh sáng>_A<góc>.jpg`, với `L0` = sáng đều, `L1` = sáng lệch một bên, `L2` = tối; góc 0, 10, 20. Ảnh camera thiết bị dùng `LED1` / `LED0` thay cho `L`.
+- **`weeks/guides/code/week6_code.zip`** có sẵn code cho nhiều việc còn lại (controller, nút GPIO, sắp thứ tự nhiều cột, tự khởi động, SystemC, script đánh giá). Lấy từng phần vào bản ngoài khi cần và sửa theo thiết kế mới; khi khác nhau, **thiết kế ở mục 1.1 và 1.4 là bản đúng**.
+
+## 3. Luật cơ bản
+
+**Nguyên tắc làm việc**
+- **Thiết kế trước, code sau.** Hành vi sản phẩm (nút, phiên, píp, bảng lỗi) lấy theo mục 1.1 và 1.4. Muốn đổi hành vi thì sửa `CLAUDE.md`, `docs/roadmap.md`, `docs/spec.md` trước, rồi mới sửa code.
+- **Một code chạy cả laptop lẫn Pi.** Chỉ `camera_source` và `input` trong config khác nhau. Chế độ laptop (ảnh file / webcam + bàn phím) phải luôn chạy được, vì lúc bảo vệ mỗi người chạy code trên máy mình.
+- **Đo trước khi sửa.** Mọi thay đổi tiền xử lý, OCR, TTS phải có số trước/sau. Độ trễ của sản phẩm phải đo trên Pi.
+- **Mọi việc đều để lại bằng chứng cho báo cáo:** file kết quả, log, ảnh, sơ đồ, lịch sử commit.
+
+**Chạy code**
+- Luôn chạy từ **thư mục gốc** (`cd ~/prj18-reader`), ví dụ `python code/run_v0.py`, `python eval/eval_accuracy.py`. Đường dẫn trong `config.yaml` tính từ thư mục gốc: `models/`, `dataset/`.
+- Dùng `.venv` ở thư mục gốc. Gói mới thì thêm vào `requirements.txt`, không cài lẻ.
+- Laptop dùng Ubuntu, Python 3.14. Trên Pi, OpenCV, numpy và Picamera2 lấy từ `apt`, và venv được tạo với `--system-site-packages`.
+
+**Sửa code**
+- **Code chỉ sửa ở bản ngoài** (`code/`, `eval/`, `tools/`, `modeling/`, `deploy/`, `config.yaml`). Không chép code vào `weeks/`.
+- **Không sửa `weeks/week1`, `weeks/week2`, `weeks/guides`** (bản lưu). Thư mục của tuần hiện tại trong `weeks/` chỉ chứa báo cáo tuần, ghi chú và kết quả thử nghiệm nháp.
+- **Git:** commit thường xuyên; cuối mỗi tuần đánh tag `weekN`; bản nộp cuối kỳ tag `v1.0`.
+- Mỗi bước pipeline là **một hàm riêng**: `capture()`, `preprocess()`, `ocr()`, `order_layout()`, `split_sentences()`, `speak()`, `on_button()`.
+- Tham số theo ngôn ngữ (gói OCR, giọng Piper), camera và kiểu nút **khai báo trong `config.yaml`**, không viết cứng trong code: `camera_source: file | webcam | picamera`, `input: keyboard | gpio`.
+- Pi 5 **không dùng `RPi.GPIO`**. Phải dùng `gpiozero` (backend `lgpio`).
+- Camera Module 3 chỉ chạy với thư viện **Picamera2** bản mới. Chụp ở độ phân giải đầy đủ 4608 × 2592; **không bật chế độ HDR** khi chụp trang, vì HDR chỉ cho ảnh tối đa 3 MP.
+- Toàn bộ xử lý phải **offline**: không gọi API hay dịch vụ cloud nào.
+- Với tiếng Việt, chuẩn hoá Unicode **NFC** trước khi so sánh hoặc đọc.
+
+**Dữ liệu và kết quả**
+- **Không sửa `dataset/ground_truth/` và `dataset/pages/`.** Đây là chuẩn để tính CER.
+- **Không bịa số liệu.** Mọi con số trong báo cáo (CER, WER, TTFA, RTF, nhiệt độ) phải lấy từ file kết quả đo thật trong `eval/results/`. Các con số trong `weeks/guides/` chỉ là ví dụ.
+- Không đưa lên Git: `.venv/`, `models/`, ảnh `*.jpg`, `*.wav`, `eval/results/ocr_text/` (xem `.gitignore`).
+- Không xoá file khi chưa hỏi người dùng.
+
+**Raspberry Pi**
+- SSH: `ssh nam@100.106.20.126`. Thư mục dự án trên Pi cũng là `~/prj18-reader`.
+- Các thư mục khác trong home của Pi (`dataset`, `docs`, `models`, `week1`...) là của người dùng, không động vào.
+- Phần cứng (camera, nút GPIO, loa, LED) chỉ kiểm tra được trên Pi thật. Nói rõ phần nào mới chạy trên laptop, phần nào đã chạy trên Pi.
+
+**Giao tiếp**
+- Trả lời bằng tiếng Việt. Giải thích từ cơ bản, ngôn ngữ đơn giản, mỗi lần một ý. Với phần xử lý tín hiệu, giải thích trực giác toán trước rồi mới đến code.
+- Khi gặp lỗi, chép nguyên thông báo lỗi rồi mới đề xuất cách sửa.
+
+## 4. Hiện trạng (cập nhật 16/12/2026; sửa mỗi khi tiến độ thay đổi)
+
+Trạng thái 12 việc ở mục 1.5:
+
+| # | Việc | Trạng thái | Ghi chú |
+|---|---|---|---|
+| 1 | Repo Git + GitHub công khai | Chưa làm | Chưa có `.git` trong thư mục |
+| 2 | Code theo thiết kế (laptop) | Đang làm | Pipeline (từ code tuần 2) chạy trên laptop (ảnh file + phím c/p/r/s). Còn khác thiết kế: ĐỌC LẠI mới đọc lại câu hiện tại; TẠM DỪNG chỉ có tác dụng khi đang đọc; chưa có controller, quản lý phiên, tiếng píp; chưa báo lỗi bằng tiếng (lỗi camera làm chương trình dừng hẳn, không thấy trang thì bỏ qua, chưa kiểm tra ảnh mờ, không có chữ thì im lặng) |
+| 3 | Sắp thứ tự đọc nhiều cột | Chưa làm | Hiện để Tesseract (psm 3) tự xếp thứ tự |
+| 4 | Lên Pi | Đang làm | Camera đã cắm vào Pi và chụp thử được; chưa chạy cả pipeline trên Pi |
+| 5 | Dataset camera thiết bị, ngưỡng ảnh mờ | Chưa làm | Mới có dataset điện thoại (32 ảnh en; `dataset/vi/` trống) |
+| 6 | Đánh giá khách quan trên Pi | Chưa làm | Mới có số đo trên laptop với ảnh điện thoại |
+| 7 | Mô hình hoá UML + SystemC | Đang làm | Mới có `modeling/uml/sequence.puml`; chưa có use case, component, state machine, SystemC |
+| 8 | Đánh giá chủ quan (SUS, MOS) | Chưa làm | |
+| 9 | Tính năng thêm | Chưa làm | |
+| 10 | Báo cáo cuối kỳ, trang web, README | Chưa làm | Chưa thấy trong thư mục |
+| 11 | Slide, demo | Chưa đến lượt | |
+| 12 | In và nộp bản cứng | Chưa đến lượt | Hạn 24/12 |
+
+Ghi chú:
+- **Laptop là bản mới nhất.** Bản ngoài hiện là code tuần 2, chưa lấy thêm phần nào từ `week6_code.zip`.
+- **Số đo hiện có** (laptop, ảnh điện thoại): CER tiếng Anh khoảng 0.7% với cấu hình hiện tại, không nhị phân hoá (bật nhị phân hoá làm CER tăng lên khoảng 30%); TTFA khoảng 2.3 s.
+- **Dataset điện thoại:** trang thẳng chụp ở 20–25 cm, trang nghiêng ở 30–35 cm, nên ảnh hưởng của góc nghiêng và của khoảng cách đang bị trộn. Báo cáo phải ghi rõ; dataset camera thiết bị phải chụp mọi góc ở cùng một khoảng cách.
+- Còn 6 ngày tới hạn nộp bản mềm (22/12): làm theo thứ tự ở mục 1.5.

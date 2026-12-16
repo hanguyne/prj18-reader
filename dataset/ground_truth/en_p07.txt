@@ -1,0 +1,39 @@
+When two columns share a page, a naive recognizer reads straight across both of them. The result is a stream of words that mixes unrelated sentences and is impossible to follow, even for a patient listener.
+
+Latency matters as much as accuracy. A listener who waits ten seconds after pressing a button will assume that the device has stopped working, even when the answer is almost ready.
+
+Streaming the speech sentence by sentence hides most of the computation time. While the first sentence is being spoken, the second and the third are already being prepared in the background.
+
+A tactile button with a raised symbol gives immediate and reliable feedback. The user does not need a screen, and a short beep confirms that the command has been received.
+
+The Moon is about 384,400 kilometres from the Earth. Light reflected from its surface takes a little more than 1.2 seconds to reach us, which means that we always see the Moon as it was a moment ago.
+
+Bread is one of the oldest prepared foods. Flour, water, salt and yeast are mixed, left to rise for several hours, shaped, and baked in a hot oven until the crust turns golden brown.
+
+Rivers shape the land through which they flow. Over thousands of years, a slow current can carve a deep valley, move enormous amounts of sand, and build a fertile delta where it finally meets the sea.
+
+In 1969, two astronauts walked on the surface of the Moon while a third stayed in orbit. The mission lasted eight days, and the pictures sent back to Earth were watched by hundreds of millions of people.
+
+Libraries do far more than lend books. Many of them offer quiet rooms for study, free internet access, language classes, and help for people who need to fill in forms or search for a job.
+
+A good night of sleep improves memory, mood and concentration. Most adults need between seven and nine hours, yet surveys show that a large share of people regularly sleep less than six.
+
+The first computers filled entire rooms and consumed as much power as a small factory. Today, a phone that fits in a pocket is millions of times faster and runs for a whole day on a small battery.
+
+Bees play a central role in agriculture. By carrying pollen from flower to flower, they help many fruits and vegetables to grow, and some farmers rent hives every spring to improve their harvest.
+
+Learning a second language changes the way people think about their first one. Grammar rules that once seemed natural suddenly appear as choices, and familiar words reveal unexpected histories.
+
+Rain forests cover only a small part of the planet but contain more than half of all known plant and animal species. Many of them have not yet been described by scientists.
+
+A bicycle is one of the most efficient machines ever built. A rider can travel about five kilometres for the same energy that a person would spend walking a little over one kilometre.
+
+Weather forecasts rely on measurements from satellites, balloons, ships and ground stations. Powerful computers combine these observations every few hours to estimate how the atmosphere will change.
+
+Music can be described with a small set of symbols. Notes indicate pitch and duration, while signs for tempo and volume tell the performer how fast and how loudly a passage should be played.
+
+The human eye can distinguish millions of colours, but it is much less sensitive in dim light. At night, we rely on cells that detect brightness rather than colour, which is why the world looks grey after sunset.
+
+Volcanoes form where molten rock rises through cracks in the crust. Some erupt violently every few years, while others remain quiet for centuries before suddenly becoming active again.
+
+Clean drinking water is still not available to everyone. Simple filters made of sand, charcoal and gravel can remove many harmful particles and are cheap enough to be built by a single family.

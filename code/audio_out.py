@@ -1,0 +1,86 @@
+"""
+audio_out.py - one thread that keeps the sound card busy.
+
+Every 46 ms (1024 samples at 22050 Hz) it asks: "what should I play now?"
+    1. a short prompt (beep, spoken message) if one is waiting,
+    2. otherwise the next block of the page being read (from the Player),
+    3. otherwise silence.
+Because the stream never stops, a beep or a pause reacts within one block.
+
+fake=True: no sound card, the thread just waits the right time (for tests).
+"""
+import queue
+import threading
+import time
+
+import numpy as np
+
+
+class AudioOut:
+    def __init__(self, sample_rate=22050, block=1024, device=None, fake=False):
+        self.sr, self.block, self.device, self.fake = sample_rate, block, device, fake
+        self.source = None                 # function () -> int16 block or None
+        self.prompts = queue.Queue()
+        self._prompt, self._ppos = None, 0
+        self._stop = threading.Event()
+        self.on_block = None               # callback(kind) after each written block
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def start(self):
+        self._thread.start()
+        return self
+
+    def stop(self):
+        self._stop.set()
+        self._thread.join(timeout=2)
+
+    def play_prompt(self, audio):
+        """Play a short sound now (interrupts the reading, which then continues)."""
+        self.prompts.put(np.asarray(audio, dtype=np.int16))
+
+    def clear_prompts(self):
+        while not self.prompts.empty():
+            self.prompts.get_nowait()
+        self._prompt = None
+
+    def _next(self):
+        if self._prompt is None and not self.prompts.empty():
+            self._prompt, self._ppos = self.prompts.get_nowait(), 0
+        if self._prompt is not None:
+            b = self._prompt[self._ppos:self._ppos + self.block]
+            self._ppos += self.block
+            if self._ppos >= len(self._prompt):
+                self._prompt = None
+            return b, "prompt"
+        if self.source is not None:
+            b = self.source()
+            if b is not None and len(b):
+                return b, "speech"
+        return None, "silence"
+
+    def _run(self):
+        silence = np.zeros(self.block, np.int16)
+        if self.fake:
+            stream = None
+        else:
+            import sounddevice as sd
+            stream = sd.OutputStream(samplerate=self.sr, channels=1, dtype="int16",
+                                     blocksize=self.block, device=self.device)
+            stream.start()
+        try:
+            while not self._stop.is_set():
+                b, kind = self._next()
+                if b is None:
+                    b = silence
+                elif len(b) < self.block:
+                    b = np.concatenate([b, silence[:self.block - len(b)]])
+                if stream is None:
+                    time.sleep(self.block / self.sr)
+                else:
+                    stream.write(b.reshape(-1, 1))
+                if self.on_block:
+                    self.on_block(kind)
+        finally:
+            if stream is not None:
+                stream.stop()
+                stream.close()

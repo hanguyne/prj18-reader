@@ -1,0 +1,23 @@
+Maps have always been both practical tools and works of art. Early navigators decorated empty oceans with sea monsters, while modern maps on a phone can show traffic, weather and shops in real time.
+
+Recycling saves energy and raw materials, but only when the waste is sorted correctly. A single dirty container can spoil a whole batch of paper or plastic and send it to a landfill instead.
+
+The final chapter of a good story often returns to the first one. Readers recognise the place, the people or a single object, and notice how much has changed since the beginning.
+
+The history of printing began long before the invention of the modern press. Early scribes copied manuscripts by hand, and each copy carried small differences from the original. When movable type appeared, the same page could be reproduced hundreds of times without a single change.
+
+A reading device for people who cannot see must solve several problems at once. It has to find the page, straighten the image, recognize the words, and speak them in the right order, all within a few seconds of a button press.
+
+Optical character recognition works best on clean, high-contrast images. Shadows, blur and a tilted page all increase the number of mistakes that the recognizer makes, so most systems spend a surprising amount of effort on preparing the image before any letter is read.
+
+Neural speech synthesis converts a sentence into sound by predicting an acoustic signal from text. Small models with fewer than 20 million parameters can now run on a single-board computer without any network connection.
+
+When two columns share a page, a naive recognizer reads straight across both of them. The result is a stream of words that mixes unrelated sentences and is impossible to follow, even for a patient listener.
+
+Latency matters as much as accuracy. A listener who waits ten seconds after pressing a button will assume that the device has stopped working, even when the answer is almost ready.
+
+Streaming the speech sentence by sentence hides most of the computation time. While the first sentence is being spoken, the second and the third are already being prepared in the background.
+
+A tactile button with a raised symbol gives immediate and reliable feedback. The user does not need a screen, and a short beep confirms that the command has been received.
+
+The Moon is about 384,400 kilometres from the Earth. Light reflected from its surface takes a little more than 1.2 seconds to reach us, which means that we always see the Moon as it was a moment ago.

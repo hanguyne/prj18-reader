@@ -1,0 +1,46 @@
+@startuml sequence
+title Press CAPTURE -> hear the first sentence (week 2, run_v0.py)
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor User
+participant "Keyboard /\nButton" as Input
+participant "Reader\n(run_v0)" as Main
+participant Camera
+participant Preprocess
+participant "OCR\n(Tesseract)" as OCR
+participant TextProc
+participant "Player\nproducer" as Prod
+participant "TTS\n(Piper)" as TTS
+participant "AudioOut\nthread" as Audio
+participant Speaker
+
+User -> Input : press c / CAPTURE
+Input -> Main : event "capture"
+activate Main
+Main -> Camera : grab()
+Camera --> Main : photo (t_cap)
+Main -> Preprocess : preprocess(photo)
+Preprocess --> Main : clean page (t_pre)
+Main -> OCR : ocr_text(page)
+OCR --> Main : text (t_ocr)
+Main -> TextProc : split_sentences(text)
+TextProc --> Main : sentences
+Main -> Prod : load(sentences)
+deactivate Main
+
+par synthesis (producer thread)
+  loop sentence i = 0 .. n-1 (at most 2 ahead of playback)
+    Prod -> TTS : synth(sentence i, speed)
+    TTS --> Prod : audio i
+    Prod -> Prod : cache[i] = audio i
+  end
+else playback (audio thread, every 46 ms)
+  loop each block of 1024 samples
+    Audio -> Prod : next_block()
+    Prod --> Audio : block (or nothing while paused)
+    Audio -> Speaker : write(block)
+  end
+end
+Speaker --> User : first sentence heard\n(TTFA = t_cap + t_pre + t_ocr + t_tts1)
+@enduml

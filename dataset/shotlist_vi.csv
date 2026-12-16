@@ -1,0 +1,55 @@
+device,file,page,columns,font_pt,light,angle_deg
+phone,vi_p01_L1_A0.jpg,vi_p01,1,10,light from one side (desk lamp only),0
+phone,vi_p01_L2_A10.jpg,vi_p01,1,10,dim (most lights off),10
+phone,vi_p01_L0_A20.jpg,vi_p01,1,10,"even light (ceiling light, no shadow)",20
+cam,vi_p01_L0_A0_cam.jpg,vi_p01,1,10,"LED on, page placed straight in the frame",0
+cam,vi_p01_L0_A10_cam.jpg,vi_p01,1,10,"LED on, page rotated/shifted ~10 deg (like a blind user would place it)",10
+cam,vi_p01_L2_A0_cam.jpg,vi_p01,1,10,"LED off, room light only, page straight",0
+phone,vi_p02_L2_A0.jpg,vi_p02,1,12,dim (most lights off),0
+phone,vi_p02_L0_A10.jpg,vi_p02,1,12,"even light (ceiling light, no shadow)",10
+phone,vi_p02_L1_A20.jpg,vi_p02,1,12,light from one side (desk lamp only),20
+cam,vi_p02_L0_A0_cam.jpg,vi_p02,1,12,"LED on, page placed straight in the frame",0
+cam,vi_p02_L0_A10_cam.jpg,vi_p02,1,12,"LED on, page rotated/shifted ~10 deg (like a blind user would place it)",10
+cam,vi_p02_L2_A0_cam.jpg,vi_p02,1,12,"LED off, room light only, page straight",0
+phone,vi_p03_L0_A0.jpg,vi_p03,1,12,"even light (ceiling light, no shadow)",0
+phone,vi_p03_L1_A10.jpg,vi_p03,1,12,light from one side (desk lamp only),10
+phone,vi_p03_L2_A20.jpg,vi_p03,1,12,dim (most lights off),20
+cam,vi_p03_L0_A0_cam.jpg,vi_p03,1,12,"LED on, page placed straight in the frame",0
+cam,vi_p03_L0_A10_cam.jpg,vi_p03,1,12,"LED on, page rotated/shifted ~10 deg (like a blind user would place it)",10
+cam,vi_p03_L2_A0_cam.jpg,vi_p03,1,12,"LED off, room light only, page straight",0
+phone,vi_p04_L1_A0.jpg,vi_p04,1,14,light from one side (desk lamp only),0
+phone,vi_p04_L2_A10.jpg,vi_p04,1,14,dim (most lights off),10
+phone,vi_p04_L0_A20.jpg,vi_p04,1,14,"even light (ceiling light, no shadow)",20
+cam,vi_p04_L0_A0_cam.jpg,vi_p04,1,14,"LED on, page placed straight in the frame",0
+cam,vi_p04_L0_A10_cam.jpg,vi_p04,1,14,"LED on, page rotated/shifted ~10 deg (like a blind user would place it)",10
+cam,vi_p04_L2_A0_cam.jpg,vi_p04,1,14,"LED off, room light only, page straight",0
+phone,vi_p05_L2_A0.jpg,vi_p05,1,14,dim (most lights off),0
+phone,vi_p05_L0_A10.jpg,vi_p05,1,14,"even light (ceiling light, no shadow)",10
+phone,vi_p05_L1_A20.jpg,vi_p05,1,14,light from one side (desk lamp only),20
+cam,vi_p05_L0_A0_cam.jpg,vi_p05,1,14,"LED on, page placed straight in the frame",0
+cam,vi_p05_L0_A10_cam.jpg,vi_p05,1,14,"LED on, page rotated/shifted ~10 deg (like a blind user would place it)",10
+cam,vi_p05_L2_A0_cam.jpg,vi_p05,1,14,"LED off, room light only, page straight",0
+phone,vi_p06_L0_A0.jpg,vi_p06,2,12,"even light (ceiling light, no shadow)",0
+phone,vi_p06_L1_A10.jpg,vi_p06,2,12,light from one side (desk lamp only),10
+phone,vi_p06_L2_A20.jpg,vi_p06,2,12,dim (most lights off),20
+cam,vi_p06_L0_A0_cam.jpg,vi_p06,2,12,"LED on, page placed straight in the frame",0
+cam,vi_p06_L0_A10_cam.jpg,vi_p06,2,12,"LED on, page rotated/shifted ~10 deg (like a blind user would place it)",10
+cam,vi_p06_L2_A0_cam.jpg,vi_p06,2,12,"LED off, room light only, page straight",0
+phone,vi_p07_L1_A0.jpg,vi_p07,2,12,light from one side (desk lamp only),0
+phone,vi_p07_L2_A10.jpg,vi_p07,2,12,dim (most lights off),10
+phone,vi_p07_L0_A20.jpg,vi_p07,2,12,"even light (ceiling light, no shadow)",20
+cam,vi_p07_L0_A0_cam.jpg,vi_p07,2,12,"LED on, page placed straight in the frame",0
+cam,vi_p07_L0_A10_cam.jpg,vi_p07,2,12,"LED on, page rotated/shifted ~10 deg (like a blind user would place it)",10
+cam,vi_p07_L2_A0_cam.jpg,vi_p07,2,12,"LED off, room light only, page straight",0
+phone,vi_p08_L2_A0.jpg,vi_p08,2,14,dim (most lights off),0
+phone,vi_p08_L0_A10.jpg,vi_p08,2,14,"even light (ceiling light, no shadow)",10
+phone,vi_p08_L1_A20.jpg,vi_p08,2,14,light from one side (desk lamp only),20
+cam,vi_p08_L0_A0_cam.jpg,vi_p08,2,14,"LED on, page placed straight in the frame",0
+cam,vi_p08_L0_A10_cam.jpg,vi_p08,2,14,"LED on, page rotated/shifted ~10 deg (like a blind user would place it)",10
+cam,vi_p08_L2_A0_cam.jpg,vi_p08,2,14,"LED off, room light only, page straight",0
+phone,vi_p09_L0_A0.jpg,vi_p09,3,12,"even light (ceiling light, no shadow)",0
+phone,vi_p09_L1_A10.jpg,vi_p09,3,12,light from one side (desk lamp only),10
+phone,vi_p09_L2_A20.jpg,vi_p09,3,12,dim (most lights off),20
+cam,vi_p09_L0_A0_cam.jpg,vi_p09,3,12,"LED on, page placed straight in the frame",0
+cam,vi_p09_L0_A10_cam.jpg,vi_p09,3,12,"LED on, page rotated/shifted ~10 deg (like a blind user would place it)",10
+cam,vi_p09_L2_A0_cam.jpg,vi_p09,3,12,"LED off, room light only, page straight",0

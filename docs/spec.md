@@ -1,0 +1,27 @@
+# Requirements – Camera-Based Reader for the Visually Impaired
+
+## Functional requirements
+- FR1: The user presses one button to capture a printed page and hear it read aloud.
+- FR2: The system corrects skew, perspective and uneven lighting before OCR.
+- FR3: The system recognizes English text (Vietnamese from week 3) fully offline.
+- FR4: Text is read in the correct reading order, including 2-column pages.
+- FR5: The user can pause/resume, re-read the whole page and change the speed (0.8x-1.5x),
+       with 4 buttons (CAPTURE, PAUSE, REPEAT, SPEED) and no long presses.
+       PAUSE while reading stops the audio at once and resumes where it stopped;
+       PAUSE at any other stage takes effect after the current step finishes.
+- FR6: The user can switch the reading language (English <-> Vietnamese). How to switch on the device is not decided yet.
+- FR7: Audio feedback: one clear beep when a button press is actually carried out, and one beep
+       when the page has been read. Spoken messages are used only for errors
+       (camera error, no page found, image is blurred, no text found, no page to repeat).
+- FR8: The device starts automatically when powered on.
+- FR9: Each captured page is a separate session. Its data (photo, processed image, text, audio)
+       is kept only temporarily: it stays after the page has been read (so REPEAT still works)
+       and is deleted when CAPTURE starts a new session. CAPTURE also cancels a running session.
+
+## Non-functional requirements
+- NFR1: CER <= 3% (English) and <= 5% (Vietnamese) on clean printed pages.
+- NFR2: Time from button press to first spoken sentence: mean <= 3 s, worst case <= 6 s.
+- NFR3: Button feedback < 200 ms.
+- NFR4: Works without internet; all processing on the Raspberry Pi 5.
+- NFR5: Usable without sight: large tactile buttons, no screen needed.
+- NFR6: Code is modular and configurable (language, voice, camera, input) via config.yaml.

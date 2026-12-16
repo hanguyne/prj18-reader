@@ -1,0 +1,15 @@
+Earthquakes are measured with instruments called seismometers. A reading of magnitude 7 releases roughly thirty times more energy than a reading of magnitude 6, so each step on the scale is a large jump.
+
+Maps have always been both practical tools and works of art. Early navigators decorated empty oceans with sea monsters, while modern maps on a phone can show traffic, weather and shops in real time.
+
+Recycling saves energy and raw materials, but only when the waste is sorted correctly. A single dirty container can spoil a whole batch of paper or plastic and send it to a landfill instead.
+
+The final chapter of a good story often returns to the first one. Readers recognise the place, the people or a single object, and notice how much has changed since the beginning.
+
+The history of printing began long before the invention of the modern press. Early scribes copied manuscripts by hand, and each copy carried small differences from the original. When movable type appeared, the same page could be reproduced hundreds of times without a single change.
+
+A reading device for people who cannot see must solve several problems at once. It has to find the page, straighten the image, recognize the words, and speak them in the right order, all within a few seconds of a button press.
+
+Optical character recognition works best on clean, high-contrast images. Shadows, blur and a tilted page all increase the number of mistakes that the recognizer makes, so most systems spend a surprising amount of effort on preparing the image before any letter is read.
+
+Neural speech synthesis converts a sentence into sound by predicting an acoustic signal from text. Small models with fewer than 20 million parameters can now run on a single-board computer without any network connection.
