@@ -248,7 +248,7 @@ Trạng thái 12 việc ở mục 1.5:
 | # | Việc | Trạng thái | Ghi chú |
 |---|---|---|---|
 | 1 | Repo Git + GitHub công khai | Xong (16/12) | https://github.com/hanguyne/prj18-reader (nhánh `main`) |
-| 2 | Code theo thiết kế (laptop) | Code xong, chờ chạy thử thật | `code/main.py` + `controller.py`: 4 nút, phiên, píp, lỗi 1–5, ĐỌC LẠI cả trang, TẠM DỪNG ở mọi bước. `eval/test_controller.py` ALL PASS (19 kiểm tra, giọng và loa giả lập). Chưa chạy với Piper và loa thật trên laptop. Lỗi 3 đang tắt (`blur_threshold: 0`) cho tới khi có ngưỡng (việc 5). Cần tải giọng `vi_VN-vais1000-medium` để nói câu báo lỗi |
+| 2 | Code theo thiết kế (laptop) | Xong (16/12) | `code/main.py` + `controller.py`: 4 nút, phiên, píp, lỗi 1–5, ĐỌC LẠI cả trang, TẠM DỪNG ở mọi bước. `eval/test_controller.py` ALL PASS (19 kiểm tra); đã chạy thử trên laptop với Piper và loa thật, có giọng `vi_VN-vais1000-medium` cho câu báo lỗi. Lỗi 3 đang tắt (`blur_threshold: 0`) cho tới khi có ngưỡng (việc 5) |
 | 3 | Sắp thứ tự đọc nhiều cột | Chưa làm | Hiện để Tesseract (psm 3) tự xếp thứ tự |
 | 4 | Lên Pi | Đang làm | Camera đã cắm vào Pi và chụp thử được; chưa chạy cả pipeline trên Pi |
 | 5 | Dataset camera thiết bị, ngưỡng ảnh mờ | Chưa làm | Mới có dataset điện thoại (32 ảnh en; `dataset/vi/` trống) |
