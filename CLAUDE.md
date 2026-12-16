@@ -146,7 +146,7 @@ prj18-reader/                  ← repo GitHub
 │                              # textproc, tts, player,
 │                              # audio_out, feedback (píp), prompts (câu báo lỗi), config,
 │                              # metrics, input_keyboard; run_v0, buttons_test, tts_bench
-├── deploy/                    # (trống)
+├── deploy/                    # install.sh (cài mọi thứ trên Pi)
 ├── eval/
 │   ├── eval_accuracy.py, summarize.py, reading_order.py, compare_layout.py,
 │   │   test_controller.py
@@ -236,7 +236,9 @@ Quy ước:
 - Không xoá file khi chưa hỏi người dùng.
 
 **Raspberry Pi**
-- SSH: `ssh nam@100.106.20.126`. Thư mục dự án trên Pi cũng là `~/prj18-reader`.
+- SSH: `ssh nam@100.106.20.126`. Pi: Python 3.11, Tesseract 5.3.0.
+- Trên Pi, `~/prj18-reader` là **bản clone từ GitHub**: chỉ cập nhật bằng `git pull`, không sửa code trên Pi (sửa trên laptop, push, rồi pull). Bản cũ trước 16/12 để ở `~/prj18-reader-old` (của người dùng, không xoá).
+- Cài đặt / cài lại trên Pi: `bash deploy/install.sh`. Chạy: `python code/main.py --set camera_source=picamera`; khi chưa có loa thêm `--set audio.fake=true` (vẫn chạy và đo thời gian, chỉ không phát tiếng). Qua SSH vẫn dùng phím `c/p/r/s` thay cho nút.
 - Các thư mục khác trong home của Pi (`dataset`, `docs`, `models`, `week1`...) là của người dùng, không động vào.
 - Phần cứng (camera, nút GPIO, loa, LED) chỉ kiểm tra được trên Pi thật. Nói rõ phần nào mới chạy trên laptop, phần nào đã chạy trên Pi.
 
@@ -253,7 +255,7 @@ Trạng thái 12 việc ở mục 1.5:
 | 1 | Repo Git + GitHub công khai | Xong (16/12) | https://github.com/hanguyne/prj18-reader (nhánh `main`) |
 | 2 | Code theo thiết kế (laptop) | Xong (16/12) | `code/main.py` + `controller.py`: 4 nút, phiên, píp, lỗi 1–5, ĐỌC LẠI cả trang, TẠM DỪNG ở mọi bước. `eval/test_controller.py` ALL PASS (19 kiểm tra); đã chạy thử trên laptop với Piper và loa thật, có giọng `vi_VN-vais1000-medium` cho câu báo lỗi. Lỗi 3 đang tắt (`blur_threshold: 0`) cho tới khi có ngưỡng (việc 5) |
 | 3 | Sắp thứ tự đọc nhiều cột | Xong (16/12) | Mặc định `layout.method: tesseract` (Tesseract psm 3 tự sắp thứ tự). Số đo chính thức trên laptop, 32 ảnh điện thoại: đúng thứ tự 100% (trang 2 và 3 cột) với cả hai cách; CER 0.70% (`tesseract`) và 0.75% (`xycut` = `code/layout.py`). 5 trang khó (`tools/make_hard_pages.py`: khe cột hẹp, đoạn chạy ngang giữa hai khối cột, 3 cột chữ 9 pt, cột lệch + chú thích, tiêu đề phụ trong cột), Claude đo trên ảnh xuất thẳng (chưa in, chưa chụp): cả hai cách đều đúng thứ tự 100%. `layout.py` giữ lại để so sánh (`eval/compare_layout.py`) |
-| 4 | Lên Pi | Đang làm | Camera đã cắm vào Pi và chụp thử được; chưa chạy cả pipeline trên Pi |
+| 4 | Lên Pi | Đang làm | Pi hiện có: camera (chụp thử được), SSH, tai nghe Bluetooth (sẽ thay bằng loa riêng). **Chưa có:** 4 nút, LED, giá đỡ (sẽ mua). Phần mềm: `deploy/install.sh` + `audio.fake` để chạy và đo trên Pi khi chưa có loa; chưa chạy trên Pi |
 | 5 | Dataset camera thiết bị, ngưỡng ảnh mờ | Chưa làm | Mới có dataset điện thoại (32 ảnh en; `dataset/vi/` trống) |
 | 6 | Đánh giá khách quan trên Pi | Chưa làm | Mới có số đo trên laptop với ảnh điện thoại |
 | 7 | Mô hình hoá UML + SystemC | Đang làm | Mới có `modeling/uml/sequence.puml`; chưa có use case, component, state machine, SystemC |

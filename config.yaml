@@ -49,6 +49,7 @@ audio:
   sample_rate: 22050              # rate of the Piper "medium" voices
   block: 1024                     # samples per write = 46 ms -> pause reacts within 46 ms
   device: null                    # null = default sound device
+  fake: false                     # true = no sound card: everything runs and is timed, nothing is heard
 
 # ---- buttons -------------------------------------------------------------
 input: keyboard                   # keyboard (week 2-3) | gpio (Pi, from week 4)

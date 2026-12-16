@@ -69,6 +69,7 @@ class Controller:
         self.idle = threading.Event()           # set when a session ends (DONE or error)
 
         a, t = cfg["audio"], cfg["tts"]
+        fake_audio = fake_audio or a.get("fake", False)       # no speaker yet: time it, play nothing
         self.out = AudioOut(a["sample_rate"], a["block"], a["device"], fake=fake_audio).start()
         self.out.on_block = self._on_block
         self.system_check()
