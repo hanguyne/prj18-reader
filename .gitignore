@@ -17,6 +17,7 @@ dataset/unused_zip_source/
 *.jpeg
 **/eval/results/ocr_text/
 **/debug/
+captures/
 cam.jpg
 out.png
 

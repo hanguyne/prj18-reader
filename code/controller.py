@@ -248,6 +248,9 @@ class Controller:
             s.img = None
         if s.img is None:
             return self._fail(s, 1)
+        if getattr(self.cam, "last_photo", None):  # debug.photo_dir: the kept photo's name
+            image = self.cam.last_photo.name     # goes in the "image" column of the log
+            print("  photo:", self.cam.last_photo)
         log("t_cap", time.perf_counter() - t)
         self._save_debug(s, "1photo", s.img)
         if not self._checkpoint(s):

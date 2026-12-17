@@ -14,8 +14,16 @@ capture.rotate in config.yaml (0 | 90 | 180 | 270, clockwise): how the camera is
 mounted. The photo is turned right after capture, so the rest of the pipeline
 always sees the page upright. Example: camera turned by 90 degrees so that the
 long side of the A4 page lies along the long side of the 16:9 photo.
+
+debug.photo_dir in config.yaml (development only): every photo from a real camera
+(webcam / picamera, not "file") is also kept there, after rotation, named by the
+date and time it was taken: 2026-12-17_14-30-05.jpg. Saving runs in a background
+thread, so it does not add to the capture time. "" = off (product, CLAUDE.md 1.1).
+Copy to the laptop: rsync -av nam@100.106.20.126:~/prj18-reader/captures/ captures/
 """
+import threading
 import time
+from datetime import datetime
 
 import cv2
 
@@ -48,6 +56,10 @@ class Camera:
             time.sleep(1.0)                          # let exposure settle
         elif self.source != "file":
             raise ValueError(f"unknown camera_source: {self.source}")
+        d = cfg.get("debug", {}).get("photo_dir") or ""
+        self.photo_dir = path(cfg, d) if d and self.source != "file" else None
+        self.last_photo = None                       # path of the last kept photo
+        self._saver = None
 
     def grab(self):
         t = time.perf_counter()
@@ -70,9 +82,30 @@ class Camera:
         rot = int(self.cfg.get("capture", {}).get("rotate", 0)) % 360
         if rot:
             img = cv2.rotate(img, ROTATE[rot])
-        return img, time.perf_counter() - t
+        dt = time.perf_counter() - t
+        if self.photo_dir is not None:
+            self._keep(img)
+        return img, dt
+
+    def _keep(self, img):
+        """Save a copy of the photo as <photo_dir>/YYYY-MM-DD_HH-MM-SS.jpg (background)."""
+        if self._saver is not None:
+            self._saver.join()                       # one save at a time (and no name clash)
+        self.photo_dir.mkdir(parents=True, exist_ok=True)
+        name = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        f = self.photo_dir / f"{name}.jpg"
+        n = 1
+        while f.exists():                            # two photos in the same second
+            f = self.photo_dir / f"{name}_{n}.jpg"
+            n += 1
+        self.last_photo = f
+        self._saver = threading.Thread(
+            target=cv2.imwrite, args=(str(f), img.copy(), [cv2.IMWRITE_JPEG_QUALITY, 95]))
+        self._saver.start()
 
     def close(self):
+        if self._saver is not None:
+            self._saver.join()                       # finish writing the last photo
         if self.source == "webcam" and self.dev is not None:
             self.dev.release()
         elif self.source == "picamera" and self.dev is not None:
@@ -92,3 +125,5 @@ if __name__ == "__main__":
     cam.close()
     cv2.imwrite("cam.jpg", img)
     print(f"{cfg['camera_source']}: {img.shape[1]}x{img.shape[0]} in {t:.2f} s -> cam.jpg")
+    if cam.last_photo:
+        print(f"kept: {cam.last_photo}")

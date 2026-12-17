@@ -66,3 +66,6 @@ gpio: {capture: 17, pause: 27, repeat: 22, speed: 23, bounce_s: 0.05, hold_s: 1.
 debug:
   save_images: false              # true: save photo/page/clean image + OCR text of each
                                   # session to eval/debug/ (not in Git). Off in the product.
+  photo_dir: captures             # keep every camera photo (webcam / picamera) here, named
+                                  # by date and time: 2026-12-17_14-30-05.jpg (not in Git).
+                                  # "" = off (product: session data is temporary, CLAUDE.md 1.1)

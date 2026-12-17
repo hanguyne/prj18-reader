@@ -29,7 +29,7 @@ Mỗi bước là một module riêng trong `code/`.
 
 Trên laptop, 4 phím `c` (CHỤP), `p` (TẠM DỪNG), `r` (ĐỌC LẠI), `s` (TỐC ĐỘ) thay cho 4 nút.
 
-**Mỗi ảnh là một phiên riêng.** Dữ liệu của phiên (ảnh chụp, ảnh đã xử lý, chữ, âm thanh) chỉ lưu tạm. Đọc xong trang thì dữ liệu vẫn được giữ để có thể ĐỌC LẠI. Dữ liệu chỉ bị xoá khi người dùng bấm CHỤP để bắt đầu phiên mới. Quy tắc này chỉ áp dụng khi chạy như sản phẩm. Log thời gian đo và kết quả của các script đánh giá vẫn được giữ lại làm bằng chứng cho báo cáo.
+**Mỗi ảnh là một phiên riêng.** Dữ liệu của phiên (ảnh chụp, ảnh đã xử lý, chữ, âm thanh) chỉ lưu tạm. Đọc xong trang thì dữ liệu vẫn được giữ để có thể ĐỌC LẠI. Dữ liệu chỉ bị xoá khi người dùng bấm CHỤP để bắt đầu phiên mới. Quy tắc này chỉ áp dụng khi chạy như sản phẩm. Log thời gian đo và kết quả của các script đánh giá vẫn được giữ lại làm bằng chứng cho báo cáo. Trong lúc phát triển, mọi ảnh chụp từ camera thật được giữ thêm một bản trong `captures/`, tên theo ngày giờ chụp (ví dụ `2026-12-17_14-30-05.jpg`), để kéo về laptop làm dataset; bật/tắt bằng `debug.photo_dir` trong `config.yaml` (`""` = tắt, dùng khi chạy như sản phẩm).
 
 ### 1.2 Đề bắt buộc (theo bảng đề #18)
 - **Goal:** chụp trang in và đọc to ngay trên thiết bị (on-device).
@@ -156,7 +156,8 @@ prj18-reader/                  ← repo GitHub
 ├── modeling/
 │   ├── uml/                   # sequence.puml
 │   └── systemc/               # (trống)
-├── docs/                      # spec.md, roadmap.md, pipeline.svg
+├── docs/                      # tien-do.md (tiến độ), spec.md, roadmap.md, pipeline.svg,
+│                              # camera_setup.svg
 ├── dataset/
 │   ├── source_en.txt, source_vi.txt
 │   ├── pages/                 # en_p01–p11.pdf, vi_p01–p09.pdf
@@ -168,6 +169,7 @@ prj18-reader/                  ← repo GitHub
 │   ├── shotlist_en.csv/.md, shotlist_vi.csv/.md
 │   └── unused_zip_source/
 ├── models/                    # en_US-lessac-medium.onnx, .onnx.json
+├── captures/                # ảnh chụp từ camera, tên theo ngày giờ (debug.photo_dir; không lên GitHub)
 ├── .venv/
 └── weeks/                     # không lên GitHub
     ├── guides/                # week2_guide.md … week7_guide.md, code/week2_code.zip … week6_code.zip
@@ -184,6 +186,7 @@ prj18-reader/                  ← repo GitHub
 | `README.md` | Hướng dẫn cài và chạy cho người khác (người chấm) | Có |
 | `requirements.txt` | Danh sách thư viện Python cần cài vào `.venv` (`pip install -r requirements.txt`) | Có |
 | `config.yaml` | Mọi tham số chương trình đọc khi chạy: nguồn ảnh, kiểu nút, giọng, tốc độ, các bước tiền xử lý, chân GPIO | Có |
+| `captures/` | Bản lưu mọi ảnh chụp từ camera thật (tên `YYYY-MM-DD_HH-MM-SS.jpg`), để kéo về laptop: `rsync -av nam@100.106.20.126:~/prj18-reader/captures/ captures/` | Không |
 | `code/` | Code sản phẩm: chụp, làm sạch ảnh, OCR, tách câu, đọc to, xử lý nút. Chạy cả laptop lẫn Pi | Có |
 | `deploy/` | Cài sản phẩm lên Pi: script cài đặt, service tự khởi động | Có |
 | `eval/` | Script đánh giá: CER/WER, thời gian từng bước, TTFA, SUS | Có |
@@ -211,6 +214,7 @@ Quy ước:
 - **Một code chạy cả laptop lẫn Pi.** Chỉ `camera_source` và `input` trong config khác nhau. Chế độ laptop (ảnh file / webcam + bàn phím) phải luôn chạy được, vì lúc bảo vệ mỗi người chạy code trên máy mình.
 - **Đo trước khi sửa.** Mọi thay đổi tiền xử lý, OCR, TTS phải có số trước/sau. Độ trễ của sản phẩm phải đo trên Pi.
 - **Mọi việc đều để lại bằng chứng cho báo cáo:** file kết quả, log, ảnh, sơ đồ, lịch sử commit.
+- **Xong một việc thì cập nhật `docs/tien-do.md`** (trạng thái, kết quả, việc tiếp theo).
 
 **Chạy code**
 - Luôn chạy từ **thư mục gốc** (`cd ~/prj18-reader`): sản phẩm `python code/main.py`; kiểm tra hành vi nút `python eval/test_controller.py`; đo CER `python eval/eval_accuracy.py`. Đường dẫn trong `config.yaml` tính từ thư mục gốc: `models/`, `dataset/`.
@@ -232,7 +236,7 @@ Quy ước:
 **Dữ liệu và kết quả**
 - **Không sửa `dataset/ground_truth/` và `dataset/pages/`.** Đây là chuẩn để tính CER.
 - **Không bịa số liệu.** Mọi con số trong báo cáo (CER, WER, TTFA, RTF, nhiệt độ) phải lấy từ file kết quả đo thật trong `eval/results/`. Các con số trong `weeks/guides/` chỉ là ví dụ.
-- Không đưa lên Git: `.venv/`, `models/`, ảnh `*.jpg`, `*.wav`, `eval/results/ocr_text/` (xem `.gitignore`).
+- Không đưa lên Git: `.venv/`, `models/`, `captures/`, ảnh `*.jpg`, `*.wav`, `eval/results/ocr_text/` (xem `.gitignore`).
 - Không xoá file khi chưa hỏi người dùng.
 
 **Raspberry Pi**
@@ -246,27 +250,13 @@ Quy ước:
 - Trả lời bằng tiếng Việt. Giải thích từ cơ bản, ngôn ngữ đơn giản, mỗi lần một ý. Với phần xử lý tín hiệu, giải thích trực giác toán trước rồi mới đến code.
 - Khi gặp lỗi, chép nguyên thông báo lỗi rồi mới đề xuất cách sửa.
 
-## 4. Hiện trạng (cập nhật 16/12/2026; sửa mỗi khi tiến độ thay đổi)
+## 4. Hiện trạng
 
-Trạng thái 12 việc ở mục 1.5:
-
-| # | Việc | Trạng thái | Ghi chú |
-|---|---|---|---|
-| 1 | Repo Git + GitHub công khai | Xong (16/12) | https://github.com/hanguyne/prj18-reader (nhánh `main`) |
-| 2 | Code theo thiết kế (laptop) | Xong (16/12) | `code/main.py` + `controller.py`: 4 nút, phiên, píp, lỗi 1–5, ĐỌC LẠI cả trang, TẠM DỪNG ở mọi bước. `eval/test_controller.py` ALL PASS (19 kiểm tra); đã chạy thử trên laptop với Piper và loa thật, có giọng `vi_VN-vais1000-medium` cho câu báo lỗi. Lỗi 3 đang tắt (`blur_threshold: 0`) cho tới khi có ngưỡng (việc 5) |
-| 3 | Sắp thứ tự đọc nhiều cột | Xong (16/12) | Mặc định `layout.method: tesseract` (Tesseract psm 3 tự sắp thứ tự). Số đo chính thức trên laptop, 32 ảnh điện thoại: đúng thứ tự 100% (trang 2 và 3 cột) với cả hai cách; CER 0.70% (`tesseract`) và 0.75% (`xycut` = `code/layout.py`). 5 trang khó (`tools/make_hard_pages.py`: khe cột hẹp, đoạn chạy ngang giữa hai khối cột, 3 cột chữ 9 pt, cột lệch + chú thích, tiêu đề phụ trong cột), Claude đo trên ảnh xuất thẳng (chưa in, chưa chụp): cả hai cách đều đúng thứ tự 100%. `layout.py` giữ lại để so sánh (`eval/compare_layout.py`) |
-| 4 | Lên Pi | Đang làm | **Phần mềm chạy trên Pi (16/12):** `deploy/install.sh` xong, `eval/test_controller.py` ALL PASS trên Pi; `code/main.py` với `camera_source=picamera`, `audio.fake=true` chụp và đọc được trang (30 câu). Pi phải dùng `numpy<2`, `pandas<3` vì OpenCV cài từ apt. Phần cứng: có camera, SSH, tai nghe Bluetooth (sẽ thay bằng loa riêng). **Chưa có:** 4 nút, LED, giá đỡ (sẽ mua) |
-| 5 | Dataset camera thiết bị, ngưỡng ảnh mờ | Chưa làm | Mới có dataset điện thoại (32 ảnh en; `dataset/vi/` trống) |
-| 6 | Đánh giá khách quan trên Pi | Chưa làm | Mới có số đo trên laptop với ảnh điện thoại |
-| 7 | Mô hình hoá UML + SystemC | Đang làm | Mới có `modeling/uml/sequence.puml`; chưa có use case, component, state machine, SystemC |
-| 8 | Đánh giá chủ quan (SUS, MOS) | Chưa làm | |
-| 9 | Tính năng thêm | Chưa làm | |
-| 10 | Báo cáo cuối kỳ, trang web, README | Chưa làm | Chưa thấy trong thư mục |
-| 11 | Slide, demo | Chưa đến lượt | |
-| 12 | In và nộp bản cứng | Chưa đến lượt | Hạn 24/12 |
+**Bảng tiến độ 12 việc, danh sách thiết bị và việc tiếp theo: `docs/tien-do.md`** (nguồn chính; cập nhật ở đó mỗi khi xong một việc, có thêm thiết bị hoặc đổi kế hoạch, và ghi vào mục "Lịch sử cập nhật" của file đó).
 
 Ghi chú:
-- **Laptop là bản mới nhất.** Bản ngoài hiện là code tuần 2, chưa lấy thêm phần nào từ `week6_code.zip`.
+- **Laptop là bản mới nhất** (code sửa trên laptop, Pi chỉ `git pull`).
+- **Chờ quyết định:** mở rộng lỗi 2 thành "không thấy trang hoặc khung trang chạm mép ảnh (trang bị cắt)"? Đã thấy hai trường hợp máy đọc chữ rác mà không báo lỗi: trang bị cắt mép, và trang sai chiều (khi chưa đặt `capture.rotate`).
 - **Số đo hiện có** (laptop, ảnh điện thoại): CER tiếng Anh khoảng 0.7% với cấu hình hiện tại, không nhị phân hoá (bật nhị phân hoá làm CER tăng lên khoảng 30%); TTFA khoảng 2.3 s.
 - **Dataset điện thoại:** trang thẳng chụp ở 20–25 cm, trang nghiêng ở 30–35 cm, nên ảnh hưởng của góc nghiêng và của khoảng cách đang bị trộn. Báo cáo phải ghi rõ; dataset camera thiết bị phải chụp mọi góc ở cùng một khoảng cách.
 - Còn 6 ngày tới hạn nộp bản mềm (22/12): làm theo thứ tự ở mục 1.5.
