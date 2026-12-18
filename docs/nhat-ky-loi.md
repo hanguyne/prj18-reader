@@ -19,6 +19,7 @@ Lưu ý trung thực: các số đo trong file này là **đo nhanh trên một 
 | E7 | 18/12 | `KeyboardInterrupt` traceback khi bấm Ctrl+C trong `main.py` | `main.py` không bắt Ctrl+C | MỞ (mức thấp) |
 | E8 | 18/12 | Dòng rác `5 : ? ;` ở cuối OCR vẫn bị tính là một câu | Bước lọc rác chưa loại câu thiếu chữ cái | MỞ |
 | E9 | 18/12 13:00 | Ba dòng đầu đoạn mở đầu bị đọc vỡ và sai thứ tự (`im maps ona phone` đứng đầu), phần còn lại đúng; CER cả trang 2,34%, bỏ đoạn đầu còn 0,39% | Chữ nghiêng **không đều**: −1,1° ở đầu trang, +1,3° ở cuối trang; `deskew` chỉ xoay một góc chung nên không sửa được; Tesseract ghép nhầm đầu dòng 1 với dòng 2 | ĐANG THỬ (bước `shear`, mục 8) |
+| E10 | 18/12 14:20 | `tools/read_processed.py` không đọc ảnh mới nhất (`2026-12-18_14-18-47_clean.png`) mà đọc `20261218-141412-007_clean.png` (ảnh trang trống của `test_controller.py`), báo "0 câu" | Danh sách ảnh sắp theo **tên file**: `20261218-...` đứng sau `2026-12-18_...` vì ký tự `1` lớn hơn `-` | ĐÃ SỬA 18/12 (sắp theo thời gian tạo file; chưa chạy lại trên laptop) |
 
 Lỗi phát hiện lúc viết code (đã sửa): xem mục 4.
 
@@ -206,4 +207,10 @@ python eval/compare_shear.py --truth dataset/ground_truth/en_p03.txt captures/20
 python eval/test_controller.py                 # phải ra ALL PASS
 ```
 Kết quả ghi vào `eval/results/shear_compare.csv`. Tiêu chí giữ nằm ở đầu mục 8. Nếu vi phạm: bỏ `shear` khỏi `preprocess.steps` rồi gửi mình các dòng ảnh bị ảnh hưởng. Sau đó chạy `python code/main.py --set camera_source=picamera` trên Pi (sau `git pull`) và đo TTFA.
+
+## 9. E10: `read_processed.py` chọn nhầm ảnh "mới nhất" (18/12/2026)
+- **Hiện tượng:** `processed_out/` có `2026-12-18_14-18-47_clean.png` (ảnh camera mới nhất) nhưng lệnh `python tools/read_processed.py` đọc `20261218-141412-007_clean.png` rồi báo "(no text), 0 câu".
+- **Nguyên nhân:** hàm `find_images()` sắp danh sách theo tên file. Hai kiểu tên cùng nằm trong thư mục: tên ảnh camera `2026-12-18_14-18-47` và mã phiên `20261218-141412-007` (ảnh không có tên ảnh camera, ví dụ các phiên của `test_controller.py` chạy trên Pi cũng ghi vào `processed_out/` khi `debug.processed_dir` bật). Ở ký tự thứ 5 là `-` (mã 45) so với `1` (mã 49), nên kiểu `20261218-...` luôn đứng sau và bị coi là mới nhất.
+- **Cách sửa:** sắp theo thời gian tạo file (`st_mtime`, `rsync -a` giữ nguyên thời gian của file trên Pi), phụ theo tên. Không đổi cách đặt tên file.
+- **Ghi chú:** ảnh `*-007_clean.png` là ảnh trang trống của test (không có chữ), nên "0 câu" ở đó là đúng, chỉ là chọn nhầm file. Trước khi đo trên Pi, nên chạy test xong rồi xoá các file mã phiên cũ trong `processed_out/` (hoặc chạy test với `--set debug.processed_dir=`) để thư mục không lẫn.
 

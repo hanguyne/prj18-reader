@@ -70,7 +70,10 @@ def pull(cfg):
 
 def find_images(cfg, kind):
     local = config.path(cfg, cfg.get("dev", {}).get("local_dir", "processed_out"))
-    return sorted(p for p in local.glob(f"*_{kind}.png") if ".tmp." not in p.name)
+    # oldest first, by the time the file was made (not by name: the names
+    # "2026-12-18_14-18-47" and "20261218-141412-007" would sort in the wrong order)
+    return sorted((p for p in local.glob(f"*_{kind}.png") if ".tmp." not in p.name),
+                  key=lambda p: (p.stat().st_mtime, p.name))
 
 
 # ----------------------------------------------------------------------------- text
