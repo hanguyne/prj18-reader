@@ -152,7 +152,7 @@ prj18-reader/                  ← repo GitHub
 │   │   test_controller.py
 │   └── results/
 ├── tools/                     # make_pages.py, make_hard_pages.py, build_metadata.py,
-│                              # rename_photos.py
+│                              # rename_photos.py, read_processed.py (test nhanh: đọc ảnh đã xử lý ra loa laptop)
 ├── modeling/
 │   ├── uml/                   # sequence.puml
 │   └── systemc/               # (trống)
@@ -170,6 +170,7 @@ prj18-reader/                  ← repo GitHub
 │   └── unused_zip_source/
 ├── models/                    # en_US-lessac-medium.onnx, .onnx.json
 ├── captures/                # ảnh chụp từ camera, tên theo ngày giờ (debug.photo_dir; không lên GitHub)
+├── processed_out/           # ảnh PNG đã xử lý từ Pi (*_page.png, *_clean.png) và chữ OCR (debug.processed_dir; không lên GitHub)
 ├── .venv/
 └── weeks/                     # không lên GitHub
     ├── guides/                # week2_guide.md … week7_guide.md, code/week2_code.zip … week6_code.zip
@@ -187,6 +188,7 @@ prj18-reader/                  ← repo GitHub
 | `requirements.txt` | Danh sách thư viện Python cần cài vào `.venv` (`pip install -r requirements.txt`) | Có |
 | `config.yaml` | Mọi tham số chương trình đọc khi chạy: nguồn ảnh, kiểu nút, giọng, tốc độ, các bước tiền xử lý, chân GPIO | Có |
 | `captures/` | Bản lưu mọi ảnh chụp từ camera thật (tên `YYYY-MM-DD_HH-MM-SS.jpg`), để kéo về laptop: `rsync -av nam@100.106.20.126:~/prj18-reader/captures/ captures/` | Không |
+| `processed_out/` | Ảnh đã qua xử lý (`*_page.png` trang đã cắt, `*_clean.png` ảnh đưa cho OCR) do Pi lưu khi `debug.processed_dir` bật; laptop kéo về và đọc ra loa bằng `python tools/read_processed.py` (xem `docs/quy-trinh-test-text.md`) | Không |
 | `code/` | Code sản phẩm: chụp, làm sạch ảnh, OCR, tách câu, đọc to, xử lý nút. Chạy cả laptop lẫn Pi | Có |
 | `deploy/` | Cài sản phẩm lên Pi: script cài đặt, service tự khởi động | Có |
 | `eval/` | Script đánh giá: CER/WER, thời gian từng bước, TTFA, SUS | Có |
@@ -236,7 +238,7 @@ Quy ước:
 **Dữ liệu và kết quả**
 - **Không sửa `dataset/ground_truth/` và `dataset/pages/`.** Đây là chuẩn để tính CER.
 - **Không bịa số liệu.** Mọi con số trong báo cáo (CER, WER, TTFA, RTF, nhiệt độ) phải lấy từ file kết quả đo thật trong `eval/results/`. Các con số trong `weeks/guides/` chỉ là ví dụ.
-- Không đưa lên Git: `.venv/`, `models/`, `captures/`, ảnh `*.jpg`, `*.wav`, `eval/results/ocr_text/` (xem `.gitignore`).
+- Không đưa lên Git: `.venv/`, `models/`, `captures/`, `processed_out/`, ảnh `*.jpg`, `*.wav`, `eval/results/ocr_text/` (xem `.gitignore`).
 - Không xoá file khi chưa hỏi người dùng.
 
 **Raspberry Pi**

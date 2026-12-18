@@ -25,6 +25,7 @@ Spoken messages are only the errors 1-5, always in Vietnamese (prompts.py).
 The slow work runs in a worker thread; it stops at the next checkpoint when
 a new CHỤP cancels its session, and waits there while TẠM DỪNG is on.
 """
+import os
 import threading
 import time
 import traceback
@@ -40,6 +41,15 @@ from prompts import Prompts
 from tts import Tts
 
 IDLE, CAPTURING, PROCESSING, READING, DONE = "IDLE", "CAPTURING", "PROCESSING", "READING", "DONE"
+
+
+def _write_png(path, img):
+    """Write a PNG so that nobody ever sees it half written (rsync may run at any time):
+    write to <name>.tmp.png first, then rename."""
+    import cv2
+    tmp = path.with_name(path.stem + ".tmp.png")
+    if cv2.imwrite(str(tmp), img, [cv2.IMWRITE_PNG_COMPRESSION, 3]):
+        os.replace(tmp, path)
 
 
 class Session:
@@ -232,6 +242,23 @@ class Controller:
             d.mkdir(parents=True, exist_ok=True)
             cv2.imwrite(str(d / f"{s.id}_{name}.jpg"), img)
 
+    def _save_processed(self, s, name, img):
+        """debug.processed_dir (development only): keep the straightened page ("page") and
+        the final image Tesseract reads ("clean") as PNG, named like the kept photo:
+        processed_out/2026-12-18_10-30-05_clean.png. Pull them to the laptop and read them
+        aloud there with tools/read_processed.py. "" = off (product).
+        The PNG is written in a background thread, so it does not add to the step times
+        (it does use a CPU core: switch it off when measuring TTFA)."""
+        d = self.cfg.get("debug", {}).get("processed_dir") or ""
+        if img is None or not d:
+            return
+        out = config.path(self.cfg, d)
+        out.mkdir(parents=True, exist_ok=True)
+        last = getattr(self.cam, "last_photo", None)
+        stem = last.stem if last else s.id
+        threading.Thread(target=_write_png, args=(out / f"{stem}_{name}.png", img.copy()),
+                         daemon=True).start()
+
     def _steps(self, s):
         cfg = self.cfg
         image = cfg["image_path"] if cfg["camera_source"] == "file" else "camera"
@@ -265,6 +292,7 @@ class Controller:
         self._save_debug(s, "2page", s.page)
         if s.page is None:
             return self._fail(s, 2)
+        self._save_processed(s, "page", s.page)
         sharp = sharpness(s.page)
         log("sharpness", sharp)
         if sharp < cfg["capture"].get("blur_threshold", 0):
@@ -277,6 +305,7 @@ class Controller:
         log("t_pre", time.perf_counter() - t)
         log("skew_deg", cinfo["skew_deg"])
         self._save_debug(s, "3clean", s.clean)
+        self._save_processed(s, "clean", s.clean)
         if not self._checkpoint(s):
             return
 

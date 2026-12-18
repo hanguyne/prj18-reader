@@ -60,7 +60,7 @@ audio:
 
 # ---- buttons -------------------------------------------------------------
 input: keyboard                   # keyboard (week 2-3) | gpio (Pi, from week 4)
-gpio: {capture: 17, pause: 27, repeat: 22, speed: 23, bounce_s: 0.05, hold_s: 1.0}
+gpio: {capture: 17, pause: 27, repeat: 22, speed: 23, bounce_s: 0.05}   # BCM numbers; no long press
 
 # ---- development only ------------------------------------------------------
 debug:
@@ -69,3 +69,15 @@ debug:
   photo_dir: captures             # keep every camera photo (webcam / picamera) here, named
                                   # by date and time: 2026-12-17_14-30-05.jpg (not in Git).
                                   # "" = off (product: session data is temporary, CLAUDE.md 1.1)
+  processed_dir: processed_out    # keep the processed images of every session here as PNG:
+                                  # <photo name>_page.png (page cut out) and <photo name>_clean.png
+                                  # (what Tesseract reads). Read them aloud on the laptop with
+                                  # tools/read_processed.py (not in Git).
+                                  # "" = off (product). Switch off when measuring TTFA: PNG saving
+                                  # uses a CPU core.
+
+# Only for tools/read_processed.py (laptop): where the Pi keeps the processed images.
+dev:
+  pi_host: nam@100.106.20.126     # ssh user@address of the Pi (CLAUDE.md section 3)
+  pi_dir: "~/prj18-reader/processed_out"   # = debug.processed_dir on the Pi
+  local_dir: processed_out        # on the laptop, from the project root (not in Git)

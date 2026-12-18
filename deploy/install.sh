@@ -15,7 +15,8 @@ cd "$(dirname "$0")/.."
 echo "== 1/4 apt packages"
 sudo apt update
 sudo apt install -y python3-picamera2 python3-opencv python3-numpy python3-venv \
-    tesseract-ocr tesseract-ocr-eng tesseract-ocr-vie tesseract-ocr-osd libportaudio2 git
+    tesseract-ocr tesseract-ocr-eng tesseract-ocr-vie tesseract-ocr-osd libportaudio2 git \
+    python3-gpiozero python3-lgpio
 
 echo "== 2/4 Python environment (.venv)"
 [ -d .venv ] || python3 -m venv --system-site-packages .venv
