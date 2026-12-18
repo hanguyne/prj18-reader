@@ -135,7 +135,8 @@ class Speaker:
         voice = config.lang_info(cfg, lang)["voice"]
         print(f"Loading voice {voice} ...")
         self.tts = Tts(voice, config.path(cfg, cfg["models_dir"]), a["sample_rate"])
-        self.out = AudioOut(a["sample_rate"], a["block"], a["device"], fake=a.get("fake", False)).start()
+        self.out = AudioOut(a["sample_rate"], a["block"], a["device"], fake=a.get("fake", False),
+                            dither=a.get("dither_lsb", 0)).start()
         self.player = Player(self.tts, self.out, speed=speed or t["speed"],
                              lookahead=t.get("lookahead", 2), gap_s=t.get("sentence_gap_s", 0.15))
 

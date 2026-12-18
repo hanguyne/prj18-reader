@@ -20,6 +20,7 @@ Lưu ý trung thực: các số đo trong file này là **đo nhanh trên một 
 | E8 | 18/12 | Dòng rác `5 : ? ;` ở cuối OCR vẫn bị tính là một câu | Bước lọc rác chưa loại câu thiếu chữ cái | MỞ |
 | E9 | 18/12 13:00 | Ba dòng đầu đoạn mở đầu bị đọc vỡ và sai thứ tự (`im maps ona phone` đứng đầu), phần còn lại đúng; CER cả trang 2,34%, bỏ đoạn đầu còn 0,39% | Chữ nghiêng **không đều**: −1,1° ở đầu trang, +1,3° ở cuối trang; `deskew` chỉ xoay một góc chung nên không sửa được; Tesseract ghép nhầm đầu dòng 1 với dòng 2 | ĐANG THỬ (bước `shear`, mục 8) |
 | E10 | 18/12 14:20 | `tools/read_processed.py` không đọc ảnh mới nhất (`2026-12-18_14-18-47_clean.png`) mà đọc `20261218-141412-007_clean.png` (ảnh trang trống của `test_controller.py`), báo "0 câu" | Danh sách ảnh sắp theo **tên file**: `20261218-...` đứng sau `2026-12-18_...` vì ký tự `1` lớn hơn `-` | ĐÃ SỬA 18/12 (sắp theo thời gian tạo file; chưa chạy lại trên laptop) |
+| E11 | 18/12 | Đầu câu nghe bị cụt (`Recycling` nghe thành `ecycling`, `Streaming` thành `treaming`), nghe ngay khi chạy `python -m piper` riêng, chưa qua `Player` | Chưa rõ: mô hình giọng cắt âm đầu, hay thiết bị phát cắt, hay là âm đầu bị đọc nhẹ. Đã loại: `textproc` (426 từ vào, 426 ra), phiên âm của espeak (đủ âm, kể cả câu thứ hai) | KHÔNG TÁI HIỆN trên đường sản phẩm ở laptop (xem mục 10); chưa thử trên Pi |
 
 Lỗi phát hiện lúc viết code (đã sửa): xem mục 4.
 
@@ -214,3 +215,18 @@ Kết quả ghi vào `eval/results/shear_compare.csv`. Tiêu chí giữ nằm �
 - **Cách sửa:** sắp theo thời gian tạo file (`st_mtime`, `rsync -a` giữ nguyên thời gian của file trên Pi), phụ theo tên. Không đổi cách đặt tên file.
 - **Ghi chú:** ảnh `*-007_clean.png` là ảnh trang trống của test (không có chữ), nên "0 câu" ở đó là đúng, chỉ là chọn nhầm file. Trước khi đo trên Pi, nên chạy test xong rồi xoá các file mã phiên cũ trong `processed_out/` (hoặc chạy test với `--set debug.processed_dir=`) để thư mục không lẫn.
 
+## 10. E11: đầu câu nghe bị cụt (18/12/2026)
+- **Hiện tượng:** chạy `python -m piper -m models/en_US-lessac-medium.onnx -f /tmp/t.wav -- "..."` rồi nghe, thấy đầu câu thứ hai hụt âm. Piper 1.9.2 trên Pi.
+- **Đã loại bằng số:**
+  - `textproc.split_sentences()` trên văn bản OCR ảnh 14-18-47: 426 từ vào, 426 từ ra, 26 câu.
+  - Log `--debug` của Piper: phiên âm của cả hai câu đầy đủ (câu hai bắt đầu bằng `ˈɜːli` = *Early*).
+- **Không phải lỗi:** *Early* đọc là `ˈɜːli` ("ơ-li"), nên nghe như "arly" là đúng. Cần thử với từ có phụ âm đầu rõ (*Recycling*, *Streaming*).
+- **Chưa rõ:** nếu *Recycling* và *Streaming* vẫn cụt thì có ba khả năng: (1) mô hình giọng cắt âm đầu, (2) thiết bị phát âm cắt khi vừa bật (file wav phát bằng `ffplay`; sản phẩm giữ luồng âm thanh luôn mở nên ít bị), (3) âm đầu rất nhẹ (*A*, *It*).
+- **Cách đo:** `python tools/tts_check.py` tạo mỗi câu 3 kiểu (`plain`, `sp1`, `sp3`: thêm 1 hoặc 3 âm "khoảng trắng" trước âm đầu), mỗi kiểu có file thường và file `_pad` (thêm 0,5 s im lặng hai đầu); in `lead_ms` và `start_%`. Cách đọc kết quả nằm đầu file công cụ.
+- **Chưa sửa gì trong `tts.py`.** Chỉ sửa khi biết rõ khả năng nào và kiểu `sp1`/`sp3` có hết cụt thật không (đo trước khi sửa). Thêm chữ như `, ` hay `...` vào đầu câu **không** có tác dụng: espeak bỏ qua chúng (đã thử, phiên âm không đổi).
+- **Kết quả đo (18/12):** `tools/tts_check.py` trên laptop cho `start_%` gần 0 ở cả 9 file (0,0 đến 1,0%) và không file nào bị đánh dấu "bắt đầu giữa chừng": mô hình không cắt đầu sóng âm. Lệnh `python tools/read_processed.py processed_out/2026-12-18_14-18-47_clean.png --no-pull` (cùng `Player` và `AudioOut` như sản phẩm) **không** còn nghe cụt.
+- **Kết luận tạm:** cụt khi nghe bằng `python -m piper ... -f file.wav` rồi `ffplay` là do cách phát file riêng lẻ (thiết bị âm thanh mở lại cho từng file), không phải do `textproc`, Piper hay `Player`. Chưa có thay đổi nào trong code.
+- **Còn mở:** lúc đầu lỗi được thấy ở bước PROCESSING → READING; chưa rõ lúc đó nghe ở laptop hay trên loa gắn Pi. Nếu còn thấy cụt khi chạy `main.py` trên Pi với loa thật, ghi lại loại loa (Bluetooth, USB, giắc 3,5 mm) rồi đo lại tại đó.
+- **Loa USB (18/12):** người dùng cho biết loa gắn vào Pi là loa USB. Loa USB hay tắt bộ khuếch đại khi nhận im lặng tuyệt đối (toàn số 0) một lúc, rồi bật lại chậm và nuốt phần đầu âm kế tiếp. Đây là giả thuyết, chưa đo trên Pi.
+- **Cách thử (thêm công tắc, mặc định không đổi hành vi):** `audio.dither_lsb` trong `config.yaml`. `0` = im lặng tuyệt đối như trước. `8` = thay im lặng bằng nhiễu rất nhỏ (±8 trên 32767, khoảng −76 dBFS, không nghe được), cả giữa các câu (`Player.gap`) lẫn lúc chờ (`AudioOut`). Thử trên Pi: `python code/main.py --set camera_source=picamera --set audio.dither_lsb=8` (nếu vẫn cụt thì thử 32). So sánh nghe với `0`.
+- **Đã kiểm tra:** `eval/test_controller.py` ALL PASS (sandbox, không có loa thật). Hiệu quả trên loa USB **chưa kiểm tra**; chỉ ghi ĐÃ SỬA khi nghe trên Pi thấy hết cụt.

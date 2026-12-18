@@ -23,7 +23,7 @@ class Player:
     def __init__(self, tts, audio_out, speed=1.0, lookahead=2, gap_s=0.15):
         self.tts, self.out = tts, audio_out
         self.speed, self.lookahead = speed, lookahead
-        self.gap = np.zeros(int(gap_s * audio_out.sr), np.int16)
+        self.gap = audio_out.quiet(int(gap_s * audio_out.sr))      # faint noise if audio.dither_lsb > 0
         self.cv = threading.Condition()
         self.sentences, self.cache = [], {}
         self.i = 0               # sentence being played

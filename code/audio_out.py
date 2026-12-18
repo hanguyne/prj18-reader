@@ -17,8 +17,10 @@ import numpy as np
 
 
 class AudioOut:
-    def __init__(self, sample_rate=22050, block=1024, device=None, fake=False):
+    def __init__(self, sample_rate=22050, block=1024, device=None, fake=False, dither=0):
         self.sr, self.block, self.device, self.fake = sample_rate, block, device, fake
+        self.dither = int(dither)          # 0 = digital silence; d > 0 = noise of +-d (out of 32767)
+        self._rng = np.random.default_rng(1)
         self.source = None                 # function () -> int16 block or None
         self.prompts = queue.Queue()
         self._prompt, self._ppos = None, 0
@@ -29,6 +31,15 @@ class AudioOut:
     def start(self):
         self._thread.start()
         return self
+
+    def quiet(self, n):
+        """n samples of "silence". With dither > 0 it is a very faint noise (+-dither out of
+        32767, about -72 dBFS for 8): inaudible, but some USB / Bluetooth speakers switch their
+        amplifier off after a short stretch of exact digital silence and then cut the first
+        part of the next sound (docs/nhat-ky-loi.md, E11). dither = 0: exact zeros, as before."""
+        if self.dither <= 0:
+            return np.zeros(n, np.int16)
+        return self._rng.integers(-self.dither, self.dither + 1, n).astype(np.int16)
 
     def stop(self):
         self._stop.set()
@@ -86,15 +97,14 @@ class AudioOut:
                 time.sleep(2.0)
 
     def _loop(self):
-        silence = np.zeros(self.block, np.int16)
         stream = self._open()
         try:
             while not self._stop.is_set():
                 b, kind = self._next()
                 if b is None:
-                    b = silence
+                    b = self.quiet(self.block)
                 elif len(b) < self.block:
-                    b = np.concatenate([b, silence[:self.block - len(b)]])
+                    b = np.concatenate([b, self.quiet(self.block - len(b))])
                 if stream is None:
                     time.sleep(self.block / self.sr)
                 else:

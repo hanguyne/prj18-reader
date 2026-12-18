@@ -65,6 +65,10 @@ audio:
   block: 1024                     # samples per write = 46 ms -> pause reacts within 46 ms
   device: null                    # null = default sound device
   fake: false                     # true = no sound card: everything runs and is timed, nothing is heard
+  dither_lsb: 0                  # 0 = exact digital silence between sounds (as before).
+                                  # > 0 (try 8, then 32): a faint noise of +-N out of 32767 instead, so a USB /
+                                  # Bluetooth speaker does not switch off between two sentences and cut the
+                                  # first sound of the next one (docs/nhat-ky-loi.md E11)
 
 # ---- buttons -------------------------------------------------------------
 input: keyboard                   # keyboard (week 2-3) | gpio (Pi, from week 4)

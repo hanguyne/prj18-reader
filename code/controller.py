@@ -80,7 +80,8 @@ class Controller:
 
         a, t = cfg["audio"], cfg["tts"]
         fake_audio = fake_audio or a.get("fake", False)       # no speaker yet: time it, play nothing
-        self.out = AudioOut(a["sample_rate"], a["block"], a["device"], fake=fake_audio).start()
+        self.out = AudioOut(a["sample_rate"], a["block"], a["device"], fake=fake_audio,
+                            dither=a.get("dither_lsb", 0)).start()
         self.out.on_block = self._on_block
         self.system_check()
         self.tts = self._load_voice(config.lang_info(cfg)["voice"], required=True)
