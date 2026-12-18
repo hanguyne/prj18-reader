@@ -60,6 +60,7 @@ class Session:
         self.cancelled = False
         self.img = self.page = self.clean = None
         self.text, self.sentences = "", []
+        self.lang = None                 # "en" | "vi": language of this page (voice to use)
 
 
 class Controller:
@@ -84,10 +85,19 @@ class Controller:
                             dither=a.get("dither_lsb", 0)).start()
         self.out.on_block = self._on_block
         self.system_check()
-        self.tts = self._load_voice(config.lang_info(cfg)["voice"], required=True)
+        # one Piper voice per page language; language auto loads both so that the language
+        # of each page can be chosen without a delay (CLAUDE.md 1.4c, item 2)
+        self.voices = {}
+        for lg in config.page_languages(cfg):
+            name = config.lang_info(cfg, lg)["voice"]
+            self.voices[lg] = next((v for v in self.voices.values() if v.name == name), None) \
+                or self._load_voice(name, required=True)
+        self.tts = self.voices[config.default_lang(cfg)]
         self.player = Player(self.tts, self.out, speed=t["speed"],
                              lookahead=t.get("lookahead", 2), gap_s=t.get("sentence_gap_s", 0.15))
-        err_voice = self._load_voice(cfg["errors"]["voice"], required=False)
+        err_name = cfg["errors"]["voice"]
+        err_voice = next((v for v in self.voices.values() if v.name == err_name), None) \
+            or self._load_voice(err_name, required=False)
         self.prompts = Prompts(err_voice, config.path(cfg, cfg["models_dir"]) / "prompts_cache")
         self.prompts.prepare()
         self.cam = Camera(cfg)
@@ -313,6 +323,11 @@ class Controller:
         # 4. OCR + reading order (columns)
         s.text, oinfo = read_text(s.clean, cfg)
         log("t_ocr", oinfo["t_ocr"])
+        s.lang = oinfo.get("lang") or config.default_lang(cfg)
+        if cfg["language"] == "auto":
+            log("lang_" + s.lang, oinfo.get("vi_ratio", ""))      # logged value = vi_ratio
+            print(f"  language {s.lang} (vi_ratio {oinfo.get('vi_ratio')}, {oinfo.get('n_words')} words"
+                  f"{'' if oinfo.get('sure', True) else ', not sure -> default'})")
         if not self._checkpoint(s):
             return
 
@@ -349,7 +364,7 @@ class Controller:
         with self.cv:
             if s.cancelled or s is not self.session:
                 return
-            self.player.load(s.sentences, on_first, on_done)
+            self.player.load(s.sentences, on_first, on_done, tts=self.voices[s.lang])
             self.set_state(READING)
 
     def close(self):

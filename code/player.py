@@ -40,9 +40,12 @@ class Player:
         self.stats = {"synth_s": 0.0, "audio_s": 0.0, "first_synth_s": None, "underruns": 0}
 
     # ---------------------------------------------------------- commands
-    def load(self, sentences, on_first_audio=None, on_done=None):
+    def load(self, sentences, on_first_audio=None, on_done=None, tts=None):
+        """tts: the voice for this page (language auto: the voice of the detected language)."""
         with self.cv:
             self.gen += 1
+            if tts is not None:
+                self.tts = tts
             self.sentences, self.cache = list(sentences), {}
             self.i = self.pos = 0
             self.active, self.paused = bool(sentences), False

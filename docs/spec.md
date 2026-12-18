@@ -7,13 +7,17 @@
        corners 90 +-15 degrees, at least 10 % of the photo) is accepted, otherwise error 2.
        Text lines whose angle changes along the page (fan-shaped skew) are straightened by the `shear`
        step; when its measurement is not reliable the step does nothing (no new error).
-- FR3: The system recognizes English text (Vietnamese from week 3) fully offline.
+- FR3: The system recognizes English and Vietnamese text fully offline (Tesseract `eng`, `vie`, `vie+eng`).
 - FR4: Text is read in the correct reading order, including 2-column pages.
 - FR5: The user can pause/resume, re-read the whole page and change the speed (0.8x-1.5x),
        with 4 buttons (CAPTURE, PAUSE, REPEAT, SPEED) and no long presses.
        PAUSE while reading stops the audio at once and resumes where it stopped;
        PAUSE at any other stage takes effect after the current step finishes.
-- FR6: The user can switch the reading language (English <-> Vietnamese). How to switch on the device is not decided yet.
+- FR6: The reading language is detected for every page (`language: auto`): the page is read with
+       Tesseract `vie+eng`, the share of words carrying Vietnamese-only letters or tone marks decides
+       (`code/langid.py`), and the page is spoken with the voice of that language. No button, one
+       language per page. When the text is too short to decide, `lang_detect.default` is used (no new error).
+       `language: en` or `vi` fixes the language (no detection). Error messages are always Vietnamese.
 - FR7: Audio feedback: one clear beep when a button press is actually carried out, and one beep
        when the page has been read. Spoken messages are used only for errors
        (camera error, no page found, image is blurred, no text found, no page to repeat).

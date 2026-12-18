@@ -21,6 +21,7 @@ Lưu ý trung thực: các số đo trong file này là **đo nhanh trên một 
 | E9 | 18/12 13:00 | Ba dòng đầu đoạn mở đầu bị đọc vỡ và sai thứ tự (`im maps ona phone` đứng đầu), phần còn lại đúng; CER cả trang 2,34%, bỏ đoạn đầu còn 0,39% | Chữ nghiêng **không đều**: −1,1° ở đầu trang, +1,3° ở cuối trang; `deskew` chỉ xoay một góc chung nên không sửa được; Tesseract ghép nhầm đầu dòng 1 với dòng 2 | ĐANG THỬ (bước `shear`, mục 8) |
 | E10 | 18/12 14:20 | `tools/read_processed.py` không đọc ảnh mới nhất (`2026-12-18_14-18-47_clean.png`) mà đọc `20261218-141412-007_clean.png` (ảnh trang trống của `test_controller.py`), báo "0 câu" | Danh sách ảnh sắp theo **tên file**: `20261218-...` đứng sau `2026-12-18_...` vì ký tự `1` lớn hơn `-` | ĐÃ SỬA 18/12 (sắp theo thời gian tạo file; chưa chạy lại trên laptop) |
 | E11 | 18/12 | Đầu câu nghe bị cụt (`Recycling` nghe thành `ecycling`, `Streaming` thành `treaming`), nghe ngay khi chạy `python -m piper` riêng, chưa qua `Player` | Chưa rõ: mô hình giọng cắt âm đầu, hay thiết bị phát cắt, hay là âm đầu bị đọc nhẹ. Đã loại: `textproc` (426 từ vào, 426 ra), phiên âm của espeak (đủ âm, kể cả câu thứ hai) | ĐÃ SỬA (18/12): loa USB trên Pi tắt khi im lặng tuyệt đối; thêm nhiễu rất nhỏ `audio.dither_lsb: 32` thì hết cụt (xem mục 10) |
+| E12 | 18/12 | Tiếng Việt: 8 ảnh điện thoại có CER 23–75% (7 ảnh ánh sáng L0 đèn trần, 1 ảnh L1), kéo CER vi trung bình lên 6,85% (mục tiêu ≤ 5%) | Ảnh đọc kém thật (đã đối chiếu, không phải gán nhầm trang); chữ có dấu nhạy với ánh sáng hơn tiếng Anh (L0 tiếng Anh vẫn 0,07%). Chưa tìm ra nguyên nhân chi tiết (bóng, lóa hay dấu bị mờ) | ĐÃ LOẠI KHỎI BỘ ĐO (xem mục 11); chưa sửa gốc |
 
 Lỗi phát hiện lúc viết code (đã sửa): xem mục 4.
 
@@ -234,3 +235,23 @@ Kết quả ghi vào `eval/results/shear_compare.csv`. Tiêu chí giữ nằm �
 - **Nguyên nhân gốc:** không phải `textproc`, Piper hay `Player`, mà là thiết bị phát (loa USB ngủ giữa các câu).
 - **Thay đổi:** mặc định `audio.dither_lsb` trong `config.yaml` đặt thành `32` (nhiễu ±32 trên 32767, khoảng −64 dBFS, không nghe thấy). Đặt về `0` để quay lại im lặng tuyệt đối. Loa khác (3,5 mm, Bluetooth) có thể cần giá trị khác.
 - **Việc còn lại:** trong báo cáo ghi đây là lỗi phần cứng/âm thanh phát hiện khi thử trên thiết bị thật, không tái hiện trên laptop.
+
+## 11. E12: ảnh tiếng Việt đọc kém và kết quả đo ngôn ngữ (18/12/2026)
+
+Số đo trên laptop, ảnh iPhone (`dataset/vi/`, `dataset/en/`), `python eval/eval_langid.py --source phone`; kết quả ở `eval/results/langid_phone.csv`. Chưa đo trên Pi.
+
+- **Nhận đúng ngôn ngữ:** 111/111 ảnh trước khi loại, 103/103 sau khi loại. Ảnh tiếng Anh có `vi_ratio` cao nhất 0,006; ảnh tiếng Việt thấp nhất 0,736. Hai nhóm không chồng nhau nên `vi_threshold: 0.15` có khoảng đệm cả hai phía. Mục tiêu ≥ 95% đạt.
+- **CER và thời gian OCR (trung bình):**
+
+| Bộ ảnh | Ngôn ngữ | CER fixed | CER one_pass | CER two_pass | OCR fixed | OCR one_pass | OCR two_pass |
+|---|---|---|---|---|---|---|---|
+| 111 ảnh (chưa loại) | en | 0,18% | 0,16% | 0,18% | 2,22 s | 2,31 s | 4,50 s |
+| 111 ảnh (chưa loại) | vi | 6,85% | 7,24% | 6,85% | 2,34 s | 2,72 s | 5,06 s |
+| 103 ảnh (đã loại 8) | en | 0,18% | 0,16% | 0,18% | 2,30 s | 2,42 s | 4,70 s |
+| 103 ảnh (đã loại 8) | vi | 1,72% | 2,10% | 1,72% | 2,51 s | 2,90 s | 5,42 s |
+
+- **Chọn `one_pass`:** CER hơn `fixed` dưới 0,4 điểm, thời gian OCR chỉ hơn khoảng 0,1–0,4 s. `two_pass` có CER bằng `fixed` nhưng thời gian OCR gấp đôi, không phù hợp mục tiêu TTFA ≤ 3 s.
+- **8 ảnh bị loại:** `vi_p01_L0_A10`, `vi_p01_L0_A20`, `vi_p02_L0_A0`, `vi_p03_L0_A0`, `vi_p06_L0_A0`, `vi_p08_L0_A0`, `vi_p09_L0_A10`, `vi_p09_L1_A10` (CER 23–75%). Người dùng đã đối chiếu và xác nhận ảnh đọc kém thật; ảnh được chuyển vào `dataset/vi/extra/`, không xóa. **Báo cáo phải ghi cả hai số (6,85% trước khi loại, 1,72% sau khi loại) và lý do loại**, không chỉ ghi số sau.
+- **Tiếng Việt, chỉ ảnh thẳng (A0), sau khi loại:** mình chưa tính lại bằng file kết quả mới; mục tiêu ≤ 5% (`CLAUDE.md` 1.4b1) cần số này từ `langid_phone.csv` mới.
+- **Giới hạn:** nhãn A0/A10/A20 của bộ tiếng Việt là xếp hạng tương đối, góc thật xem `dataset/vi_measured.csv`. Ảnh chụp bằng iPhone, không phải camera thiết bị; số chính thức của chỉ tiêu phải đo lại trên ảnh camera thiết bị (việc B4, B5).
+- **Việc còn lại:** tìm nguyên nhân ảnh L0 tiếng Việt đọc kém (thử `light`, `clahe` mạnh hơn); đo TTFA `language: auto` trên Pi (nạp hai giọng nên tốn thêm bộ nhớ và thời gian khởi động).

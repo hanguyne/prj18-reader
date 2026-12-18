@@ -102,6 +102,7 @@ Sản phẩm phải được đánh giá theo hai cách: **khách quan** (máy �
 **c. Tính năng thêm** (chỉ làm khi phần 1.2 đã chạy trên Pi; làm theo thứ tự ưu tiên dưới đây)
 1. Tự khởi động khi cấp nguồn.
 2. **Tiếng Việt, tự nhận diện ngôn ngữ theo từng trang** (không cần nút đổi ngôn ngữ): trang tiếng nào đọc bằng giọng tiếng đó. OCR với `vie+eng`, đoán ngôn ngữ theo tỉ lệ từ có chữ/dấu riêng của tiếng Việt (ngưỡng chọn bằng số đo trên dataset), nạp sẵn cả hai giọng Piper. Mỗi trang một ngôn ngữ. Cần đo so sánh: OCR 1 lần bằng `vie+eng` với OCR 2 lần (đoán ngôn ngữ rồi OCR lại bằng đúng ngôn ngữ) về CER và TTFA. Câu báo lỗi vẫn luôn bằng tiếng Việt.
+   - **Thiết kế (18/12):** `language: auto` trong `config.yaml` (`en` hoặc `vi` = cố định, không đoán, như trước). `lang_detect.mode: one_pass` (OCR một lần bằng `vie+eng`, đoán ngôn ngữ từ chính văn bản đó) hoặc `two_pass` (đoán xong OCR lại bằng đúng ngôn ngữ). Đoán bằng `code/langid.py`: **tỉ lệ từ có chữ/dấu riêng của tiếng Việt** (ă â ê ô ơ ư đ và năm dấu thanh) trên tổng số từ; từ `vi_threshold` trở lên là tiếng Việt. Ít hơn `min_words` từ thì không chắc chắn và dùng `lang_detect.default`. Không chắc chắn không phải lỗi mới. Controller nạp sẵn cả hai giọng Piper, mỗi phiên chọn giọng theo ngôn ngữ đoán được (`Player.load(..., tts=)`). Đo bằng `eval/eval_langid.py` (độ đúng của việc đoán, CER và thời gian OCR của từng chế độ, ngưỡng); `eval/test_langid.py` kiểm tra logic. `vi_threshold` hiện là **giá trị tạm**, chọn lại bằng số đo trên dataset.
 3. **Đọc được trang đặt quay ở mọi góc (0–360°).** Đề chỉ yêu cầu deskew, nên đây là phần mở rộng. Cần: thêm bước nhận biết chiều chữ bằng Tesseract OSD (0/90/180/270°) giữa bước làm sạch ảnh và OCR; mở rộng deskew lên ±45°; sắp 4 góc trang theo hướng quanh tâm thay vì theo tổng x + y; chụp thêm ảnh quay 90/180/270° và vài góc lẻ để đo. OSD không chắc chắn thì giữ 0° và chạy tiếp (không có lỗi mới; trang không chữ vẫn rơi vào Lỗi 4). Phải đo lại TTFA vì OSD làm tăng thời gian.
 
 Không có mục innovation riêng: trong báo cáo, trình bày mục 2 (tự nhận diện ngôn ngữ) và/hoặc mục 3 (đọc mọi góc) làm tính năng innovation.
@@ -150,7 +151,7 @@ prj18-reader/                  ← repo GitHub
 ├── eval/
 │   ├── eval_accuracy.py, summarize.py, reading_order.py, compare_layout.py,
 │   │   test_controller.py, test_page_finder.py, compare_page_finder.py,
-│   │   test_shear.py, compare_shear.py
+│   │   test_shear.py, compare_shear.py, eval_langid.py, test_langid.py
 │   └── results/
 ├── tools/                     # make_pages.py, make_hard_pages.py, build_metadata.py,
 │                              # rename_photos.py, read_processed.py (test nhanh: đọc ảnh đã xử lý ra loa laptop)

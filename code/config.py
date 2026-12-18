@@ -40,6 +40,17 @@ def path(cfg, p):
 
 
 def lang_info(cfg, lang=None):
-    """Tesseract language code and Piper voice of the current language."""
+    """Tesseract language code (and Piper voice) of a language: en, vi, or auto (= vie+eng)."""
     lang = lang or cfg["language"]
     return cfg["languages"][lang]
+
+
+def default_lang(cfg):
+    """Language used when the setting is not auto, or when auto cannot decide."""
+    d = cfg.get("lang_detect", {}).get("default", "en")
+    return d if cfg["language"] == "auto" else cfg["language"]
+
+
+def page_languages(cfg):
+    """Languages whose Piper voice must be loaded: both for auto, otherwise the one language."""
+    return ["en", "vi"] if cfg["language"] == "auto" else [cfg["language"]]

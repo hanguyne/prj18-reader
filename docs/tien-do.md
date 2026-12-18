@@ -19,7 +19,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | 6 | Đánh giá khách quan trên Pi | Bắt buộc | 🔶 Đang làm | `eval/latency_report.py` (tự in sau `--bench`). Lần đo đầu (camera kê tạm, trang bị cắt mép): TTFA 13.2 s, OCR 9.0 s, bấm → píp 82 ms | TTFA **chưa đạt** (≤ 3 s / ≤ 6 s); đo chính thức chờ việc 5 |
 | 7 | Mô hình hoá UML + SystemC | Bắt buộc | 🔶 Mới bắt đầu | `modeling/uml/sequence.puml` | Use case, component, state machine, deployment, SystemC |
 | 8 | Đánh giá chủ quan (SUS, MOS) | Nhóm tự đặt | ⬜ Chưa | – | ⛔ thiết bị hoàn chỉnh |
-| 9 | Tính năng thêm (tự khởi động → tiếng Việt → đọc mọi góc) | Nhóm tự đặt | ⬜ Chưa | – | – |
+| 9 | Tính năng thêm (tự khởi động → tiếng Việt → đọc mọi góc) | Nhóm tự đặt | 🟡 Đang làm | Tiếng Việt: nhận ngôn ngữ đúng 103/103 ảnh, CER vi 1,72% (đã loại 8 ảnh đọc kém, xem nhật ký E12); chưa đo trên Pi | 18/12 |
 | 10 | Báo cáo cuối kỳ, trang web dự án, README | Bắt buộc | ⬜ Chưa | – | – |
 | 11 | Slide, tập demo, chạy thử trên máy mỗi người | Bắt buộc | ⬜ Chưa đến lượt | – | ⛔ thiết bị hoàn chỉnh (video demo) |
 | 12 | In và nộp bản cứng | Bắt buộc | ⬜ Chưa đến lượt | – | Hạn 24/12 |
@@ -82,3 +82,5 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | 16/12 | Tạo file. Xong việc 1, 2, 3; việc 4 chạy được phần mềm trên Pi; lần đo TTFA đầu tiên |
 | 17/12 | Thêm `captures/`: Pi giữ mọi ảnh chụp từ camera, tên theo ngày giờ, ghi tên ảnh vào cột `image` của log đo (chuẩn bị cho B4) |
 | 18/12 | Lỗi E9 (chữ nghiêng không đều làm vỡ ba dòng đầu): thêm bước `shear` (bật bằng `preprocess.steps`), `eval/test_shear.py`, `eval/compare_shear.py`; đang thử, chờ đo 32 ảnh dataset và thời gian trên Pi (`docs/nhat-ky-loi.md` mục 8) |
+| 18/12 | Bắt đầu tiếng Việt (việc 9, tính năng 2): `code/langid.py`, `language: auto`, `lang_detect` trong `config.yaml`, hai giọng Piper nạp sẵn; `eval/eval_langid.py`, `eval/test_langid.py`. Chờ dataset tiếng Việt để đo và chọn ngưỡng |
+| 18/12 | Dataset tiếng Việt: 71 ảnh iPhone trong `dataset/vi/` (8 ảnh đọc kém chuyển vào `extra/`). Đo `eval_langid.py`: nhận ngôn ngữ 103/103, chọn `vi_threshold 0.15`, `lang_detect.mode: one_pass`, đặt `language: auto`. Ghi E12 trong `docs/nhat-ky-loi.md` mục 11. Còn: đo TTFA trên Pi, thử sửa ảnh L0 tiếng Việt |
