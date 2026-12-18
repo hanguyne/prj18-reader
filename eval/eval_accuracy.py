@@ -41,7 +41,7 @@ sys.path.insert(0, str(ROOT / "code"))
 import config                                    # noqa: E402
 from ocr import page_text                        # noqa: E402
 from reading_order import order_score            # noqa: E402
-from preprocess import ALL_STEPS, otsu_v0, preprocess   # noqa: E402
+from preprocess import ALL_STEPS, otsu_v0, page_opts, preprocess   # noqa: E402
 from summarize import summarize                  # noqa: E402
 
 PUNCT = {"‘": "'", "’": "'", "“": '"', "”": '"',
@@ -72,7 +72,7 @@ def apply_variant(img, variant, cfg):
         if bad:
             raise SystemExit(f"unknown step(s) {bad}; steps are {ALL_STEPS}")
         steps = [s for s in cfg["preprocess"]["steps"] if s not in off]
-        return preprocess(img, steps, cfg["preprocess"]["long_side"])
+        return preprocess(img, steps, cfg["preprocess"]["long_side"], **page_opts(cfg["preprocess"]))
     raise SystemExit(f"unknown variant {variant}")
 
 

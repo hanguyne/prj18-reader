@@ -65,7 +65,7 @@ Báo cáo cuối kỳ phải ghi **% yêu cầu kỹ thuật của đề đã đ
 | # | Lỗi | Ở bước | Chỉ kiểm tra khi | Điều kiện báo lỗi | Máy nói |
 |---|---|---|---|---|---|
 | 1 | Lỗi camera | Chụp ảnh | vừa bấm CHỤP | camera báo lỗi hoặc không trả về ảnh | "Lỗi camera. Hãy bấm chụp lại." |
-| 2 | Không thấy trang | Làm sạch ảnh | đã có ảnh | không tìm được khung trang | "Không thấy trang. Hãy đặt lại trang rồi bấm chụp." |
+| 2 | Không thấy trang | Làm sạch ảnh | đã có ảnh | không tìm được khung trang, hoặc khung tìm được không giống trang A4 (tỉ lệ cạnh lệch quá ±15% so với 0,707, hoặc có góc lệch quá 15° so với 90°; bộ tìm trang v2) | "Không thấy trang. Hãy đặt lại trang rồi bấm chụp." |
 | 3 | Ảnh bị mờ | Làm sạch ảnh | đã thấy trang | độ nét của trang thấp hơn ngưỡng (ngưỡng chọn bằng số đo trên dataset) | "Ảnh bị mờ. Hãy giữ yên trang rồi bấm chụp lại." |
 | 4 | Không có chữ | Tách câu | trang đủ nét | lọc rác xong không còn câu nào | "Không tìm thấy chữ trên trang." |
 | 5 | Chưa có trang | ngoài pipeline | bấm ĐỌC LẠI | không có danh sách câu: chưa chụp trang nào, hoặc phiên gần nhất bị huỷ vì lỗi 1–4 | "Chưa có trang nào. Hãy bấm chụp." |
@@ -149,7 +149,8 @@ prj18-reader/                  ← repo GitHub
 ├── deploy/                    # install.sh (cài mọi thứ trên Pi)
 ├── eval/
 │   ├── eval_accuracy.py, summarize.py, reading_order.py, compare_layout.py,
-│   │   test_controller.py
+│   │   test_controller.py, test_page_finder.py, compare_page_finder.py,
+│   │   test_shear.py, compare_shear.py
 │   └── results/
 ├── tools/                     # make_pages.py, make_hard_pages.py, build_metadata.py,
 │                              # rename_photos.py, read_processed.py (test nhanh: đọc ảnh đã xử lý ra loa laptop)
@@ -228,6 +229,8 @@ Quy ước:
 - **Không sửa `weeks/week1`, `weeks/week2`, `weeks/guides`** (bản lưu). Thư mục của tuần hiện tại trong `weeks/` chỉ chứa báo cáo tuần, ghi chú và kết quả thử nghiệm nháp.
 - **Git:** commit thường xuyên; cuối mỗi tuần đánh tag `weekN`; bản nộp cuối kỳ tag `v1.0`.
 - Mỗi bước pipeline là **một hàm riêng** (`code/pipeline.py`): `find_page()` → `sharpness()` → `clean_page()` → `read_text()` (OCR + thứ tự đọc; mặc định Tesseract tự sắp, `layout.method: xycut` dùng `layout.py`) → `to_sentences()`. `controller.py` chạy từng bước, kiểm tra lỗi theo bảng ở mục 1.4a và dừng/tạm dừng giữa hai bước. Nút được xử lý ở `Controller.handle()`.
+- **Bộ tìm trang** (`preprocess.py`) chọn bằng `preprocess.page_finder` trong `config.yaml`: `v2` (đang thử từ 18/12/2026) hoặc `v1` (bản cũ, giữ nguyên để quay lại). Sau mỗi thay đổi ở `preprocess.py`: chạy `python eval/test_page_finder.py` (phải ra ALL PASS); đo trước/sau trên ảnh thật bằng `python eval/compare_page_finder.py`.
+- **Bước `shear`** (`preprocess.py`, sau `deskew`; đang thử từ 18/12/2026): kéo thẳng chữ nghiêng không đều (góc đổi theo chiều cao trang). Tự đo góc 8 dải ngang, không dùng Tesseract; chỉ sửa khi đo đáng tin và góc đổi ≥ 0,3°, nếu không thì giữ ảnh nguyên (không có lỗi mới). Bật/tắt bằng cách thêm/bỏ `shear` trong `preprocess.steps`. Sau mỗi thay đổi ở đây: chạy `python eval/test_shear.py` (ALL PASS) và đo bằng `python eval/compare_shear.py`. Lý do, số đo, tiêu chí giữ/bỏ: `docs/nhat-ky-loi.md` (E9, mục 8).
 - Sau mỗi thay đổi ở `controller.py`, `player.py`, `pipeline.py`: chạy `python eval/test_controller.py`, phải ra ALL PASS.
 - Tham số theo ngôn ngữ (gói OCR, giọng Piper), camera và kiểu nút **khai báo trong `config.yaml`**, không viết cứng trong code: `camera_source: file | webcam | picamera`, `input: keyboard | gpio`.
 - Pi 5 **không dùng `RPi.GPIO`**. Phải dùng `gpiozero` (backend `lgpio`).
@@ -258,7 +261,8 @@ Quy ước:
 
 Ghi chú:
 - **Laptop là bản mới nhất** (code sửa trên laptop, Pi chỉ `git pull`).
-- **Chờ quyết định:** mở rộng lỗi 2 thành "không thấy trang hoặc khung trang chạm mép ảnh (trang bị cắt)"? Đã thấy hai trường hợp máy đọc chữ rác mà không báo lỗi: trang bị cắt mép, và trang sai chiều (khi chưa đặt `capture.rotate`).
+- **Bộ tìm trang v2 (đang thử từ 18/12/2026):** lỗi 2 mở rộng thành "không tìm được khung trang hoặc khung không giống trang A4" (tỉ lệ cạnh 0,707 ±15%, mỗi góc 90° ±15°); trang được chiếm từ 10% khung (v1: 25%); thêm Otsu 2 tầng làm đường dự phòng khi đường của v1 không ra khung hợp lệ. Bản cũ giữ nguyên: đặt `preprocess.page_finder: v1` trong `config.yaml` để quay lại. Lý do, số đo và tiêu chí giữ/bỏ v2: `docs/nhat-ky-loi.md` (E2, E5, mục 7).
+- **Chờ quyết định:** trang bị cắt mép (khung trang chạm mép ảnh) và trang sai chiều (khi chưa đặt `capture.rotate`) vẫn có thể ra chữ rác mà không báo lỗi; có mở rộng lỗi 2 cho hai trường hợp này không?
 - **Số đo hiện có** (laptop, ảnh điện thoại): CER tiếng Anh khoảng 0.7% với cấu hình hiện tại, không nhị phân hoá (bật nhị phân hoá làm CER tăng lên khoảng 30%); TTFA khoảng 2.3 s.
 - **Dataset điện thoại:** trang thẳng chụp ở 20–25 cm, trang nghiêng ở 30–35 cm, nên ảnh hưởng của góc nghiêng và của khoảng cách đang bị trộn. Báo cáo phải ghi rõ; dataset camera thiết bị phải chụp mọi góc ở cùng một khoảng cách.
 - Còn 6 ngày tới hạn nộp bản mềm (22/12): làm theo thứ tự ở mục 1.5.

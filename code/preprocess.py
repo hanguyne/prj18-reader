@@ -4,6 +4,7 @@ preprocess.py - make a photo of a page clean and straight before OCR (WP1).
 Steps (each one can be switched off, for the ablation study in week 5):
     page      find the 4 corners of the page and flatten it (perspective warp)
     deskew    rotate so that the text lines are horizontal
+    shear     straighten text lines whose angle changes along the page (fan-shaped skew)
     light     remove shadows: divide the image by the paper background
     clahe     raise local contrast
     binarize  black text on white paper (adaptive threshold)
@@ -17,7 +18,7 @@ import time
 import cv2
 import numpy as np
 
-ALL_STEPS = ["page", "deskew", "light", "clahe", "binarize"]
+ALL_STEPS = ["page", "deskew", "shear", "light", "clahe", "binarize"]
 
 
 # ---------------------------------------------------------------- 1. page
@@ -68,6 +69,108 @@ def order_corners(q):
     return np.float32([q[s.argmin()], q[d.argmin()], q[s.argmax()], q[d.argmax()]])
 
 
+# ----------------------------------------------- 1b. page finder v2 (trial)
+# find_page_quad() above is "v1" and is kept unchanged, so that going back is one
+# line in config.yaml (preprocess.page_finder: v1). v2 changes three things:
+#   1. a quad must look like an A4 page: short/long side = 0.707 (+-15 %) and every
+#      corner close to 90 degrees (+-15); otherwise the next candidate is tried;
+#   2. the page may be smaller in the photo: 10 % of the photo instead of 25 %;
+#   3. if v1 finds no valid quad, a 2-level Otsu is tried: the 2nd threshold is
+#      computed only on the bright pixels, so a grey background (chair, cloth)
+#      is separated from the white paper.
+# See docs/nhat-ky-loi.md (E2, E5) and CLAUDE.md 1.4a.
+A4_RATIO = 210.0 / 297.0
+
+
+def quad_ratio(quad):
+    """Short side / long side of a 4-corner shape (A4 = 0.707). A page turned by
+    90 degrees gives the same value."""
+    tl, tr, br, bl = order_corners(np.asarray(quad, np.float32))
+    w = (np.linalg.norm(tr - tl) + np.linalg.norm(br - bl)) / 2
+    h = (np.linalg.norm(bl - tl) + np.linalg.norm(br - tr)) / 2
+    return float(min(w, h) / max(w, h, 1e-6))
+
+
+def corner_angles(quad):
+    """The 4 inner angles (degrees) of the quad, in the order tl, tr, br, bl."""
+    pts = order_corners(np.asarray(quad, np.float32))
+    out = []
+    for i in range(4):
+        a, b = pts[i - 1] - pts[i], pts[(i + 1) % 4] - pts[i]
+        c = float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-9))
+        out.append(float(np.degrees(np.arccos(np.clip(c, -1.0, 1.0)))))
+    return out
+
+
+def _shape_ok(quad, ratio_tol, angle_tol):
+    """Looks like a page: A4 side ratio and (nearly) right angles. A page tilted
+    towards the camera is a trapezoid, so a few degrees of error are allowed."""
+    if ratio_tol and abs(quad_ratio(quad) - A4_RATIO) > ratio_tol * A4_RATIO:
+        return False
+    if angle_tol and max(abs(a - 90.0) for a in corner_angles(quad)) > angle_tol:
+        return False
+    return True
+
+
+def _pick_quad(contours, shape, min_area_ratio, ratio_tol, angle_tol, hull=False):
+    """First contour (largest first) that simplifies to a convex quad which is not
+    the photo border and has the shape of a page. Coordinates of the small image."""
+    for c in sorted(contours, key=cv2.contourArea, reverse=True)[:8]:
+        if cv2.contourArea(c) < min_area_ratio * shape[0] * shape[1]:
+            break
+        if hull:
+            c = cv2.convexHull(c)                  # fills dents made by shadows
+        peri = cv2.arcLength(c, True)
+        for eps in (0.02, 0.03, 0.05):
+            approx = cv2.approxPolyDP(c, eps * peri, True)
+            if len(approx) == 4 and cv2.isContourConvex(approx):
+                q = approx.reshape(4, 2)
+                if _is_frame(q, shape) or not _shape_ok(q, ratio_tol, angle_tol):
+                    continue
+                return q.astype(np.float32)
+    return None
+
+
+def find_page_quad_v2(gray, min_area_ratio=0.10, ratio_tol=0.15, angle_tol=15.0):
+    """4 corners of the page (float32, original pixels) or None. Same idea as v1."""
+    s = 1000.0 / gray.shape[0]
+    small = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    blur = cv2.GaussianBlur(small, (5, 5), 0)
+    shape = small.shape
+
+    # path 1: the candidates of v1 (edges, bright area), with the new checks
+    edges = cv2.dilate(cv2.Canny(blur, 50, 150), np.ones((5, 5), np.uint8))
+    cands = list(cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0])
+    t1, bright = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    bright = cv2.morphologyEx(bright, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+    cands += cv2.findContours(bright, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
+    q = _pick_quad(cands, shape, min_area_ratio, ratio_tol, angle_tol)
+    if q is not None:
+        return q / s
+
+    # path 2: 2-level Otsu = threshold again, only among the pixels above t1
+    vals = blur[blur > t1]
+    if vals.size < 1000:
+        return None
+    t2, _ = cv2.threshold(vals.reshape(-1, 1), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    mask = ((blur > t2) * 255).astype(np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+    cs = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
+    for hull in (False, True):
+        q = _pick_quad(cs, shape, min_area_ratio, ratio_tol, angle_tol, hull=hull)
+        if q is not None:
+            return q / s
+    return None
+
+
+def find_quad(gray, finder="v1", min_area_ratio=0.10, ratio_tol=0.15, angle_tol=15.0):
+    """The page finder chosen in config.yaml (preprocess.page_finder: v1 | v2)."""
+    if finder == "v2":
+        return find_page_quad_v2(gray, min_area_ratio, ratio_tol, angle_tol)
+    return find_page_quad(gray)
+
+
 def warp_page(gray, quad, long_side=3200):
     tl, tr, br, bl = order_corners(quad)
     w = max(np.linalg.norm(tr - tl), np.linalg.norm(br - bl))
@@ -112,6 +215,125 @@ def rotate(gray, angle):
                           borderMode=cv2.BORDER_REPLICATE)
 
 
+# --------------------------------------------------------------- 2b. shear
+def _band_angle(bw, max_angle=3.0):
+    """Angle (degrees) that makes the text lines of one horizontal band flat.
+    Same idea as estimate_skew(): when lines are horizontal the row sums are
+    "spiky" (large variance).  Here the band is sheared (rows shifted by
+    tan(angle) * (x - centre)) instead of rotated.
+    Returns (angle, peak ratio) or (None, 0) if the band has no clear peak."""
+    h, w = bw.shape
+    cx = w / 2.0
+
+    def score(a):
+        t = float(np.tan(np.radians(a)))
+        M = np.float32([[1, 0, 0], [t, 1, -t * cx]])
+        r = cv2.warpAffine(bw, M, (w, h), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
+        return float(np.var(r.sum(axis=1, dtype=np.float64)))
+
+    angles = np.arange(-max_angle, max_angle + 0.01, 0.25)
+    sc = np.array([score(a) for a in angles])
+    i = int(sc.argmax())
+    if i == 0 or i == len(angles) - 1:                  # peak at the border: not resolved
+        return None, 0.0
+    ratio = float(sc[i] / (np.median(sc) + 1e-9))
+    fine = np.arange(angles[i] - 0.25, angles[i] + 0.26, 0.05)
+    best = max(fine, key=score)
+    return float(best), ratio
+
+
+def estimate_shear(gray, bands=8, max_band_angle=3.0, min_bands=4, min_span=0.5,
+                   min_ink=0.005, max_ink=0.40, min_peak=1.5, max_resid=0.6):
+    """Measure how the angle of the text lines changes along the page.
+    Fits  angle(y) = a + b*y  (y in pixels of `gray`) through the angles of
+    several horizontal bands (Theil-Sen: median of slopes, robust to bad bands).
+    Returns (a, b, info).  a is None when the measurement is not reliable;
+    info["reason"] then tells why (the caller leaves the image unchanged)."""
+    H, W = gray.shape
+    s = 1200.0 / max(H, W)
+    small = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    bw = cv2.adaptiveThreshold(small, 255, cv2.ADAPTIVE_THRESH_MEAN_C,
+                               cv2.THRESH_BINARY_INV, 15, 10)
+    hs = bw.shape[0]
+    step = hs / bands
+    ys, angs = [], []
+    for i in range(bands):
+        y0 = int(max(0, (i + 0.5) * step - 0.75 * step))
+        y1 = int(min(hs, (i + 0.5) * step + 0.75 * step))
+        band = bw[y0:y1]
+        ink = float(np.count_nonzero(band)) / band.size
+        if not (min_ink <= ink <= max_ink):
+            continue
+        a, ratio = _band_angle(band, max_band_angle)
+        if a is None or ratio < min_peak:
+            continue
+        ys.append((y0 + y1) / 2.0 / s)                  # back to pixels of `gray`
+        angs.append(a)
+    info = {"bands_ok": len(ys)}
+    if len(ys) < min_bands:
+        info["reason"] = "few_bands"
+        return None, None, info
+    ys, angs = np.array(ys), np.array(angs)
+    if (ys.max() - ys.min()) < min_span * H:
+        info["reason"] = "short_span"
+        return None, None, info
+    slopes = [(angs[j] - angs[i]) / (ys[j] - ys[i])
+              for i in range(len(ys)) for j in range(i + 1, len(ys)) if ys[j] > ys[i]]
+    b = float(np.median(slopes))
+    a = float(np.median(angs - b * ys))
+    inl = np.abs(angs - (a + b * ys)) <= max_resid
+    if int(inl.sum()) < min_bands:
+        info["reason"] = "inconsistent"
+        return None, None, info
+    if int(inl.sum()) < len(ys):                        # refit on the good bands only
+        slopes = [(angs[j] - angs[i]) / (ys[j] - ys[i]) for i in np.flatnonzero(inl)
+                  for j in np.flatnonzero(inl) if ys[j] > ys[i]]
+        b = float(np.median(slopes))
+        a = float(np.median(angs[inl] - b * ys[inl]))
+    info["bands_used"] = int(inl.sum())
+    return a, b, info
+
+
+def shear_page(gray, a, b):
+    """Make every text line horizontal: row y of the result is taken from
+    row  y + tan(angle(y)) * (x - centre)  of the input (angle(y) = a + b*y).
+    The map is computed at 1/4 size and enlarged (it is smooth)."""
+    H, W = gray.shape
+    q = 4
+    h4, w4 = (H + q - 1) // q, (W + q - 1) // q
+    y4 = (np.arange(h4, dtype=np.float32) * q)[:, None]
+    x4 = (np.arange(w4, dtype=np.float32) * q)[None, :]
+    ang = np.radians(a + b * y4)
+    map_y4 = y4 + np.tan(ang) * (x4 - W / 2.0)
+    map_y = cv2.resize(map_y4, (w4 * q, h4 * q), interpolation=cv2.INTER_LINEAR)[:H, :W]
+    map_x = np.broadcast_to(np.arange(W, dtype=np.float32)[None, :], (H, W)).copy()
+    return cv2.remap(gray, map_x, np.ascontiguousarray(map_y), cv2.INTER_LINEAR,
+                     borderMode=cv2.BORDER_REPLICATE)
+
+
+def shear_step(gray, min_change=0.3, max_angle=4.0, **kw):
+    """The "shear" step.  Returns (image, info).  Only changes the image when
+    the measurement is reliable and the angle really changes by >= min_change
+    degrees from the top to the bottom of the page; otherwise returns the
+    image as it is (info["skip"] = why)."""
+    H = gray.shape[0]
+    a, b, m = estimate_shear(gray, **kw)
+    info = dict(m)
+    if a is None:
+        info["skip"] = m["reason"]
+        return gray, info
+    info.update(a_deg=round(a, 2), slope_deg_per_1000px=round(b * 1000, 2),
+                change_deg=round(abs(b) * H, 2))
+    if abs(b) * H < min_change:
+        info["skip"] = "small"
+        return gray, info
+    if max(abs(a), abs(a + b * H)) > max_angle:
+        info["skip"] = "too_big"
+        return gray, info
+    info["applied"] = True
+    return shear_page(gray, a, b), info
+
+
 # --------------------------------------------------------------- 3. light
 def correct_illumination(gray, k_ratio=0.02):
     """Divide by the paper background, so shadows and dark corners become white.
@@ -144,13 +366,26 @@ def binarize(gray, block_ratio=0.012, C=20):
 
 
 # ------------------------------------------------------------- pipeline
-def preprocess(img, steps=None, long_side=3200):
+def page_opts(pp):
+    """Page finder and shear settings from the "preprocess:" block of config.yaml.
+    Missing keys = the old behaviour (v1)."""
+    return {"page_finder": pp.get("page_finder", "v1"),
+            "page_min_area": pp.get("page_min_area", 0.10),
+            "page_ratio_tol": pp.get("page_ratio_tol", 0.15),
+            "page_angle_tol": pp.get("page_angle_tol", 15.0),
+            "shear_min_change": pp.get("shear_min_change", 0.3),
+            "shear_bands": pp.get("shear_bands", 8)}
+
+
+def preprocess(img, steps=None, long_side=3200, page_finder="v1",
+               page_min_area=0.10, page_ratio_tol=0.15, page_angle_tol=15.0,
+               shear_min_change=0.3, shear_bands=8):
     """img: BGR (or gray) photo.  Returns (clean gray image, info dict)."""
     steps = ALL_STEPS if steps is None else steps
     t = {}
     t0 = time.perf_counter()
     g = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    info = {"page_found": False, "quad": None, "skew_deg": 0.0}
+    info = {"page_found": False, "quad": None, "skew_deg": 0.0, "page_finder": page_finder}
     t["gray"] = time.perf_counter() - t0
 
     def timed(name, fn):
@@ -161,9 +396,10 @@ def preprocess(img, steps=None, long_side=3200):
 
     if "page" in steps:
         a = time.perf_counter()
-        quad = find_page_quad(g)
+        quad = find_quad(g, page_finder, page_min_area, page_ratio_tol, page_angle_tol)
         if quad is not None:
             info["page_found"], info["quad"] = True, quad.tolist()
+            info["quad_ratio"] = round(quad_ratio(quad), 3)
             g = warp_page(g, quad, long_side)
         t["page"] = time.perf_counter() - a
     if not info["page_found"] and max(g.shape) > long_side * 1.2:
@@ -175,6 +411,10 @@ def preprocess(img, steps=None, long_side=3200):
         if abs(info["skew_deg"]) >= 0.2:
             g = rotate(g, info["skew_deg"])
         t["deskew"] = time.perf_counter() - a
+    if "shear" in steps:
+        a = time.perf_counter()
+        g, info["shear"] = shear_step(g, min_change=shear_min_change, bands=shear_bands)
+        t["shear"] = time.perf_counter() - a
     if "light" in steps:
         timed("light", correct_illumination)
     if "clahe" in steps:
@@ -209,10 +449,12 @@ def otsu_v0(img):
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        raise SystemExit("usage: python code/preprocess.py photo.jpg out.png")
+        raise SystemExit("usage: python code/preprocess.py photo.jpg out.png [v1|v2]")
     img = cv2.imread(sys.argv[1])
     if img is None:
         raise SystemExit(f"Cannot read {sys.argv[1]}")
-    out, info = preprocess(img)
+    # NOTE: this runs ALL 5 steps (incl. binarize), not the steps of config.yaml
+    out, info = preprocess(img, page_finder=sys.argv[3] if len(sys.argv) > 3 else "v1")
     cv2.imwrite(sys.argv[2], out)
-    print({k: info[k] for k in ("page_found", "skew_deg", "t_total")}, info["t_steps"])
+    print({k: info.get(k) for k in ("page_found", "page_finder", "quad_ratio", "skew_deg", "t_total")},
+          info["t_steps"])

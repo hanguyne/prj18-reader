@@ -81,3 +81,4 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 |---|---|
 | 16/12 | Tạo file. Xong việc 1, 2, 3; việc 4 chạy được phần mềm trên Pi; lần đo TTFA đầu tiên |
 | 17/12 | Thêm `captures/`: Pi giữ mọi ảnh chụp từ camera, tên theo ngày giờ, ghi tên ảnh vào cột `image` của log đo (chuẩn bị cho B4) |
+| 18/12 | Lỗi E9 (chữ nghiêng không đều làm vỡ ba dòng đầu): thêm bước `shear` (bật bằng `preprocess.steps`), `eval/test_shear.py`, `eval/compare_shear.py`; đang thử, chờ đo 32 ảnh dataset và thời gian trên Pi (`docs/nhat-ky-loi.md` mục 8) |

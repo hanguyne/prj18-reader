@@ -3,6 +3,10 @@
 ## Functional requirements
 - FR1: The user presses one button to capture a printed page and hear it read aloud.
 - FR2: The system corrects skew, perspective and uneven lighting before OCR.
+       The page must be found first: only a shape that looks like an A4 page (side ratio 0.707 +-15 %,
+       corners 90 +-15 degrees, at least 10 % of the photo) is accepted, otherwise error 2.
+       Text lines whose angle changes along the page (fan-shaped skew) are straightened by the `shear`
+       step; when its measurement is not reliable the step does nothing (no new error).
 - FR3: The system recognizes English text (Vietnamese from week 3) fully offline.
 - FR4: Text is read in the correct reading order, including 2-column pages.
 - FR5: The user can pause/resume, re-read the whole page and change the speed (0.8x-1.5x),

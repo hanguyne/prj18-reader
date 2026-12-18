@@ -16,7 +16,7 @@ process(img, cfg) runs everything at once (used by run_v0.py and tests).
 import time
 
 from ocr import page_text
-from preprocess import preprocess, sharpness  # noqa: F401  (sharpness used by the controller)
+from preprocess import page_opts, preprocess, sharpness  # noqa: F401  (sharpness used by the controller)
 from textproc import split_sentences
 
 
@@ -26,14 +26,14 @@ def find_page(img, cfg):
     if "page" not in pp["steps"]:
         g, info = preprocess(img, [], pp["long_side"])
         return g, info                                  # page step switched off
-    g, info = preprocess(img, ["page"], pp["long_side"])
+    g, info = preprocess(img, ["page"], pp["long_side"], **page_opts(pp))
     return (g if info["page_found"] else None), info
 
 
 def clean_page(page, cfg):
     pp = cfg["preprocess"]
     steps = [s for s in pp["steps"] if s != "page"]
-    return preprocess(page, steps, pp["long_side"])
+    return preprocess(page, steps, pp["long_side"], **page_opts(pp))
 
 
 def read_text(clean, cfg, lang=None):
@@ -51,7 +51,7 @@ def process(img, cfg, lang=None):
     """All steps at once (no error checks)."""
     pp = cfg["preprocess"]
     t = time.perf_counter()
-    clean, pinfo = preprocess(img, pp["steps"], pp["long_side"])
+    clean, pinfo = preprocess(img, pp["steps"], pp["long_side"], **page_opts(pp))
     t_pre = time.perf_counter() - t
     text, oinfo = read_text(clean, cfg, lang)
     sentences = to_sentences(text, cfg)

@@ -24,8 +24,16 @@ capture:
 
 # ---- processing ----------------------------------------------------------
 preprocess:
-  steps: [page, deskew, light, clahe]   # remove a step to switch it off
+  steps: [page, deskew, shear, light, clahe]   # remove a step to switch it off (shear: docs/nhat-ky-loi.md E9, section 8)
   long_side: 3200                 # size of the straightened page (about 300 DPI for A4)
+  page_finder: v2                 # v2 = page must look like A4 (ratio +-15 %, corners 90+-15 deg), may fill only 10 % of the photo,
+                                  # 2-level Otsu as a fallback (docs/nhat-ky-loi.md E2, E5).
+                                  # v1 = the old finder: set  page_finder: v1  to go back.
+  page_min_area: 0.10             # v2: smallest page, as a part of the photo (v1 used 0.25)
+  page_ratio_tol: 0.15            # v2: allowed difference of short/long side from A4 (0.707); 0 = off
+  page_angle_tol: 15              # v2: allowed difference of each corner from 90 degrees; 0 = off
+  shear_min_change: 0.3           # shear: only act when the line angle changes by >= this many degrees from top to bottom
+  shear_bands: 8                  # shear: number of horizontal bands in which the line angle is measured
 ocr:
   oem: 1                          # 1 = LSTM neural network engine
   psm: 3                          # page segmentation mode: 3 auto, 4 one column, 6 one block

@@ -1,0 +1,209 @@
+# Nhật ký lỗi và phân tích (cập nhật 18/12/2026)
+
+File này gom **mọi lỗi đã gặp** từ lúc dựng quy trình "Pi chụp → ảnh processed → laptop đọc ra loa" đến hết lần chụp 18/12 12:47. Mỗi lỗi có: hiện tượng, nguyên nhân, trạng thái, cách xử lý. Khi xử lý xong một lỗi thì đổi trạng thái và ghi ngày; khi gặp lỗi mới thì thêm một dòng vào bảng mục 1 và một mục chi tiết.
+
+Quy ước trạng thái: **MỞ** = chưa xử lý; **ĐÃ SỬA** = đã xử lý và có bằng chứng; **KHÔNG PHẢI LỖI** = hành vi đúng thiết kế.
+
+Lưu ý trung thực: các số đo trong file này là **đo nhanh trên một ảnh**, dùng để chẩn đoán. Chúng **không** phải số liệu cho báo cáo. Số cho báo cáo phải lấy từ `eval/results/` sau khi chạy `eval/eval_accuracy.py` trên dataset (CLAUDE.md mục 3).
+
+## 1. Bảng tóm tắt
+
+| # | Ngày | Hiện tượng | Nguyên nhân chính | Trạng thái |
+|---|---|---|---|---|
+| E1 | 17/12 | Ảnh processed là cả khung hình, nền gỗ thành nhiễu; OCR ra rác, mất 4 đoạn | Không tìm được trang; ảnh tạo bằng `preprocess.py` chạy tay (bật nhị phân hoá) | MỞ (gốc rễ là E2; v2 không cứu được ảnh này, xem mục 7) |
+| E2 | 18/12 12:31 | Lỗi 2 "Không thấy trang" dù trang nằm gọn trong ảnh | Trang chỉ chiếm ~22% khung (< ngưỡng 25%); Otsu gộp ghế xám với giấy | ĐANG THỬ (v2, 18/12; mục 7) |
+| E3 | 18/12 | `Failed to acquire camera: Device or resource busy` | Có tiến trình khác đang giữ camera | ĐÃ SỬA (cách xử lý ở mục 2) |
+| E4 | 18/12 | Pi chạy xong mà không nghe tiếng | Chạy với `audio.fake=true` (loa giả) | KHÔNG PHẢI LỖI |
+| E5 | 18/12 12:47 | Tìm được trang nhưng cắt lẹm mép trái, thừa nền ở trên/dưới/phải; OCR mất đoạn, CER ~36% | Khung 4 góc lệch do bóng đổ trên trang; bóng đậm bám vào chữ | MỞ (lỗi chính hiện tại; v2 chưa chữa phần bóng đổ) |
+| E6 | 18/12 | Kéo file từ Pi phải gõ mật khẩu | Chưa cài khoá SSH | MỞ (làm một lần) |
+| E7 | 18/12 | `KeyboardInterrupt` traceback khi bấm Ctrl+C trong `main.py` | `main.py` không bắt Ctrl+C | MỞ (mức thấp) |
+| E8 | 18/12 | Dòng rác `5 : ? ;` ở cuối OCR vẫn bị tính là một câu | Bước lọc rác chưa loại câu thiếu chữ cái | MỞ |
+| E9 | 18/12 13:00 | Ba dòng đầu đoạn mở đầu bị đọc vỡ và sai thứ tự (`im maps ona phone` đứng đầu), phần còn lại đúng; CER cả trang 2,34%, bỏ đoạn đầu còn 0,39% | Chữ nghiêng **không đều**: −1,1° ở đầu trang, +1,3° ở cuối trang; `deskew` chỉ xoay một góc chung nên không sửa được; Tesseract ghép nhầm đầu dòng 1 với dòng 2 | ĐANG THỬ (bước `shear`, mục 8) |
+
+Lỗi phát hiện lúc viết code (đã sửa): xem mục 4.
+
+## 2. Chi tiết từng lỗi
+
+### E1. Ảnh processed là cả khung hình, OCR ra rác (17/12 22:54:39)
+- **Hiện tượng:** `processed_out/2026-12-17_22-54-39_out.png` kích thước 1800×3200, thấy cả nền gỗ, tờ giấy thứ hai ở bên trái và các chấm đen li ti. OCR báo 44 "câu" gồm các mảnh như `ly navigators`, `The user does no` và hai dòng ký tự rác dài. Mất hẳn 4 đoạn: *Neural speech*, *When two columns*, *Latency matters*, *Streaming*.
+- **Nguyên nhân 1, trang không được cắt:** 1800×3200 chính là ảnh gốc 2592×4608 thu nhỏ theo hệ số 0,694. Khi `find_page_quad()` trả `None`, `preprocess()` chỉ thu nhỏ ảnh rồi đi tiếp. Cảnh chụp lúc đó có một tờ giấy cong, chữ ngược, đè lên mép trái trang; một bóng đổ hình chữ nhật trên góc trang; vân gỗ nhiều cạnh.
+- **Nguyên nhân 2, nhị phân hoá:** file tên `_out.png` do lệnh `python code/preprocess.py ảnh.jpg out.png` tạo ra. Lệnh này mặc định chạy cả 5 bước, gồm `binarize`. `config.yaml` của sản phẩm chỉ có `page, deskew, light, clahe`. Nhị phân hoá biến vân gỗ thành chấm đen và Tesseract đọc chúng như chữ. CLAUDE.md cũng đã ghi: nhị phân hoá làm CER tăng khoảng 30%.
+- **Ghi chú:** chạy bằng sản phẩm (`main.py`) thì `find_page()` trả `None` sẽ báo lỗi 2 và dừng, không đọc rác ra loa.
+- **Việc cần làm:** xử lý E2. Nên cho `preprocess.py` đọc danh sách bước từ `config.yaml` để không lệch với sản phẩm.
+
+### E2. Lỗi 2 dù trang nằm gọn trong ảnh (18/12 12:31:06)
+- **Cảnh chụp:** trang A4 trên ghế vải xám, sàn đen chiếm gần nửa khung, nhiều dây điện và củ sạc.
+- **Số đo (chạy `find_page_quad()` trên ảnh này):**
+  - Vùng sáng chứa trang chiếm 22,1% khung, thấp hơn ngưỡng `min_area_ratio = 0,25`, nên bị bỏ qua.
+  - Ngưỡng Otsu = 116 vì sàn đen kéo ngưỡng xuống. Ghế xám (~120) và giấy trắng cùng bị tính là "sáng" và dính vào nhau. Vùng sáng thành hình 9 cạnh, không phải 4 cạnh.
+  - Đường viền từ phần tìm cạnh (Canny) là hình 14 cạnh, vì dây điện và bóng đổ nối thành một khối.
+  - Hạ ngưỡng diện tích xuống 15% thì tìm ra khung 4 điểm nhưng **sai**: cạnh trên nghiêng khoảng 23° vì khung chứa cả mảng ghế.
+  - Thử Otsu 2 tầng (lần hai chỉ trên các điểm sáng, ngưỡng thứ hai = 168): ra khung 4 điểm đúng hướng, nhưng chật bên trái do bóng. Lề chữ bên trái chỉ còn khoảng 17 px trên ảnh rộng 2592 px.
+  - Cũng với Otsu 2 tầng, ảnh 17/12 22:54 (tờ giấy cong đè lên) vẫn không ra hình 4 cạnh.
+- **Ước tính khoảng cách:** theo góc nhìn của camera, giá đỡ lúc đó khoảng 28 cm, hơi xa so với 25 cm trong thiết kế (đây là ước tính, chưa đo bằng thước).
+- **Việc cần làm:** xem mục 5 (P1 và P2).
+
+### E3. Camera bị chiếm (18/12)
+- **Thông báo:** `Pipeline handler in use by another process` và `RuntimeError: Failed to acquire camera: Device or resource busy`.
+- **Nguyên nhân:** một tiến trình khác đang giữ camera, thường là bản `main.py` chạy trước chưa tắt (cửa sổ SSH khác, hoặc bị `Ctrl+Z` làm treo nền) hoặc `rpicam-*` còn chạy.
+- **Cách xử lý:** trên Pi chạy `jobs`, rồi `ps aux | grep -E "main.py|rpicam|libcamera|picamera" | grep -v grep` để lấy PID, rồi `kill <PID>`. Kiểm tra camera đã rảnh bằng `sudo fuser -v /dev/media* /dev/video*`. Nếu bất lực thì `sudo reboot`.
+- **Phòng tránh:** luôn thoát bằng phím `q`, đừng dùng `Ctrl+Z`.
+
+### E4. Pi không phát tiếng (18/12) — không phải lỗi
+Lệnh chạy có `--set audio.fake=true`, nghĩa là Pi chạy toàn bộ pipeline và đo thời gian nhưng **không phát âm thanh**. Âm thanh ra từ laptop qua `tools/read_processed.py`.
+
+### E5. Trang tìm được nhưng cắt sai, OCR mất chữ (18/12 12:47:07) — lỗi chính hiện tại
+Pi báo `16 sentences, skew 0.8 deg`, tức là tìm được trang và tách được câu. Nhưng kết quả sai nhiều.
+
+**Quan sát từ `_page.png` và `_clean.png` (1815×3200):**
+1. **Mép trái bị cắt lẹm.** Chữ sát mép ảnh và mất chữ cái đầu dòng (`treaming`, `ime`, `lready`, `he Moon`, `urface`, `ways`). Lề trái của trang không còn.
+2. **Tỉ lệ ảnh sai.** 1815/3200 = 0,567, trong khi A4 dọc là 210/297 = 0,707, lệch khoảng 20%. Đây là dấu hiệu khung 4 góc không khớp tờ giấy.
+3. **Thừa nền ở trên, dưới và bên phải.** Có dải gỗ cao khoảng 8% ở đầu ảnh, một dải ở cuối ảnh và một dải ở mép phải. Sau bước `light` và `clahe`, vân gỗ hiện thành nhiễu.
+4. **Bóng đổ đậm trên phần trái trang** (hình vòng cáp và củ sạc). Bóng bám vào chữ, bước `light` + `clahe` không xoá hết (`_clean.png` vẫn còn các dải tối).
+
+**Đo nhanh trên ảnh (đối chiếu `dataset/ground_truth/en_p03.txt`, đúng trang này):**
+- CER khoảng **36,0%** (906 / 2520 ký tự). Mục tiêu là ≤ 3% với trang thẳng.
+- **16 "câu"** so với **25 câu** theo đáp án.
+- 9 trong 12 đoạn có xuất hiện; 3 đoạn gần như mất: *The final chapter…*, *The history of printing…*, *A reading device…* (đúng các đoạn nằm dưới bóng đậm nhất).
+- Đoạn *Recycling…* mất 2 dòng đầu; đoạn *Optical…* mất khoảng 3 dòng đầu.
+- Chữ đầu dòng bị cắt sinh ký tự lạ: `4 tactile`, `"he Moon`, `girface`, `Eways`.
+
+**Nguyên nhân (suy luận, cần kiểm chứng):**
+- Cạnh trái của trang nằm trong vùng bóng nên bị coi là "tối", khung 4 góc bị đẩy vào trong. Giả thuyết này khớp với số đo trên ảnh 12:31 ở mục E2 (khung chật bên trái do bóng).
+- Phần thừa nền ở trên/dưới/phải có thể do khung nhận nhầm một phần nền sáng (dải gỗ sáng) làm trang.
+- **Chưa kiểm chứng:** ảnh gốc `captures/2026-12-18_12-47-07.jpg` còn nằm trên Pi, chưa kéo về laptop, nên chưa chạy lại `find_page_quad()` trên đúng ảnh này.
+- **Cách kiểm chứng:** kéo `captures/` về (lệnh ở mục 6), rồi chạy lại đoạn kiểm tra trong mục 6.
+
+### E6. Kéo file từ Pi phải gõ mật khẩu
+`nam@100.106.20.126's password:` hiện ra mỗi lần chạy `read_processed.py`. Chế độ `--watch` kéo file mỗi vài giây nên sẽ không dùng được. **Cách xử lý:** chạy một lần `ssh-copy-id nam@100.106.20.126` trên laptop.
+Đã xác nhận: lệnh kéo file thật (rsync qua SSH) chạy được, ảnh về đúng thư mục `processed_out/`.
+
+### E7. Traceback khi bấm Ctrl+C trong `main.py`
+`KeyboardInterrupt` hiện ra ở `input_keyboard.py` dòng 23 (`sys.stdin.read(1)`). Không ảnh hưởng chức năng, nhưng nên bắt ngoại lệ ở `main.py` để đóng camera và loa sạch sẽ, nhất là để tránh E3 lần sau.
+
+### E8. Dòng rác `5 : ? ;` vẫn bị đọc
+Dòng cuối cùng của OCR là các ký hiệu rời rạc, nhưng vẫn được tính là một câu và đưa vào TTS. Bước lọc rác trong `textproc` nên bỏ câu có ít hơn 3 chữ cái hoặc có ít hơn một nửa ký tự là chữ. Lỗi 4 chỉ báo khi lọc xong không còn câu nào.
+
+## 3. Luồng đã chạy thông (để ghi vào báo cáo)
+Pi chụp (Picamera2, `capture.rotate=90`) → xử lý ảnh → lưu `_page.png`, `_clean.png` vào `processed_out/` → laptop kéo file qua rsync/SSH → OCR → tách câu → TTS Piper → phát ra loa laptop. Log laptop ghi `sound starts after 0.09 s` (chỉ tính giọng đọc, không tính OCR). Thời gian OCR của ảnh 12:47: 1,41 s trên laptop.
+Việc này mới chạy được trên laptop với ảnh từ camera Pi; số đo trên Pi chính thức (TTFA) vẫn phải đo riêng với `debug.processed_dir` và `debug.photo_dir` tắt.
+
+## 4. Lỗi phát hiện khi viết code (đã sửa)
+| # | Lỗi | Cách sửa |
+|---|---|---|
+| D1 | Hàm gọi lại của gpiozero có tham số (kể cả tham số mặc định) sẽ nhận thiết bị làm tham số đầu tiên, nên tên nút bị ghi đè | Dùng hàm nhà máy `make_callback(name)` tạo hàm không tham số (`input_gpio.py`, `buttons_test.py`) |
+| D2 | Chép hàng loạt file bản cũ đè lên `config.yaml` và `buttons_test.py` bản mới, làm `hold_s` xuất hiện lại | Khôi phục bản mới; kiểm tra bằng `grep`, không còn `hold_s` |
+| D3 | Hướng dẫn Việc 6 ghi `--bench` không có số | Sửa thành `--bench 10` (`main.py` nhận một số nguyên) |
+| D4 | Lệnh kéo file rsync/SSH chưa từng chạy thật | Đã chạy thật ở lần test 18/12 (xem E6) |
+
+## 5. Thứ tự xử lý đề xuất
+| Ưu tiên | Việc | Đóng lỗi |
+|---|---|---|
+| P1 (vật lý, làm ngay) | Lót **nền tối, phẳng, nhám** phủ kín vùng camera nhìn thấy; bỏ dây điện, củ sạc, hộp ra khỏi khung; không để vật tạo bóng đổ lên giấy (LED chiếu đều); hạ camera để trang chiếm ≥ 30% khung | E1, E2, E5 |
+| P2 (code, cần quyết định) — **ĐÃ LÀM, đang thử từ 18/12 (mục 7)** | Sửa `find_page_quad()`: Otsu 2 tầng, hạ `min_area_ratio` từ 0,25 xuống 0,10, kiểm tra tỉ lệ khung so với A4 (lệch quá ±15% thì coi là không chắc chắn). Ghi quyết định vào `CLAUDE.md`, `docs/roadmap.md`, `docs/spec.md` trước khi sửa code | E2, E5 |
+| P3 (code) | Lọc câu rác trong `textproc` | E8 |
+| P4 (code) | Bắt `KeyboardInterrupt` trong `main.py` | E7 |
+| P5 (một lần) | `ssh-copy-id nam@100.106.20.126` | E6 |
+| P6 (đo) | Sau P1–P3: đo lại tỉ lệ tìm được trang và CER trên 32 ảnh `dataset/en/` và các ảnh camera Pi; lưu kết quả vào `eval/results/` | E2, E5 |
+
+Quyết định thiết kế còn treo (CLAUDE.md, mục 4): mở rộng lỗi 2 thành "không thấy trang **hoặc** khung trang chạm mép ảnh hoặc khung lệch tỉ lệ A4". Lần chụp E5 cho thấy kiểm tra tỉ lệ (0,567 so với 0,707) sẽ bắt được trường hợp này.
+
+## 6. Lệnh kiểm chứng
+Kéo ảnh gốc từ Pi về laptop:
+```bash
+cd ~/prj18-reader
+rsync -av nam@100.106.20.126:~/prj18-reader/captures/ captures/
+```
+Kiểm tra bước tìm trang trên đúng ảnh E5:
+```bash
+source .venv/bin/activate
+python - <<'EOF'
+import sys; sys.path.insert(0, "code")
+import cv2, preprocess as p
+g = cv2.imread("captures/2026-12-18_12-47-07.jpg", 0)
+print(g.shape, p.find_page_quad(g))
+EOF
+```
+Tính CER nhanh của một ảnh processed:
+```bash
+python tools/read_processed.py processed_out/2026-12-18_12-47-07_clean.png \
+    --no-pull --no-audio --truth dataset/ground_truth/en_p03.txt
+```
+
+## 7. Thử bộ tìm trang v2 (18/12/2026)
+**Cách làm để dễ quay lại:** hàm cũ `find_page_quad()` (v1) giữ nguyên từng chữ trong `code/preprocess.py`; hàm mới `find_page_quad_v2()` nằm cạnh nó. Chọn bằng `preprocess.page_finder` trong `config.yaml` (hiện là `v2`). **Quay lại bản cũ:** đổi thành `page_finder: v1`, hoặc chạy tạm với `--set preprocess.page_finder=v1`. Nếu đã `git commit`, `git checkout <mã commit trước> -- code/preprocess.py code/pipeline.py config.yaml eval/eval_accuracy.py` cũng đưa mọi thứ về như cũ.
+
+**v2 khác v1 ở:**
+1. Khung phải giống trang A4: tỉ lệ cạnh ngắn/dài = 0,707 ±15% (`page_ratio_tol`) và mỗi góc 90° ±15° (`page_angle_tol`).
+2. Trang được chiếm từ 10% khung (`page_min_area`, v1: 25%).
+3. Nếu đường của v1 không ra khung hợp lệ: Otsu 2 tầng (ngưỡng thứ hai chỉ tính trên các điểm sáng), thử thêm bao lồi.
+Cần cả điều kiện góc: chỉ kiểm tra tỉ lệ thì khung sai của ảnh 12:31 (cạnh trên nghiêng 23°, tỉ lệ 0,617) vẫn lọt qua.
+
+**Kết quả đo (sandbox, laptop; chưa đo trên Pi):**
+| Phép thử | v1 | v2 |
+|---|---|---|
+| 13 kiểm tra trên cảnh vẽ (`eval/test_page_finder.py`): cảnh thường, trang nhỏ trên ghế xám + sàn đen, dải hẹp, hình bình hành, chỉ có bàn, quay về v1 | — | ALL PASS |
+| Ảnh 18/12 12:31 (E2) | `None` (lỗi 2) | tìm được, tỉ lệ 0,691; chạy cả pipeline: CER ~13,8% (so với `en_p03`), 29 câu (có nhiễu ở đầu), OCR dừng ở đoạn *Streaming*, mất 2 đoạn cuối |
+| 4 ảnh dataset (`en_p01_L0_A20`, `en_p01_L1_A0`, `en_p01_L2_A10`, `en_p02_L1_A20`) | tỉ lệ 0,698 / 0,702 / 0,655 / 0,701 | cùng khung, cùng CER (0,8% / 0,1% / 13,2% / 0,1%) |
+| Ảnh 17/12 22:54 (tờ giấy cong đè lên, E1) | `None` | `None` (vẫn báo lỗi 2, đúng thiết kế) |
+| Thời gian tìm trang (6 ảnh, laptop) | tối đa 34 ms | tối đa 26 ms |
+| `eval/test_controller.py` với v2 | — | ALL PASS |
+
+Nhận xét trung thực:
+- v2 biến "báo lỗi 2" thành "đọc được trang" ở ảnh 12:31, nhưng CER ~13,8% vẫn xa mục tiêu 3%: cảnh còn bóng đổ và chói, nên vẫn cần P1 (nền tối, bóng không đổ lên giấy).
+- Ảnh `en_p01_L2_A10` có CER 13,2% ở cả v1 lẫn v2 (ảnh tối, L2); không phải do thay đổi này.
+- **Chưa kiểm chứng:** 28 trong 32 ảnh dataset (tải lên sandbox quá chậm) và ảnh E5 12:47:07 (còn trên Pi).
+
+**Việc cần bạn chạy trên laptop để quyết định giữ hay bỏ v2:**
+```bash
+cd ~/prj18-reader && source .venv/bin/activate
+python eval/test_page_finder.py                 # phải ra ALL PASS
+python eval/compare_page_finder.py              # 32 ảnh dataset + captures: v1 so với v2, có CER
+```
+Kết quả ghi vào `eval/results/page_finder_compare.csv`. **Tiêu chí giữ v2 (đề xuất):** không ảnh dataset nào mà v1 tìm được trang còn v2 thì không; CER trung bình của v2 không cao hơn v1 quá 0,1 điểm phần trăm. Nếu vi phạm: đổi về `v1` rồi gửi mình dòng ảnh bị ảnh hưởng.
+
+## 8. Chỉnh độ nghiêng theo chiều cao: bước `shear` (hướng A, 18/12/2026)
+**Lỗi E9, chẩn đoán (đo nhanh trên ảnh `13-00-09`, không phải số cho báo cáo):** OCR không sai (CER 2,34%, bỏ đoạn đầu còn 0,39%). Góc của các dòng chữ đổi theo chiều cao trang: −1,1° ở đầu, 0° ở giữa, +1,3° ở cuối (khoảng 1,26° mỗi 1000 px). `deskew` chỉ xoay cả trang một góc chung (−1,6°). Thí nghiệm chỉ kéo thẳng độ nghiêng thay đổi này (góc đo bằng Tesseract) cho CER 0,28% và ba dòng đầu đọc đúng. Nguyên nhân gốc (bốn góc trang tìm lệch, hay ống kính góc rộng méo) **chưa phân biệt được**; bước `shear` chữa triệu chứng nên không cần biết nguyên nhân.
+
+**Thiết kế:**
+1. Bước mới `shear` nằm sau `deskew`, trước `light`. Bật/tắt bằng cách thêm/bỏ `shear` trong `preprocess.steps` của `config.yaml`. Hàm `estimate_skew()` và `rotate()` giữ nguyên.
+2. Đo: thu nhỏ trang (cạnh dài 1200 px), nhị phân hoá, chia thành 8 dải ngang. Mỗi dải tìm góc (−3° đến +3°) làm tổng điểm đen theo hàng "nhọn" nhất (cùng ý với `estimate_skew()`, không cần Tesseract).
+3. Chỉ giữ dải **đáng tin**: đủ mực (0,5% đến 40% điểm đen) và đỉnh góc rõ so với mức nền. Cần ít nhất 4 dải đáng tin, trải trên ít nhất 50% chiều cao trang.
+4. Khớp đường thẳng góc(y) = a + b·y bằng Theil–Sen (trung vị các độ dốc, chống ngoại lai).
+5. **Chỉ sửa khi chắc:** nếu không đủ dải, hoặc độ chênh góc giữa đầu và cuối trang nhỏ hơn 0,3°, hoặc vượt giới hạn (góc > 4°) thì **bỏ qua**, giữ ảnh như cũ (ghi `shear_skip` trong `info`). Không thêm lỗi mới.
+6. Sửa: `remap` ảnh sao cho mọi dòng thành ngang (dịch hàng theo `tan(góc(y))·(x − giữa)`), nội suy tuyến tính, ảnh xám uint8.
+
+**Tiêu chí giữ bước `shear` (đề xuất):**
+- Ảnh `13-00-09`: ba dòng đầu đọc đúng, CER thấp hơn lúc không có `shear`.
+- Trên mọi ảnh dataset: CER trung bình không cao hơn lúc không `shear` quá 0,1 điểm phần trăm, và không ảnh nào tăng quá 1 điểm.
+- Thời gian bước `shear` đo trên Pi (cần đo; mục tiêu: không làm TTFA trung bình vượt 3 s).
+
+**Quay lại bản cũ:** bỏ `shear` khỏi `preprocess.steps`.
+
+**Còn tồn tại sau bước này (không chữa được bằng `shear`):** tờ giấy cong và nếp gấp (E1), bóng đổ (E5), câu rác (E8), trang bị cắt mép hoặc sai chiều. Hướng B (hiệu chỉnh ống kính) chỉ làm nếu có bằng chứng ống kính méo.
+
+**Kết quả đo ban đầu (sandbox, laptop; chưa đo trên Pi; số chẩn đoán, không phải số cho báo cáo):**
+| Phép thử | Không `shear` | Có `shear` |
+|---|---|---|
+| `eval/test_shear.py` (trang vẽ sẵn: nghiêng quạt hai chiều, trang thẳng, trang trống, chữ chỉ ở đầu trang, trang gần như toàn hình) | — | ALL PASS (15 kiểm tra) |
+| Ảnh `13-00-09` (E9), CER so với `en_p03` | 2,34%, ba dòng đầu vỡ | 0,28%, ba dòng đầu đúng. Góc đo được −2,43° ở đầu, +1,22° mỗi 1000 px |
+| Ảnh 18/12 12:31 (E2), CER so với `en_p03` | 13,8% | 6,2% (góc +2,15° → −2,30°) |
+| 4 ảnh dataset (`en_p01_L0_A20`, `en_p01_L1_A0`, `en_p01_L2_A10`, `en_p02_L1_A20`) | 0,8% / 0,1% / 13,2% / 0,1% | 0,1% / 0,1% / 0,1% / 0,1% |
+| Thời gian bước `shear` | — | khoảng 80 đến 140 ms mỗi ảnh (sandbox 2 nhân, không phải Pi) |
+| `eval/test_controller.py`, `eval/test_page_finder.py` với `shear` bật | — | ALL PASS |
+
+Nhận xét trung thực:
+- Ảnh `en_p01_L2_A10` trước đây ghi là "ảnh tối, không do v2" (mục 7). Thực ra phần lớn lỗi là nghiêng quạt: góc đổi từ +2,8° ở đầu sang −4,0° ở cuối trang. Điều này gợi ý nguyên nhân là phép nắn bằng 4 góc trang lệch (không phải méo ống kính), nhưng **chưa chứng minh**.
+- Bước đo góc dùng chính hàm kiểm tra của `shear`, nên test trên trang vẽ sẵn có phần vòng tròn. Bằng chứng độc lập là CER do Tesseract chấm so với `ground_truth`.
+- **Chưa kiểm chứng:** 28 trong 32 ảnh dataset (đặc biệt trang nhiều cột và trang có hình), ảnh E5 12:47:07, thời gian trên Pi và TTFA sau khi thêm bước này.
+
+**Việc cần bạn chạy trên laptop để quyết định giữ hay bỏ `shear`:**
+```bash
+cd ~/prj18-reader && source .venv/bin/activate
+python eval/test_shear.py                      # phải ra ALL PASS
+python eval/compare_shear.py                   # 32 ảnh dataset + captures: không shear so với có shear
+python eval/compare_shear.py --truth dataset/ground_truth/en_p03.txt captures/2026-12-18_13-00-09.jpg
+python eval/test_controller.py                 # phải ra ALL PASS
+```
+Kết quả ghi vào `eval/results/shear_compare.csv`. Tiêu chí giữ nằm ở đầu mục 8. Nếu vi phạm: bỏ `shear` khỏi `preprocess.steps` rồi gửi mình các dòng ảnh bị ảnh hưởng. Sau đó chạy `python code/main.py --set camera_source=picamera` trên Pi (sau `git pull`) và đo TTFA.
+
