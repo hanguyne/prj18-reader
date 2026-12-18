@@ -91,3 +91,14 @@ time,run_id,device,image,stage,value,temp_c
 2026-12-16T16:44:14,20261216-164110-btn,laptop-nguyenha-Legion-Y7000-IRX9,,t_beep_ms,7.5497,20.0
 2026-12-16T16:44:17,20261216-164110-btn,laptop-nguyenha-Legion-Y7000-IRX9,,t_beep_ms,30.0117,20.0
 2026-12-16T16:44:25,20261216-164110-btn,laptop-nguyenha-Legion-Y7000-IRX9,,t_beep_ms,20.6762,20.0
+2026-12-18T22:35:58,20261218-223543-001,laptop-nguyenha-Legion-Y7000-IRX9,dataset/vi/vi_p05_L2_A0.jpg,t_cap,0.0737,20.0
+2026-12-18T22:35:58,20261218-223543-001,laptop-nguyenha-Legion-Y7000-IRX9,dataset/vi/vi_p05_L2_A0.jpg,sharpness,1431.5094,20.0
+2026-12-18T22:35:58,20261218-223543-btn,laptop-nguyenha-Legion-Y7000-IRX9,,t_beep_ms,153.4253,20.0
+2026-12-18T22:35:58,20261218-223543-001,laptop-nguyenha-Legion-Y7000-IRX9,dataset/vi/vi_p05_L2_A0.jpg,t_pre,0.1113,20.0
+2026-12-18T22:35:58,20261218-223543-001,laptop-nguyenha-Legion-Y7000-IRX9,dataset/vi/vi_p05_L2_A0.jpg,skew_deg,0.1,20.0
+2026-12-18T22:35:59,20261218-223543-001,laptop-nguyenha-Legion-Y7000-IRX9,dataset/vi/vi_p05_L2_A0.jpg,t_ocr,1.7364,20.0
+2026-12-18T22:35:59,20261218-223543-001,laptop-nguyenha-Legion-Y7000-IRX9,dataset/vi/vi_p05_L2_A0.jpg,n_sentences,24,20.0
+2026-12-18T22:36:00,20261218-223543-001,laptop-nguyenha-Legion-Y7000-IRX9,dataset/vi/vi_p05_L2_A0.jpg,ttfa,2.0312,20.0
+2026-12-18T22:36:00,20261218-223543-001,laptop-nguyenha-Legion-Y7000-IRX9,dataset/vi/vi_p05_L2_A0.jpg,t_tts1,0.029,20.0
+2026-12-18T22:37:31,20261218-223543-001,laptop-nguyenha-Legion-Y7000-IRX9,dataset/vi/vi_p05_L2_A0.jpg,rtf,0.0207,20.0
+2026-12-18T22:37:31,20261218-223543-btn,laptop-nguyenha-Legion-Y7000-IRX9,,t_beep_ms,84.6968,20.0
