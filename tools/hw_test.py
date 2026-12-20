@@ -5,8 +5,9 @@ Chạy trên Pi 5:  python3 hw_test.py   (cần: sudo apt install python3-gpioze
 import fcntl
 import glob
 import os
+import lgpio
 from gpiozero import Button, Device, LED, PWMLED
-from gpiozero.pins.lgpio import LGPIOFactory
+from gpiozero.pins.lgpio import LGPIOFactory, LGPIOPin
 from signal import pause
 from time import sleep
 
@@ -19,8 +20,7 @@ def find_rp1_chip():
     """Tìm số gpiochip của 40 chân header (nhãn 'pinctrl-rp1').
     Trên Pi này kernel đánh số chip từ 11 (RP1 = gpiochip15), không có gpiochip0
     mà lgpio mở mặc định, nên phải tìm theo nhãn thay vì viết cứng số.
-    Đọc nhãn bằng ioctl trực tiếp, KHÔNG dùng lgpio: mở rồi đóng chip bằng lgpio
-    làm lần mở sau (của gpiozero) trong cùng chương trình bị lỗi 'can not open gpiochip'."""
+    Đọc nhãn bằng ioctl trực tiếp (giống lệnh gpiodetect)."""
     for path in sorted(glob.glob("/dev/gpiochip*")):
         buf = bytearray(68)
         fd = os.open(path, os.O_RDONLY)
@@ -34,9 +34,21 @@ def find_rp1_chip():
     raise RuntimeError("Không tìm thấy gpiochip có nhãn pinctrl-rp1")
 
 
+class RP1Factory(LGPIOFactory):
+    """LGPIOFactory mở đúng chip được chỉ định.
+    Bản python3-gpiozero 2.0.1-0+rpt1 bỏ qua tham số chip của LGPIOFactory:
+    luôn mở gpiochip4 nếu có, không thì gpiochip0. Pi này không có cả hai,
+    nên viết lại __init__ (giống bản gốc, chỉ khác là dùng đúng số chip)."""
+    def __init__(self, chip):
+        super(LGPIOFactory, self).__init__()   # bỏ qua __init__ của LGPIOFactory
+        self._handle = lgpio.gpiochip_open(chip)
+        self._chip = chip
+        self.pin_class = LGPIOPin
+
+
 chip = find_rp1_chip()
 print(f"Dùng /dev/gpiochip{chip} (pinctrl-rp1)")
-Device.pin_factory = LGPIOFactory(chip=chip)
+Device.pin_factory = RP1Factory(chip)
 
 PINS = {"CAPTURE": 17, "PLAY/PAUSE": 27, "REPEAT": 22, "SPEED": 23}
 status = LED(24)      # LED xanh: sáng = sẵn sàng, nháy = đang xử lý
