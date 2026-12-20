@@ -2,26 +2,35 @@
 """Test phần cứng: 4 nút, LED trạng thái, đèn chiếu sáng qua MOSFET.
 Chạy trên Pi 5:  python3 hw_test.py   (cần: sudo apt install python3-gpiozero python3-lgpio)
 """
-import lgpio
+import fcntl
+import glob
+import os
 from gpiozero import Button, Device, LED, PWMLED
 from gpiozero.pins.lgpio import LGPIOFactory
 from signal import pause
 from time import sleep
 
+# ioctl GPIO_GET_CHIPINFO của Linux: _IOR(0xB4, 0x01, struct gpiochip_info),
+# struct gồm name[32] + label[32] + lines (u32) = 68 byte.
+GPIO_GET_CHIPINFO_IOCTL = 0x8044B401
+
 
 def find_rp1_chip():
     """Tìm số gpiochip của 40 chân header (nhãn 'pinctrl-rp1').
     Trên Pi này kernel đánh số chip từ 11 (RP1 = gpiochip15), không có gpiochip0
-    mà lgpio mở mặc định, nên phải tìm theo nhãn thay vì viết cứng số."""
-    for n in range(64):
+    mà lgpio mở mặc định, nên phải tìm theo nhãn thay vì viết cứng số.
+    Đọc nhãn bằng ioctl trực tiếp, KHÔNG dùng lgpio: mở rồi đóng chip bằng lgpio
+    làm lần mở sau (của gpiozero) trong cùng chương trình bị lỗi 'can not open gpiochip'."""
+    for path in sorted(glob.glob("/dev/gpiochip*")):
+        buf = bytearray(68)
+        fd = os.open(path, os.O_RDONLY)
         try:
-            h = lgpio.gpiochip_open(n)
-        except lgpio.error:
-            continue
-        label = lgpio.gpio_get_chip_info(h)[3]
-        lgpio.gpiochip_close(h)
+            fcntl.ioctl(fd, GPIO_GET_CHIPINFO_IOCTL, buf)
+        finally:
+            os.close(fd)
+        label = buf[32:64].split(b"\0")[0].decode()
         if label == "pinctrl-rp1":
-            return n
+            return int(path[len("/dev/gpiochip"):])
     raise RuntimeError("Không tìm thấy gpiochip có nhãn pinctrl-rp1")
 
 
