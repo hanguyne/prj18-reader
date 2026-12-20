@@ -54,6 +54,48 @@ def draw_photo(path, lines, with_page=True):
     cv2.imwrite(str(path), img)
 
 
+def rewind_math(check):
+    """Player.rewind() with sentences of known length (no sound card, no Piper).
+    6 sentences of 4 s each (at speed 1.0); 10 s back -> start of the sentence playing 10 s ago."""
+    from player import Player
+
+    class Out:                                 # just what Player needs from AudioOut
+        sr, block, source = 1000, 100, None
+
+        def quiet(self, n):
+            return np.zeros(n, np.int16)
+
+    class Voice:
+        def synth(self, text, speed=1.0):
+            return np.zeros(int(4000 / speed) - 150, np.int16), 0.0   # + 0.15 s gap = 4 s at 1.0
+
+    p = Player(Voice(), Out(), speed=1.0, gap_s=0.15)
+
+    def setup(i, pos, speed=1.0):
+        with p.cv:
+            p.sentences = [f"s{k}" for k in range(6)]
+            p.cache = {k: (np.zeros(4000, np.int16), 1.0) for k in range(6)}
+            p.i, p.pos, p.speed, p.paused, p.active = i, pos, speed, True, False
+
+    setup(3, 3000)                             # 3 s into sentence 3: 10 s ago = 7 s before it -> sentence 1
+    p.rewind(10)
+    check("lùi 10 s giữa câu 3 (đã nghe 3 s) -> về đầu câu 1, bỏ tạm dừng",
+          (p.i, p.pos) == (1, 0) and not p.paused and p.active)
+    p.rewind(10)                               # from the start of sentence 1: 10 s back -> before the page
+    check("bấm lần nữa -> lùi thêm; chưa tới 10 s từ đầu trang -> câu đầu", p.i == 0)
+
+    setup(6, 0)                                # page finished (DONE): 10 s before the end -> sentence 3
+    p.rewind(10)
+    check("đã đọc xong -> lùi 10 s từ cuối trang (về đầu câu 3)", (p.i, p.pos) == (3, 0))
+
+    setup(5, 0, speed=2.0)                     # at 2x each sentence lasts 2 s: 10 s = 5 sentences -> 0
+    p.rewind(10)
+    with p.cv:
+        old = [j for j, (_, made_at) in p.cache.items() if made_at != 2.0]
+    check("10 s tính theo tốc độ hiện tại (2x: câu dài 2 s) -> câu đầu", p.i == 0)
+    check("câu làm ở tốc độ cũ bị bỏ để làm lại ở tốc độ mới", old == [])
+
+
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="reader_test_"))
     draw_photo(tmp / "page.jpg", ["The reader takes a photo of the page.",
@@ -101,7 +143,8 @@ def main():
 
     beeps.clear()
     ctl.handle("repeat")
-    check("ĐỌC LẠI sau khi đọc xong -> đọc lại + píp", ctl.state == "READING" and beeps == ["READING"])
+    check("ĐỌC LẠI sau khi đọc xong -> lùi 10 s từ cuối trang, đọc tiếp + píp (trang < 10 s: về câu đầu)",
+          ctl.state == "READING" and beeps == ["READING"] and ctl.player.i == 0)
 
     time.sleep(0.3)
     ctl.handle("pause")
@@ -115,7 +158,8 @@ def main():
 
     ctl.handle("pause")
     ctl.handle("repeat")
-    check("ĐỌC LẠI khi đang tạm dừng -> bỏ tạm dừng, đọc từ đầu", not ctl.player.paused and ctl.player.i == 0)
+    check("ĐỌC LẠI khi đang tạm dừng -> bỏ tạm dừng, lùi về câu đầu (trang < 10 s)",
+          not ctl.player.paused and ctl.player.i == 0)
 
     beeps.clear()
     s0 = ctl.player.speed
@@ -160,6 +204,7 @@ def main():
     check("độ nét dưới ngưỡng -> lỗi 3", wait(lambda: said == [3]))
 
     ctl.close()
+    rewind_math(check)
     print(f"\n{'ALL PASS' if not failed else str(len(failed)) + ' FAILED'}  (log: {tmp / 'timings.csv'})")
     sys.exit(1 if failed else 0)
 

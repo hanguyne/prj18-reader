@@ -8,11 +8,16 @@ While sentence 1 is playing, sentences 2 and 3 are already prepared.
 
 Controls (CLAUDE.md 1.1):
   toggle_pause()   pause / resume (reacts within one 46 ms block)
-  restart()        read the whole page again from the beginning (button REPEAT)
+  rewind(s)        go back about s seconds (button REPEAT, CLAUDE.md 1.1): to the start of
+                   the sentence that was playing s seconds ago, then read on (un-pause)
+  restart()        read the whole page again from the beginning
   set_speed(s)     new speed; sentences already prepared at the old speed are
                    thrown away and made again at the new speed
 
 Each prepared sentence is kept in `cache` as (audio, speed it was made at).
+Sentences already read stay in `cache` until the next page, so rewind() can go
+back without making them again (22050 Hz int16 = 44 kB per second of speech:
+a 3-minute page is about 8 MB).
 """
 import threading
 
@@ -72,6 +77,34 @@ class Player:
             self.active = bool(self.sentences)
             self.cv.notify_all()
 
+    def _duration(self, j):
+        """Seconds sentence j lasts at the current speed (from its audio if made, else a guess)."""
+        if j in self.cache:
+            audio, made_at = self.cache[j]
+            return len(audio) / self.out.sr * made_at / self.speed
+        return len(self.sentences[j]) / 14.0 / self.speed + len(self.gap) / self.out.sr   # ~14 letters/s
+
+    def rewind(self, seconds):
+        """Go back about `seconds`: to the start of the sentence that was playing then.
+        Less than `seconds` into the page -> back to the first sentence. Un-pauses."""
+        with self.cv:
+            if not self.sentences:
+                return False
+            i = min(self.i, len(self.sentences))          # len(...) = page finished (DONE)
+            back = seconds
+            if i < len(self.sentences):
+                back -= self.pos / self.out.sr            # part of the current sentence already heard
+            while back > 0 and i > 0:
+                i -= 1
+                back -= self._duration(i)
+            for j in [j for j in self.cache if j >= i and self.cache[j][1] != self.speed]:
+                del self.cache[j]                         # made at an old speed: make again at this one
+            self.i, self.pos = i, 0
+            self.paused = False
+            self.active = True
+            self.cv.notify_all()
+            return True
+
     def set_speed(self, speed):
         with self.cv:
             self.speed = speed       # _next_job() now sees the waiting sentences as "old"
@@ -109,8 +142,7 @@ class Player:
                 block = audio[self.pos:self.pos + n]
                 self.pos += n
                 if self.pos >= len(audio):            # sentence finished -> next one
-                    self.cache.pop(self.i, None)       # finished sentence: free it
-                    self.i += 1
+                    self.i += 1                        # (its audio stays in cache for rewind)
                     self.pos = 0
                     self.cv.notify_all()
                 if self._first:

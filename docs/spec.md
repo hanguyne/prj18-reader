@@ -9,7 +9,8 @@
        step; when its measurement is not reliable the step does nothing (no new error).
 - FR3: The system recognizes English and Vietnamese text fully offline (Tesseract `eng`, `vie`, `vie+eng`).
 - FR4: Text is read in the correct reading order, including 2-column pages.
-- FR5: The user can pause/resume, re-read the whole page and change the speed (3 levels: 0.5x, 1.0x, 1.5x),
+- FR5: The user can pause/resume, go back about 10 s (REPEAT: to the start of the sentence
+       that was playing 10 s earlier; each press goes back 10 s more) and change the speed (3 levels: 0.5x, 1.0x, 1.5x),
        with 4 buttons (CAPTURE, PAUSE, REPEAT, SPEED) and no long presses.
        PAUSE while reading stops the audio at once and resumes where it stopped;
        PAUSE at any other stage takes effect after the current step finishes.

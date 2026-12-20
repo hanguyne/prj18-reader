@@ -15,7 +15,8 @@ Buttons (events from input_keyboard.py or input_gpio.py)
     pause     READING: stop/continue the sound at once
               CAPTURING/PROCESSING: pause after the current step / continue
               otherwise: nothing (no beep)
-    repeat    READING or DONE: read the whole page again from the start (un-pause)
+    repeat    READING or DONE: go back about tts.rewind_s (10 s) and read on (un-pause);
+              from DONE it goes back from the end of the page
               CAPTURING/PROCESSING: nothing (no beep)
               IDLE: error 5 "Chưa có trang nào"
     speed     always: next speed in tts.speeds (1.0 -> 1.5 -> 0.5 -> 1.0 ...)
@@ -178,7 +179,7 @@ class Controller:
                 # IDLE / DONE: nothing to pause -> no beep
             elif ev == "repeat":
                 if st in (READING, DONE) and self.session and self.session.sentences:
-                    self.player.restart()
+                    self.player.rewind(self.cfg["tts"].get("rewind_s", 10))
                     self.set_state(READING)
                     self.beep()
                 elif st == IDLE:

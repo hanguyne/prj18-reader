@@ -147,7 +147,7 @@ Thư viện chỉ cung cấp các khối có sẵn. **Nhóm phải tự viết c
 | 5 | Chờ | CPU | **Code nhóm**: sắp thứ tự đọc, lọc từ rác, chuẩn hoá NFC, tách câu | Danh sách câu theo đúng thứ tự |
 | 6 | Bắt đầu nghe | CPU | **Piper** tạo âm thanh câu 1, rồi câu 2, câu 3... **song song với việc phát** | Âm thanh từng câu |
 | 7 | Nghe | **USB sound card / I2S + loa** | Player (sounddevice/ALSA) phát lần lượt từng câu | Giọng đọc |
-| 8 | Bấm ② ③ ④ | Nút | Controller: tạm dừng/tiếp tục, đọc lại cả trang, đổi tốc độ (Piper tạo lại các câu còn lại ở tốc độ mới qua `length_scale`) | Thay đổi theo lệnh |
+| 8 | Bấm ② ③ ④ | Nút | Controller: tạm dừng/tiếp tục, lùi 10 s, đổi tốc độ (Piper tạo lại các câu còn lại ở tốc độ mới qua `length_scale`) | Thay đổi theo lệnh |
 | — | — | — | Module đo: ghi thời gian từng bước và nhiệt độ CPU vào CSV | Số liệu cho báo cáo |
 
 ### 3.3. Kịch bản sử dụng sản phẩm hoàn chỉnh
@@ -162,9 +162,9 @@ Thư viện chỉ cung cấp các khối có sẵn. **Nhóm phải tự viết c
 5. **Khoảng 3 giây sau khi bấm (chậm nhất 6 giây)**, người dùng nghe câu đầu tiên. Trong lúc đọc câu 1, máy đã chuẩn bị câu 2, câu 3.
 6. **Trong lúc nghe:**
    - nút ② tạm dừng ngay, bấm lần nữa thì đọc tiếp từ chỗ đã dừng;
-   - nút ③ đọc lại cả trang từ đầu;
+   - nút ③ lùi lại khoảng 10 s (bấm nhiều lần để lùi xa hơn);
    - nút ④ đổi tốc độ (máy píp 1 tiếng).
-7. **Hết trang:** máy píp 1 tiếng. Trang vừa đọc vẫn được giữ: bấm ③ để nghe lại cả trang. Lật trang và bấm ① thì dữ liệu trang cũ bị xoá và máy đọc trang mới.
+7. **Hết trang:** máy píp 1 tiếng. Trang vừa đọc vẫn được giữ: bấm ③ để lùi lại nghe đoạn cuối (bấm nhiều lần để lùi xa hơn). Lật trang và bấm ① thì dữ liệu trang cũ bị xoá và máy đọc trang mới.
 
 ### 3.4. Gán chức năng cho nút (đã chốt 16/12/2026)
 
@@ -174,7 +174,7 @@ Thiết bị có 4 nút, mỗi nút chỉ có thao tác bấm, **không có gi�
 |---|---|---|
 | ① CAPTURE | `c` | Chụp ảnh và bắt đầu phiên mới. Nếu đang có phiên cũ (đang chạy hay đã đọc xong) thì huỷ và xoá phiên cũ trước. Đây là cách duy nhất để dừng hẳn một phiên. |
 | ② PAUSE | `p` | Bấm để tạm dừng, bấm lần nữa để tiếp tục. **Đang đọc ra loa:** ngừng ngay, tiếp tục từ chỗ đã dừng. **Đang ở bước khác** (chụp, xử lý ảnh, OCR...): làm xong bước hiện tại rồi mới dừng, tiếp tục thì chạy bước sau. |
-| ③ REPEAT | `r` | Đọc lại cả trang từ đầu, chỉ chạy lại phần đọc (không xử lý lại ảnh). Đang đọc dở, đang tạm dừng (bỏ tạm dừng) hay đã đọc xong đều đọc lại ngay từ đầu. Đang xử lý ảnh thì không có tác dụng. Chưa có trang nào thì báo lỗi "Chưa có trang nào. Hãy bấm chụp." |
+| ③ REPEAT | `r` | **Lùi 10 s** (từ 20/12; trước đó: đọc lại cả trang): về đầu câu chứa thời điểm 10 s trước, rồi đọc tiếp; bấm liên tiếp thì lùi thêm 10 s mỗi lần. Chỉ chạy lại phần đọc (không xử lý lại ảnh). Đang đọc dở, đang tạm dừng (bỏ tạm dừng) hay đã đọc xong (lùi từ cuối trang) đều xử lý như nhau. Đang xử lý ảnh thì không có tác dụng. Chưa có trang nào thì báo lỗi "Chưa có trang nào. Hãy bấm chụp." |
 | ④ SPEED | `s` | Đổi tốc độ, 3 nấc xoay vòng: 1.0× → 1.5× → 0.5× → 1.0× (trước 20/12: 0.8/1.0/1.25/1.5) |
 
 **Mỗi ảnh là một phiên riêng.** Ảnh chụp, ảnh đã xử lý, chữ và âm thanh của phiên chỉ lưu tạm. Chúng được giữ sau khi đọc xong (để bấm ③), và chỉ bị xoá khi bấm ① bắt đầu phiên mới. Log đo thời gian và kết quả đánh giá không thuộc dữ liệu phiên, vẫn được giữ cho báo cáo.

@@ -67,6 +67,8 @@ textproc:
 tts:
   speed: 1.0                      # start speed; must be one of speeds
   speeds: [0.5, 1.0, 1.5]         # SPEED button cycles 1.0 -> 1.5 -> 0.5 -> 1.0 (CLAUDE.md 1.1; was 0.8/1.0/1.25/1.5 before 20/12)
+  rewind_s: 10                    # REPEAT button: go back about this many seconds (to the start of the
+                                  # sentence that was playing then), at the current speed (CLAUDE.md 1.1)
   lookahead: 2                    # sentences synthesized ahead of playback
   sentence_gap_s: 0.15            # short silence between sentences
 errors:
