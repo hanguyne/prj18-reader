@@ -32,6 +32,9 @@ password: 1
 nano ~/.tmux.conf
 set -g mouse on
 
+#Đồng bộ với github
+cd ~/prj18-reader && git add -A && git commit -m "mo ta thay doi" && git push
+
 #Từ giờ trở đi, mỗi lần mở Terminal để làm tuần 2, bạn chạy dòng này trước:
 bash
 cd ~/prj18-reader && source .venv/bin/activate && cd week2
@@ -56,11 +59,23 @@ ffplay -hide_banner -loglevel error -probesize 32 -analyzeduration 0 -fflags nob
 
 Cửa sổ video sẽ hiện ra sau 2–3 giây.
 
+#Test từng bước (4 lệnh, chạy trên LAPTOP từ ~/prj18-reader, đã source .venv)
+1. Chụp 1 ảnh trên Pi:
+ssh nam@100.106.20.126 'cd ~/prj18-reader && source .venv/bin/activate && python code/capture.py --set camera_source=picamera --set capture.rotate=-90'
+2. Kéo ảnh mới nhất về và mở lên:
+bash tools/pull_latest.sh --open
+3. Tiền xử lý (chung cho tiếng Anh và tiếng Việt) -> processed_out/<tên>_page.png, <tên>_clean.png:
+python tools/preprocess_photo.py --open
+4. Đọc ảnh đã xử lý ra loa laptop, tự chọn ngôn ngữ (Anh -> giọng Anh, Việt -> giọng Việt):
+python tools/read_processed.py --no-pull
+
 #Thực hiện trên Pi toàn bộ quy trình (dùng để test bằng cách kiểm tra trên SW)
 Vào chế độ sản phẩm: C chụp S tốc độ P dừng (trên PI)
-python code/main.py --set camera_source=picamera --set audio.fake=true --set capture.rotate=90
+python code/main.py --set camera_source=picamera --set audio.fake=true --set capture.rotate=-90 --set language=auto
 
-Chụp xong thì lôi về máy tính:
+Chụp xong thì lôi về máy tính (chỉ ảnh mới nhất):
+bash tools/pull_latest.sh          # thêm số để lấy N ảnh mới nhất, vd: bash tools/pull_latest.sh 3
+Kéo TẤT CẢ ảnh laptop chưa có (lệnh cũ):
 rsync -av nam@100.106.20.126:~/prj18-reader/captures/ captures/
 
 ls ~/prj18-reader/processed_out
@@ -69,3 +84,5 @@ python tools/read_processed.py
 
 cd ~/prj18-reader && source .venv/bin/activate
 python tools/read_processed.py                 # kéo ảnh về, OCR, đọc ra loa laptop
+
+

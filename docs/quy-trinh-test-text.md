@@ -48,6 +48,19 @@ python tools/read_processed.py
 
 Script kéo ảnh về `processed_out/` của laptop, đọc ảnh `*_clean.png` mới nhất, in chữ nhận được, rồi đọc ra **loa laptop**. Dừng bằng Ctrl+C.
 
+## Cách 2: test từng bước, tiền xử lý trên laptop (4 lệnh)
+
+Dùng khi muốn xem và làm lại từng bước riêng. Pi chỉ chụp ảnh, còn mọi bước sau chạy trên laptop. Tất cả lệnh chạy trên **laptop**, từ `~/prj18-reader` với `.venv` đã bật:
+
+| Bước | Lệnh |
+|---|---|
+| 1. Chụp 1 ảnh trên Pi (lưu vào `captures/` của Pi) | `ssh nam@100.106.20.126 'cd ~/prj18-reader && source .venv/bin/activate && python code/capture.py --set camera_source=picamera --set capture.rotate=-90'` |
+| 2. Kéo **ảnh mới nhất** về `captures/` và mở lên | `bash tools/pull_latest.sh --open` |
+| 3. Tiền xử lý (chung cho Anh và Việt) → `processed_out/<tên>_page.png`, `<tên>_clean.png` | `python tools/preprocess_photo.py --open` |
+| 4. Đọc ảnh `clean` mới nhất ra loa laptop, **tự chọn ngôn ngữ** | `python tools/read_processed.py --no-pull` |
+
+Bước 3 dùng đúng các bước tiền xử lý trong `config.yaml` (`preprocess.steps`), giống bước 2-3 trên thiết bị. Bước 4 mặc định chạy `--lang auto`: OCR bằng `vie+eng`, đoán ngôn ngữ của trang (`code/langid.py`), rồi đọc bằng giọng Anh hoặc giọng Việt tương ứng. Muốn cố định ngôn ngữ thì thêm `--lang en` hoặc `--lang vi`.
+
 ## Các cách chạy hay dùng
 
 | Muốn | Lệnh |
@@ -61,6 +74,7 @@ Script kéo ảnh về `processed_out/` của laptop, đọc ảnh `*_clean.png`
 | Kiểm tra bước tìm trang | `python tools/read_processed.py --kind page` |
 | Tính CER so với đáp án | `python tools/read_processed.py --truth dataset/ground_truth/en_p03.txt` |
 | Đổi tốc độ đọc | `python tools/read_processed.py --speed 1.25` |
+| Cố định ngôn ngữ (mặc định là `auto`: tự chọn giọng Anh/Việt theo từng trang) | `python tools/read_processed.py --lang vi` |
 | Thử cấu hình OCR khác | `python tools/read_processed.py --set ocr.psm=6 --set layout.method=xycut` |
 
 Trong `--watch`, các ảnh đã có lúc khởi động bị bỏ qua (thêm `--all` nếu muốn đọc cả chúng). Cấu hình OCR (`--set ocr...`) áp dụng cho cả lần chạy script; muốn thử cấu hình khác thì chạy lại lệnh. Phần làm sạch ảnh thì không đổi được ở laptop, vì ảnh `clean` đã xử lý xong ở Pi.

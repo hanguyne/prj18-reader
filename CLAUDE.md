@@ -189,7 +189,7 @@ prj18-reader/                  ← repo GitHub
 | `README.md` | Hướng dẫn cài và chạy cho người khác (người chấm) | Có |
 | `requirements.txt` | Danh sách thư viện Python cần cài vào `.venv` (`pip install -r requirements.txt`) | Có |
 | `config.yaml` | Mọi tham số chương trình đọc khi chạy: nguồn ảnh, kiểu nút, giọng, tốc độ, các bước tiền xử lý, chân GPIO | Có |
-| `captures/` | Bản lưu mọi ảnh chụp từ camera thật (tên `YYYY-MM-DD_HH-MM-SS.jpg`), để kéo về laptop: `rsync -av nam@100.106.20.126:~/prj18-reader/captures/ captures/` | Không |
+| `captures/` | Bản lưu mọi ảnh chụp từ camera thật (tên `YYYY-MM-DD_HH-MM-SS.jpg`), để kéo về laptop: chỉ ảnh mới nhất `bash tools/pull_latest.sh` (N ảnh: `bash tools/pull_latest.sh N`); tất cả ảnh chưa có: `rsync -av nam@100.106.20.126:~/prj18-reader/captures/ captures/` | Không |
 | `processed_out/` | Ảnh đã qua xử lý (`*_page.png` trang đã cắt, `*_clean.png` ảnh đưa cho OCR) do Pi lưu khi `debug.processed_dir` bật; laptop kéo về và đọc ra loa bằng `python tools/read_processed.py` (xem `docs/quy-trinh-test-text.md`) | Không |
 | `code/` | Code sản phẩm: chụp, làm sạch ảnh, OCR, tách câu, đọc to, xử lý nút. Chạy cả laptop lẫn Pi | Có |
 | `deploy/` | Cài sản phẩm lên Pi: script cài đặt, service tự khởi động | Có |

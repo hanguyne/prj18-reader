@@ -12,8 +12,14 @@ The loop to test the text steps quickly:
 Run from the project root. The Pi must run with debug.processed_dir set (it is in config.yaml):
     python code/main.py --set camera_source=picamera --set audio.fake=true
 
+Language: auto by default - each page is OCR'd with vie+eng, its language is detected
+(code/langid.py) and it is read with the English or the Vietnamese voice. --lang en | vi = fixed.
+
 Examples
     python tools/read_processed.py                    # pull, read the newest clean image aloud
+    python tools/read_processed.py --no-pull          # newest clean image already on the laptop
+                                                      # (e.g. made by tools/preprocess_photo.py)
+    python tools/read_processed.py --lang en          # fixed language, no detection
     python tools/read_processed.py --watch            # keep pulling; read every NEW image at once
     python tools/read_processed.py --all              # read all clean images, oldest first
     python tools/read_processed.py --no-pull          # no Pi: use the files already in processed_out/
@@ -113,6 +119,9 @@ def process_image(path, cfg, lang=None, truth=None):
     sentences = to_sentences(text, cfg)
     path.with_suffix(".txt").write_text(text + "\n", encoding="utf-8")
     print(text if text else "(no text)")
+    if "vi_ratio" in info:                              # language auto: what was found
+        print(f"--- language {info['lang']} (vi_ratio {info['vi_ratio']}, {info.get('n_words')} words"
+              f"{'' if info.get('sure', True) else ', not sure -> default'})")
     cols = f", {info['columns']} column(s)" if info.get("columns") else ""
     print(f"--- OCR {info['t_ocr']:.2f} s, {len(sentences)} sentences{cols}"
           f"  -> {path.with_suffix('.txt').name}")
@@ -125,22 +134,40 @@ def process_image(path, cfg, lang=None, truth=None):
 
 # ----------------------------------------------------------------------------- sound
 class Speaker:
-    """Piper voice + the laptop's sound card (same Player and AudioOut as the product)."""
+    """Piper voices + the laptop's sound card (same Player and AudioOut as the product).
 
-    def __init__(self, cfg, speed=None, lang=None):
+    One voice per language (en / vi), loaded the first time a page of that language is read,
+    so with language auto an English page is read with the English voice and a Vietnamese
+    page with the Vietnamese voice (like the device, controller.py)."""
+
+    def __init__(self, cfg, speed=None):
         from audio_out import AudioOut
         from player import Player
         from tts import Tts
-        a, t = cfg["audio"], cfg["tts"]
-        voice = config.lang_info(cfg, lang)["voice"]
-        print(f"Loading voice {voice} ...")
-        self.tts = Tts(voice, config.path(cfg, cfg["models_dir"]), a["sample_rate"])
+        self.cfg, self.speed, self._Player, self._Tts = cfg, speed, Player, Tts
+        a = cfg["audio"]
+        self.voices = {}                                # voice name -> Tts
         self.out = AudioOut(a["sample_rate"], a["block"], a["device"], fake=a.get("fake", False),
                             dither=a.get("dither_lsb", 0)).start()
-        self.player = Player(self.tts, self.out, speed=speed or t["speed"],
-                             lookahead=t.get("lookahead", 2), gap_s=t.get("sentence_gap_s", 0.15))
+        self.player = None
 
-    def say(self, sentences):
+    def voice(self, lang):
+        name = config.lang_info(self.cfg, lang)["voice"]
+        if name not in self.voices:
+            print(f"Loading voice {name} ...")
+            self.voices[name] = self._Tts(name, config.path(self.cfg, self.cfg["models_dir"]),
+                                          self.cfg["audio"]["sample_rate"])
+        return self.voices[name]
+
+    def say(self, sentences, lang=None):
+        """lang: "en" | "vi" (the language found by OCR); None = the default language."""
+        lang = lang if lang in ("en", "vi") else config.default_lang(self.cfg)
+        tts = self.voice(lang)
+        if self.player is None:
+            t = self.cfg["tts"]
+            self.player = self._Player(tts, self.out, speed=self.speed or t["speed"],
+                                       lookahead=t.get("lookahead", 2),
+                                       gap_s=t.get("sentence_gap_s", 0.15))
         done, first = threading.Event(), threading.Event()
         t0 = time.perf_counter()
 
@@ -148,7 +175,8 @@ class Speaker:
             print(f"--- sound starts after {time.perf_counter() - t0:.2f} s (voice only, no OCR)")
             first.set()
 
-        self.player.load(sentences, on_first, lambda rtf: done.set())
+        print(f"--- reading in {'Vietnamese' if lang == 'vi' else 'English'} ({tts.name})")
+        self.player.load(sentences, on_first, lambda rtf: done.set(), tts=tts)
         try:
             while not done.wait(0.2):
                 pass
@@ -159,7 +187,8 @@ class Speaker:
             raise
 
     def close(self):
-        self.player.stop()
+        if self.player:
+            self.player.stop()
         self.out.stop()
 
 
@@ -184,21 +213,26 @@ def main():
     ap.add_argument("--kind", default="clean", choices=["clean", "page"], help="which processed image")
     ap.add_argument("--no-audio", action="store_true", help="OCR only, no sound")
     ap.add_argument("--speed", type=float, default=None, help="0.8 | 1.0 | 1.25 | 1.5")
-    ap.add_argument("--lang", default=None, help="en | vi (default: language in config.yaml)")
+    ap.add_argument("--lang", default="auto",
+                    help="auto (default: detect each page, English voice for English, Vietnamese "
+                         "voice for Vietnamese) | en | vi (fixed language)")
     ap.add_argument("--truth", default=None, help="ground-truth text file: also print the CER")
     ap.add_argument("--set", action="append", default=[], help="config override, e.g. ocr.psm=6")
     args = ap.parse_args()
 
     cfg = config.load(overrides=args.set)
+    if args.lang:
+        cfg["language"] = args.lang                     # this run only; config.yaml is not changed
+    print(f"Language: {cfg['language']}")
     speaker = None
     if not args.no_audio and (cfg["audio"].get("fake") or audio_available()):
-        speaker = Speaker(cfg, args.speed, args.lang)
+        speaker = Speaker(cfg, args.speed)
 
     def handle(paths):
         for p in paths:
-            r = process_image(p, cfg, args.lang, args.truth)
+            r = process_image(p, cfg, None, args.truth)
             if r and speaker and r[1]:
-                speaker.say(r[1])
+                speaker.say(r[1], r[2].get("lang"))
 
     try:
         if args.files:
