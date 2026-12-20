@@ -25,7 +25,7 @@ Mỗi bước là một module riêng trong `code/`.
   - Đang đọc dở, đang tạm dừng hay đã đọc xong đều xử lý như nhau: đọc lại ngay từ đầu trang. Nếu đang tạm dừng thì bỏ tạm dừng.
   - Đang xử lý ảnh (chưa có chữ): nút không có tác dụng.
   - Không có trang nào để đọc: báo Lỗi 5 (mục 1.4).
-- **TỐC ĐỘ:** đổi tốc độ đọc.
+- **TỐC ĐỘ:** đổi tốc độ đọc, 3 nấc xoay vòng: 1.0× (mặc định) → 1.5× → 0.5× → 1.0×… (đổi từ 4 nấc 0.8/1.0/1.25/1.5 ngày 20/12). Đổi tốc độ có tác dụng từ câu tiếp theo.
 
 Trên laptop, 4 phím `c` (CHỤP), `p` (TẠM DỪNG), `r` (ĐỌC LẠI), `s` (TỐC ĐỘ) thay cho 4 nút.
 

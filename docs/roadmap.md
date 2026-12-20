@@ -175,7 +175,7 @@ Thiết bị có 4 nút, mỗi nút chỉ có thao tác bấm, **không có gi�
 | ① CAPTURE | `c` | Chụp ảnh và bắt đầu phiên mới. Nếu đang có phiên cũ (đang chạy hay đã đọc xong) thì huỷ và xoá phiên cũ trước. Đây là cách duy nhất để dừng hẳn một phiên. |
 | ② PAUSE | `p` | Bấm để tạm dừng, bấm lần nữa để tiếp tục. **Đang đọc ra loa:** ngừng ngay, tiếp tục từ chỗ đã dừng. **Đang ở bước khác** (chụp, xử lý ảnh, OCR...): làm xong bước hiện tại rồi mới dừng, tiếp tục thì chạy bước sau. |
 | ③ REPEAT | `r` | Đọc lại cả trang từ đầu, chỉ chạy lại phần đọc (không xử lý lại ảnh). Đang đọc dở, đang tạm dừng (bỏ tạm dừng) hay đã đọc xong đều đọc lại ngay từ đầu. Đang xử lý ảnh thì không có tác dụng. Chưa có trang nào thì báo lỗi "Chưa có trang nào. Hãy bấm chụp." |
-| ④ SPEED | `s` | Đổi tốc độ 0.8× → 1.0× → 1.25× → 1.5× |
+| ④ SPEED | `s` | Đổi tốc độ, 3 nấc xoay vòng: 1.0× → 1.5× → 0.5× → 1.0× (trước 20/12: 0.8/1.0/1.25/1.5) |
 
 **Mỗi ảnh là một phiên riêng.** Ảnh chụp, ảnh đã xử lý, chữ và âm thanh của phiên chỉ lưu tạm. Chúng được giữ sau khi đọc xong (để bấm ③), và chỉ bị xoá khi bấm ① bắt đầu phiên mới. Log đo thời gian và kết quả đánh giá không thuộc dữ liệu phiên, vẫn được giữ cho báo cáo.
 

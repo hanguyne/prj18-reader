@@ -18,7 +18,7 @@ Buttons (events from input_keyboard.py or input_gpio.py)
     repeat    READING or DONE: read the whole page again from the start (un-pause)
               CAPTURING/PROCESSING: nothing (no beep)
               IDLE: error 5 "Chưa có trang nào"
-    speed     always: next speed (0.8 -> 1.0 -> 1.25 -> 1.5)
+    speed     always: next speed in tts.speeds (1.0 -> 1.5 -> 0.5 -> 1.0 ...)
 One beep = the action was carried out. The same beep marks the end of the page.
 Spoken messages are only the errors 1-5, always in Vietnamese (prompts.py).
 
