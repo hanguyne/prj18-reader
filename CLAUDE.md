@@ -146,15 +146,17 @@ prj18-reader/                  ← repo GitHub
 │                              # capture, pipeline, preprocess, ocr, layout (thứ tự đọc),
 │                              # textproc, tts, player,
 │                              # audio_out, feedback (píp), prompts (câu báo lỗi), config,
-│                              # metrics, input_keyboard; run_v0, buttons_test, tts_bench
+│                              # metrics, input_keyboard, input_gpio, gpio_chip (chọn chip GPIO);
+│                              # run_v0, buttons_test, tts_bench
 ├── deploy/                    # install.sh (cài mọi thứ trên Pi)
 ├── eval/
 │   ├── eval_accuracy.py, summarize.py, reading_order.py, compare_layout.py,
 │   │   test_controller.py, test_page_finder.py, compare_page_finder.py,
-│   │   test_shear.py, compare_shear.py, eval_langid.py, test_langid.py
+│   │   test_shear.py, compare_shear.py, eval_langid.py, test_langid.py, test_gpio.py
 │   └── results/
 ├── tools/                     # make_pages.py, make_hard_pages.py, build_metadata.py,
-│                              # rename_photos.py, read_processed.py (test nhanh: đọc ảnh đã xử lý ra loa laptop)
+│                              # rename_photos.py, read_processed.py (test nhanh: đọc ảnh đã xử lý ra loa laptop),
+│                              # hw_test.py (test 4 nút, LED trạng thái, đèn trên Pi)
 ├── modeling/
 │   ├── uml/                   # sequence.puml
 │   └── systemc/               # (trống)
@@ -235,6 +237,7 @@ Quy ước:
 - Sau mỗi thay đổi ở `controller.py`, `player.py`, `pipeline.py`: chạy `python eval/test_controller.py`, phải ra ALL PASS.
 - Tham số theo ngôn ngữ (gói OCR, giọng Piper), camera và kiểu nút **khai báo trong `config.yaml`**, không viết cứng trong code: `camera_source: file | webcam | picamera`, `input: keyboard | gpio`.
 - Pi 5 **không dùng `RPi.GPIO`**. Phải dùng `gpiozero` (backend `lgpio`).
+- Mọi code tạo nút/LED/đèn bằng gpiozero phải lấy pin factory từ `code/gpio_chip.py` (`gpio_chip.pin_factory(cfg)`), không dùng factory mặc định: trên Pi của nhóm, chip của header là `/dev/gpiochip15` (`pinctrl-rp1`) và bản gpiozero của Raspberry Pi chỉ mở chip 4 hoặc 0 (`docs/nhat-ky-loi.md` E13). Chân GPIO (cả `status_led`, `light`) và `gpio.chip` khai báo trong mục `gpio:` của `config.yaml`. Sau mỗi thay đổi ở `input_gpio.py`, `gpio_chip.py`: chạy `python eval/test_gpio.py` (ALL PASS).
 - Camera Module 3 chỉ chạy với thư viện **Picamera2** bản mới. Chụp ở độ phân giải đầy đủ 4608 × 2592; **không bật chế độ HDR** khi chụp trang, vì HDR chỉ cho ảnh tối đa 3 MP.
 - Toàn bộ xử lý phải **offline**: không gọi API hay dịch vụ cloud nào.
 - Với tiếng Việt, chuẩn hoá Unicode **NFC** trước khi so sánh hoặc đọc.

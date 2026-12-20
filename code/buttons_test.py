@@ -8,15 +8,20 @@ resistor keeps the pin at 1; pressing the button connects it to GND (0).
 Press each button once. Each press must print the right name, once.
 (There is no long press in the design, so holding a button prints nothing more.)
 Ctrl+C to stop.
+
+The GPIO chip comes from gpio_chip.py (gpio.chip in config.yaml); without it
+gpiozero cannot open the header pins on our Pi (docs/nhat-ky-loi.md E13).
 """
 from signal import pause
 
 from gpiozero import Button
 
 import config
+import gpio_chip
 
 cfg = config.load()
 g = cfg["gpio"]
+factory = gpio_chip.pin_factory(cfg)          # None = gpiozero chooses
 PINS = {"CAPTURE": g["capture"], "PAUSE": g["pause"],
         "REPEAT": g["repeat"], "SPEED": g["speed"]}
 
@@ -30,7 +35,7 @@ def make_callback(name, pin):
 
 buttons = []
 for name, pin in PINS.items():
-    b = Button(pin, pull_up=True, bounce_time=g.get("bounce_s") or None)
+    b = Button(pin, pull_up=True, bounce_time=g.get("bounce_s") or None, pin_factory=factory)
     b.when_pressed = make_callback(name, pin)
     buttons.append(b)                         # keep a reference, or Python deletes it
 

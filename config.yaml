@@ -83,7 +83,18 @@ audio:
 
 # ---- buttons -------------------------------------------------------------
 input: keyboard                   # keyboard (week 2-3) | gpio (Pi, from week 4)
-gpio: {capture: 17, pause: 27, repeat: 22, speed: 23, bounce_s: 0.05}   # BCM numbers; no long press
+gpio:                             # BCM numbers (GPIO17, not header pin 11); no long press
+  capture: 17                     # buttons: each between its pin and GND (internal pull-up)
+  pause: 27
+  repeat: 22
+  speed: 23
+  bounce_s: 0.05
+  status_led: 24                  # green LED (220-330 ohm to GND): tools/hw_test.py; not used by the product yet
+  light: 25                       # page light through the MKE-M06 MOSFET module (pin S), PWM 0.0-1.0;
+                                  # tools/hw_test.py; not used by the product yet
+  chip: auto                      # auto = the gpiochip labelled pinctrl-rp1 (on our Pi: /dev/gpiochip15);
+                                  # a number = that /dev/gpiochipN; default = gpiozero chooses
+                                  # (it fails on our Pi: code/gpio_chip.py, docs/nhat-ky-loi.md E13)
 
 # ---- development only ------------------------------------------------------
 debug:

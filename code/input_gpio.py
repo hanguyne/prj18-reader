@@ -15,6 +15,9 @@ Rules from the design:
   * one press = one event. There is no long press (CLAUDE.md 1.1).
   * releasing a button gives no event.
   * Pi 5 has no RPi.GPIO: gpiozero with the lgpio backend is used.
+  * The GPIO chip is chosen by gpio_chip.py (gpio.chip in config.yaml): on our Pi
+    the header is /dev/gpiochip15, which gpiozero does not find by itself
+    (docs/nhat-ky-loi.md E13).
 
 gpiozero calls our function in its own thread, so the function only puts the
 event name in a queue. The main thread takes events out one by one, exactly
@@ -31,6 +34,10 @@ class GpioInput:
 
         g = cfg["gpio"]
         bounce = g.get("bounce_s") or None   # gpiozero wants None (off) or a number > 0
+        self._own_factory = None
+        if pin_factory is None:              # tests pass their own (MockFactory)
+            import gpio_chip
+            pin_factory = self._own_factory = gpio_chip.pin_factory(cfg)
         self.q = queue.Queue()
         self.buttons = []
         for name in NAMES:
@@ -56,6 +63,9 @@ class GpioInput:
         for b in self.buttons:
             b.close()
         self.buttons = []
+        if self._own_factory is not None:    # opened by us: close the gpiochip too
+            self._own_factory.close()
+            self._own_factory = None
 
 
 def gpio_events(cfg):

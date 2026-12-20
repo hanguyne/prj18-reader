@@ -1,6 +1,6 @@
 # Tiến độ dự án #18 – Camera-Based Reader
 
-**Cập nhật:** 16/12/2026 (tối) · **Hạn:** bản mềm báo cáo **22/12/2026**, bản in **24/12/2026**
+**Cập nhật:** 20/12/2026 · **Hạn:** bản mềm báo cáo **22/12/2026**, bản in **24/12/2026**
 Kế hoạch gốc: `CLAUDE.md` mục 1.5 · Repo: https://github.com/hanguyne/prj18-reader
 
 Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thiết bị
@@ -14,7 +14,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | 1 | Repo Git + GitHub công khai | Bắt buộc | ✅ Xong 16/12 | github.com/hanguyne/prj18-reader | – |
 | 2 | Code theo thiết kế (laptop) | Bắt buộc | ✅ Xong 16/12 | `code/main.py`, `controller.py`: 4 nút, phiên, píp, lỗi 1–5. `eval/test_controller.py` 19/19 đạt; đã nghe thử bằng loa laptop | Lỗi 3 tắt cho tới khi có ngưỡng (việc 5) |
 | 3 | Sắp thứ tự đọc nhiều cột | Bắt buộc | ✅ Xong 16/12 | Tesseract mặc định: đúng thứ tự 100%, CER 0.70% (32 ảnh điện thoại, laptop). 5 trang khó (`tools/make_hard_pages.py`): 100% trên ảnh xuất thẳng | Chưa đo trên ảnh chụp 5 trang khó |
-| 4 | Lên Pi | Bắt buộc | 🔶 Đang làm | Phần mềm chạy trên Pi (`deploy/install.sh`, test 19/19 đạt, chụp và đọc bằng camera thật). Camera xoay 90° (`capture.rotate=90`, `docs/camera_setup.svg`) | ⛔ 4 nút, LED, loa riêng, giá đỡ |
+| 4 | Lên Pi | Bắt buộc | 🔶 Đang làm | Phần mềm chạy trên Pi (`deploy/install.sh`, test 19/19 đạt, chụp và đọc bằng camera thật). Camera xoay 90° (`capture.rotate=90`, `docs/camera_setup.svg`). **20/12:** 4 nút (GPIO 17/27/22/23), LED trạng thái (GPIO24), đèn chiếu sáng qua MOSFET MKE-M06 (GPIO25, PWM) đã lắp và chạy trên Pi bằng `tools/hw_test.py`; sửa lỗi mở chip GPIO (`docs/nhat-ky-loi.md` E13, `code/gpio_chip.py`) | Chạy `main.py --set input=gpio` trên Pi; đèn chưa bật trong bước chụp; ⛔ loa riêng, giá đỡ |
 | 5 | Dataset camera thiết bị, ngưỡng ảnh mờ | Bắt buộc | ⬜ Chưa | – | ⛔ giá đỡ (cùng khoảng cách), LED |
 | 6 | Đánh giá khách quan trên Pi | Bắt buộc | 🔶 Đang làm | `eval/latency_report.py` (tự in sau `--bench`). Lần đo đầu (camera kê tạm, trang bị cắt mép): TTFA 13.2 s, OCR 9.0 s, bấm → píp 82 ms | TTFA **chưa đạt** (≤ 3 s / ≤ 6 s); đo chính thức chờ việc 5 |
 | 7 | Mô hình hoá UML + SystemC | Bắt buộc | 🔶 Mới bắt đầu | `modeling/uml/sequence.puml` | Use case, component, state machine, deployment, SystemC |
@@ -34,15 +34,16 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | Camera Module 3 Wide (bản thường) | ✅ Có | Gắn xoay 90°, chụp được |
 | Tai nghe Bluetooth | ✅ Có (tạm) | Dùng tạm để nghe; sẽ thay bằng loa riêng |
 | Loa riêng | ⛔ Chưa có | Pi 5 không có jack 3.5 mm: loa USB / USB sound card / I2S |
-| 4 nút nhấn + dây dupont + breadboard | ⛔ Chưa có | GPIO 17, 27, 22, 23 + GND (dùng pull-up nội) |
-| LED trắng + MOSFET (hoặc đèn LED USB) | ⛔ Chưa có | Thiết kế có LED nên không có lỗi "Ảnh quá tối" |
+| 4 nút nhấn + dây dupont + breadboard | ✅ Đã lắp (20/12) | GPIO 17, 27, 22, 23 + GND (dùng pull-up nội); chạy đúng trên Pi (`tools/hw_test.py`) |
+| LED trạng thái (xanh) | ✅ Đã lắp (20/12) | GPIO24 (`gpio.status_led`) qua điện trở xuống GND; mới dùng trong `tools/hw_test.py`, sản phẩm chưa dùng |
+| LED trắng + MOSFET (hoặc đèn LED USB) | ✅ Đã lắp (20/12) | Module MOSFET MKE-M06, chân S = GPIO25 (`gpio.light`), chỉnh độ sáng bằng PWM (thử 3 mức 0.25/0.5/1.0 đạt). Thiết kế có LED nên không có lỗi "Ảnh quá tối"; chưa nối vào bước chụp |
 | Giá đỡ camera khoảng 25 cm | ⛔ Chưa có | Đang kê tạm bằng chồng sách |
 
 ---
 
 ## 3. Việc tiếp theo
 
-**Hiện thiếu thiết bị:** giá đỡ, loa riêng, LED, 4 nút bấm. Bảng 3A là những việc **làm được ngay** với thiết bị đang có; bảng 3B là những việc **phải chờ thiết bị**. Khi có thêm thiết bị thì cập nhật hai bảng này.
+**Hiện thiếu thiết bị:** giá đỡ, loa riêng (4 nút, LED trạng thái và đèn đã lắp ngày 20/12). Bảng 3A là những việc **làm được ngay** với thiết bị đang có; bảng 3B là những việc **phải chờ thiết bị**. Khi có thêm thiết bị thì cập nhật hai bảng này.
 
 ### 3A. Làm được ngay (không cần thiết bị mới)
 
@@ -53,7 +54,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | A3 | Nghe thật trên Pi bằng tai nghe Bluetooth: kiểm tra píp, đọc, tạm dừng; đo bấm → píp và tạm dừng → tắt tiếng | 4, 6 | Pi | Có số `t_beep_ms`, `t_pause_ms` với âm thanh thật | 17/12 | ⬜ |
 | A4 | Quyết định và code: mở rộng lỗi 2 cho trường hợp trang bị cắt mép | 2 (1.4a) | Laptop | Thiết kế chốt trong `CLAUDE.md`; test đạt | 17/12 | ⬜ chờ quyết định |
 | A5 | Mô hình hoá: UML use case, component, state machine (4 nút), deployment; SystemC (sửa từ code mẫu tuần 6) | 7 | Laptop | Có sơ đồ và mô phỏng chạy được | 17–18/12 | ⬜ |
-| A6 | Viết sẵn code nút GPIO (`input_gpio.py`) và LED (`led.py`) theo thiết kế 4 nút, test bằng chân GPIO giả lập | 4 | Laptop | Test đạt; chỉ chờ lắp phần cứng | 18/12 | ⬜ |
+| A6 | Viết sẵn code nút GPIO (`input_gpio.py`) và LED (`led.py`) theo thiết kế 4 nút, test bằng chân GPIO giả lập | 4 | Laptop | Test đạt; chỉ chờ lắp phần cứng | 18/12 | 🔶 `input_gpio.py` + `gpio_chip.py`: `eval/test_gpio.py` 16/16 đạt (laptop, 20/12); chưa có code đèn trong sản phẩm |
 | A7 | Tự khởi động khi cấp nguồn (`deploy/reader.service`) | 9 | Pi | Cắm điện là chương trình tự chạy | 18/12 | ⬜ |
 | A8 | Chụp tạm 5 trang khó bằng camera Pi (kê tạm), đo thứ tự đọc bằng `eval/compare_layout.py` | 3 | Pi | Có số trên ảnh chụp thật | 18/12 | ⬜ |
 | A9 | README, khung báo cáo cuối kỳ (3 trang đầu theo yêu cầu), trang web dự án | 10 | Laptop | Có bản nháp | 18–20/12 | ⬜ |
@@ -62,8 +63,8 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 
 | # | Việc | Thuộc việc | Cần thiết bị | Xong khi | Trạng thái |
 |---|---|---|---|---|---|
-| B1 | Lắp 4 nút, chạy với `input: gpio` | 4 | 4 nút + dây + breadboard | Bấm nút trên thiết bị là nghe đọc | ⛔ |
-| B2 | Lắp LED, bật khi chụp | 4 | LED + MOSFET (hoặc đèn USB) | Ảnh chụp đều sáng | ⛔ |
+| B1 | Lắp 4 nút, chạy với `input: gpio` | 4 | 4 nút + dây + breadboard | Bấm nút trên thiết bị là nghe đọc | 🔶 Nút đã lắp, chạy đúng (`tools/hw_test.py`, 20/12); còn chạy `python code/main.py --set camera_source=picamera --set input=gpio` trên Pi |
+| B2 | Lắp LED, bật khi chụp | 4 | LED + MOSFET (hoặc đèn USB) | Ảnh chụp đều sáng | 🔶 Đèn đã lắp, chỉnh được độ sáng (20/12); còn code bật đèn trong bước chụp |
 | B3 | Giá đỡ cố định khoảng 25 cm, đánh dấu chỗ đặt giấy | 4 | Giá đỡ | Mọi ảnh chụp cùng khoảng cách, thấy trọn trang | ⛔ |
 | B4 | Chụp dataset camera thiết bị (mọi góc cùng khoảng cách, LED bật/tắt); chọn ngưỡng ảnh mờ, bật lỗi 3 | 5 | Giá đỡ + LED | Đủ ảnh; có ngưỡng độ nét | ⛔ |
 | B5 | Đánh giá khách quan chính thức (CER, TTFA, thứ tự đọc) trên dataset thiết bị | 6 | Như B4 | Đủ số cho bảng chỉ tiêu (`CLAUDE.md` 1.4b1) | ⛔ |
@@ -84,3 +85,4 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | 18/12 | Lỗi E9 (chữ nghiêng không đều làm vỡ ba dòng đầu): thêm bước `shear` (bật bằng `preprocess.steps`), `eval/test_shear.py`, `eval/compare_shear.py`; đang thử, chờ đo 32 ảnh dataset và thời gian trên Pi (`docs/nhat-ky-loi.md` mục 8) |
 | 18/12 | Bắt đầu tiếng Việt (việc 9, tính năng 2): `code/langid.py`, `language: auto`, `lang_detect` trong `config.yaml`, hai giọng Piper nạp sẵn; `eval/eval_langid.py`, `eval/test_langid.py`. Chờ dataset tiếng Việt để đo và chọn ngưỡng |
 | 18/12 | Dataset tiếng Việt: 71 ảnh iPhone trong `dataset/vi/` (8 ảnh đọc kém chuyển vào `extra/`). Đo `eval_langid.py`: nhận ngôn ngữ 103/103, chọn `vi_threshold 0.15`, `lang_detect.mode: one_pass`, đặt `language: auto`. Ghi E12 trong `docs/nhat-ky-loi.md` mục 11. Còn: đo TTFA trên Pi, thử sửa ảnh L0 tiếng Việt |
+| 20/12 | Lắp và chạy trên Pi: 4 nút, LED trạng thái (GPIO24), đèn qua MOSFET MKE-M06 (GPIO25, PWM), bằng `tools/hw_test.py`. Lỗi E13 (gpiozero không mở được chip GPIO: header là `/dev/gpiochip15`): thêm `code/gpio_chip.py`, `gpio.chip: auto`; `input_gpio.py`, `buttons_test.py`, `hw_test.py` dùng chung; thêm `gpio.status_led`, `gpio.light` vào `config.yaml`; `eval/test_gpio.py` 16/16 đạt (laptop). Chưa chạy `main.py` với `input: gpio` trên Pi |

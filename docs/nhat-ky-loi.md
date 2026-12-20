@@ -1,4 +1,4 @@
-# Nhật ký lỗi và phân tích (cập nhật 18/12/2026)
+# Nhật ký lỗi và phân tích (cập nhật 20/12/2026)
 
 File này gom **mọi lỗi đã gặp** từ lúc dựng quy trình "Pi chụp → ảnh processed → laptop đọc ra loa" đến hết lần chụp 18/12 12:47. Mỗi lỗi có: hiện tượng, nguyên nhân, trạng thái, cách xử lý. Khi xử lý xong một lỗi thì đổi trạng thái và ghi ngày; khi gặp lỗi mới thì thêm một dòng vào bảng mục 1 và một mục chi tiết.
 
@@ -22,6 +22,7 @@ Lưu ý trung thực: các số đo trong file này là **đo nhanh trên một 
 | E10 | 18/12 14:20 | `tools/read_processed.py` không đọc ảnh mới nhất (`2026-12-18_14-18-47_clean.png`) mà đọc `20261218-141412-007_clean.png` (ảnh trang trống của `test_controller.py`), báo "0 câu" | Danh sách ảnh sắp theo **tên file**: `20261218-...` đứng sau `2026-12-18_...` vì ký tự `1` lớn hơn `-` | ĐÃ SỬA 18/12 (sắp theo thời gian tạo file; chưa chạy lại trên laptop) |
 | E11 | 18/12 | Đầu câu nghe bị cụt (`Recycling` nghe thành `ecycling`, `Streaming` thành `treaming`), nghe ngay khi chạy `python -m piper` riêng, chưa qua `Player` | Chưa rõ: mô hình giọng cắt âm đầu, hay thiết bị phát cắt, hay là âm đầu bị đọc nhẹ. Đã loại: `textproc` (426 từ vào, 426 ra), phiên âm của espeak (đủ âm, kể cả câu thứ hai) | ĐÃ SỬA (18/12): loa USB trên Pi tắt khi im lặng tuyệt đối; thêm nhiễu rất nhỏ `audio.dither_lsb: 32` thì hết cụt (xem mục 10) |
 | E12 | 18/12 | Tiếng Việt: 8 ảnh điện thoại có CER 23–75% (7 ảnh ánh sáng L0 đèn trần, 1 ảnh L1), kéo CER vi trung bình lên 6,85% (mục tiêu ≤ 5%) | Ảnh đọc kém thật (đã đối chiếu, không phải gán nhầm trang); chữ có dấu nhạy với ánh sáng hơn tiếng Anh (L0 tiếng Anh vẫn 0,07%). Chưa tìm ra nguyên nhân chi tiết (bóng, lóa hay dấu bị mờ) | ĐÃ LOẠI KHỎI BỘ ĐO (xem mục 11); chưa sửa gốc |
+| E13 | 20/12 | Trên Pi, mọi code dùng nút/LED (`gpiozero`) báo `PinFactoryFallback: Falling back from lgpio: 'can not open gpiochip'` rồi `RuntimeError: Cannot determine SOC peripheral base address` | Kernel 6.12.115 đánh số chip GPIO từ 11: chip của 40 chân header (`pinctrl-rp1`) là `/dev/gpiochip15`, không có `gpiochip0`/`gpiochip4`. gpiozero (bản `2.0.1-0+rpt1`) chỉ mở chip 4 hoặc 0, bỏ qua tham số `chip` | ĐÃ SỬA 20/12: `code/gpio_chip.py`, `gpio.chip: auto`; chạy đạt trên Pi bằng `tools/hw_test.py` (mục 12) |
 
 Lỗi phát hiện lúc viết code (đã sửa): xem mục 4.
 
@@ -255,3 +256,41 @@ Số đo trên laptop, ảnh iPhone (`dataset/vi/`, `dataset/en/`), `python eval
 - **Tiếng Việt, chỉ ảnh thẳng (A0), sau khi loại:** mình chưa tính lại bằng file kết quả mới; mục tiêu ≤ 5% (`CLAUDE.md` 1.4b1) cần số này từ `langid_phone.csv` mới.
 - **Giới hạn:** nhãn A0/A10/A20 của bộ tiếng Việt là xếp hạng tương đối, góc thật xem `dataset/vi_measured.csv`. Ảnh chụp bằng iPhone, không phải camera thiết bị; số chính thức của chỉ tiêu phải đo lại trên ảnh camera thiết bị (việc B4, B5).
 - **Việc còn lại:** tìm nguyên nhân ảnh L0 tiếng Việt đọc kém (thử `light`, `clahe` mạnh hơn); đo TTFA `language: auto` trên Pi (nạp hai giọng nên tốn thêm bộ nhớ và thời gian khởi động).
+
+## 12. E13: gpiozero không mở được chip GPIO trên Pi (20/12/2026)
+
+**Hiện tượng.** Chạy `python tools/hw_test.py` trên Pi (4 nút, LED trạng thái, đèn qua MOSFET):
+
+```
+PinFactoryFallback: Falling back from lgpio: 'can not open gpiochip'
+...
+RuntimeError: Cannot determine SOC peripheral base address
+```
+
+Lỗi thứ hai chỉ là hệ quả: lgpio thất bại nên gpiozero chuyển sang `RPi.GPIO`, mà `RPi.GPIO` không chạy trên Pi 5. Lỗi gốc là lỗi thứ nhất. Mọi code tạo `Button`/`LED` bằng factory mặc định đều gặp lỗi này, kể cả `code/input_gpio.py` (sản phẩm với `input: gpio`) và `code/buttons_test.py`.
+
+**Các bước chẩn đoán (đã loại dần):**
+
+| Giả thuyết | Kiểm tra | Kết quả |
+|---|---|---|
+| User không có quyền mở `/dev/gpiochip*` | `groups`, `ls -l /dev/gpiochip*` | Loại: `nam` thuộc nhóm `gpio`, file cho nhóm `gpio` đọc ghi |
+| File tạm `.lgd-nfy*` của root (từng chạy bằng `sudo`) | `ls -la .lgd-nfy*` | Loại: file thuộc `nam` |
+| Chip đánh số lạ | mở thử từng chip, đọc nhãn (`lgpio.gpio_get_chip_info`) | **Đúng:** chỉ có `gpiochip11`–`gpiochip16`; header là `gpiochip15` (`pinctrl-rp1`, 54 chân) |
+| Mở rồi đóng chip bằng lgpio làm lần mở sau hỏng | mở–đóng–mở lại chip 15 trong cùng chương trình | Loại: mở lại được (handle 983041 cả hai lần) |
+| `LGPIOFactory(chip=15)` vẫn mở chip khác | đọc mã nguồn `gpiozero/pins/lgpio.py`, chặn lời gọi `gpiochip_open` | **Đúng:** `__init__` ghi đè `chip = 4 nếu Pi 5 và có /dev/gpiochip4, không thì 0`, nên luôn mở chip 0 |
+
+Thông tin máy: Raspberry Pi 5 Model B Rev 1.1, kernel `6.12.115+rpt-rpi-2712`, `python3-gpiozero 2.0.1-0+rpt1`, `python3-lgpio 0.2.2-1~rpt1`.
+
+**Cách sửa.** Thêm `code/gpio_chip.py`:
+- tìm chip theo **nhãn** `pinctrl-rp1` bằng ioctl `GPIO_GET_CHIPINFO` của Linux (như lệnh `gpiodetect`), không viết cứng số 15, vì số chip có thể đổi khi cập nhật kernel;
+- mở chip đó bằng một lớp con của `LGPIOFactory`, giống bản gốc nhưng dùng đúng số chip được truyền vào;
+- chọn bằng `gpio.chip` trong `config.yaml`: `auto` (mặc định) / một số / `default` (để gpiozero tự chọn như cũ).
+
+`code/input_gpio.py`, `code/buttons_test.py`, `tools/hw_test.py` đều dùng module này. Không sửa thư viện hệ thống và không cần `sudo`. Cách khác (không chọn): tạo quy tắc udev cho đường dẫn tắt `/dev/gpiochip4` trỏ tới chip `pinctrl-rp1`; cách này phải sửa cấu hình hệ thống và thêm bước vào `deploy/install.sh`.
+
+**Bằng chứng.**
+- Trên Pi (20/12): `tools/hw_test.py` (bản sửa tạm cùng cách sửa) in `Dùng /dev/gpiochip15 (pinctrl-rp1)`; 4 nút, LED trạng thái và đèn (3 mức độ sáng) chạy đúng theo người dùng kiểm tra.
+- Trên laptop: `python eval/test_gpio.py` có thêm 6 kiểm tra cho việc chọn chip (danh sách chip giả chép từ Pi), ALL PASS.
+- **Chưa chạy trên Pi:** bản `code/gpio_chip.py` dùng chung, `code/input_gpio.py` (sản phẩm với `--set input=gpio`), `code/buttons_test.py`.
+
+**Ý nghĩa cho báo cáo (HW–SW co-design):** cùng một thư viện, cùng một mẫu Pi, nhưng số chip GPIO phụ thuộc phiên bản kernel; code phần cứng nên tìm thiết bị theo tên/nhãn thay vì số cố định.
