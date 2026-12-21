@@ -9,7 +9,7 @@ Same idea as input_keyboard.py: it gives the controller a stream of event names.
 
 Wiring (CLAUDE.md 1.1): each button sits between one GPIO pin and GND.
 The Pi's internal pull-up keeps the pin at 1; a press connects it to GND (0).
-Pins come from config.yaml:  gpio: {capture: 17, pause: 27, repeat: 22, speed: 23, bounce_s: 0.05}
+Pins come from config.yaml:  gpio: {capture: 17, pause: 27, repeat: 18, speed: 23, bounce_s: 0.05, ...}
 
 Rules from the design:
   * one press = one event. There is no long press (CLAUDE.md 1.1).

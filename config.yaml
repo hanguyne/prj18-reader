@@ -88,7 +88,8 @@ input: keyboard                   # keyboard (week 2-3) | gpio (Pi, from week 4)
 gpio:                             # BCM numbers (GPIO17, not header pin 11); no long press
   capture: 17                     # buttons: each between its pin and GND (internal pull-up)
   pause: 27
-  repeat: 22
+  repeat: 18                      # was 22 until 21/12. GPIO18 = header pin 12; it is also SPI1 CE0:
+                                  # if SPI1 is on (/boot/firmware/config.txt), the pin is busy (check: pinctrl get 18)
   speed: 23
   bounce_s: 0.05
   status_led: 24                  # green LED (220-330 ohm to GND): tools/hw_test.py; not used by the product yet
