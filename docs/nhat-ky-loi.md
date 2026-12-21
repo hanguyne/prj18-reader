@@ -1,4 +1,4 @@
-# Nhật ký lỗi và phân tích (cập nhật 20/12/2026)
+# Nhật ký lỗi và phân tích (cập nhật 22/12/2026)
 
 File này gom **mọi lỗi đã gặp** từ lúc dựng quy trình "Pi chụp → ảnh processed → laptop đọc ra loa" đến hết lần chụp 18/12 12:47. Mỗi lỗi có: hiện tượng, nguyên nhân, trạng thái, cách xử lý. Khi xử lý xong một lỗi thì đổi trạng thái và ghi ngày; khi gặp lỗi mới thì thêm một dòng vào bảng mục 1 và một mục chi tiết.
 
@@ -23,6 +23,7 @@ Lưu ý trung thực: các số đo trong file này là **đo nhanh trên một 
 | E11 | 18/12 | Đầu câu nghe bị cụt (`Recycling` nghe thành `ecycling`, `Streaming` thành `treaming`), nghe ngay khi chạy `python -m piper` riêng, chưa qua `Player` | Chưa rõ: mô hình giọng cắt âm đầu, hay thiết bị phát cắt, hay là âm đầu bị đọc nhẹ. Đã loại: `textproc` (426 từ vào, 426 ra), phiên âm của espeak (đủ âm, kể cả câu thứ hai) | ĐÃ SỬA (18/12): loa USB trên Pi tắt khi im lặng tuyệt đối; thêm nhiễu rất nhỏ `audio.dither_lsb: 32` thì hết cụt (xem mục 10) |
 | E12 | 18/12 | Tiếng Việt: 8 ảnh điện thoại có CER 23–75% (7 ảnh ánh sáng L0 đèn trần, 1 ảnh L1), kéo CER vi trung bình lên 6,85% (mục tiêu ≤ 5%) | Ảnh đọc kém thật (đã đối chiếu, không phải gán nhầm trang); chữ có dấu nhạy với ánh sáng hơn tiếng Anh (L0 tiếng Anh vẫn 0,07%). Chưa tìm ra nguyên nhân chi tiết (bóng, lóa hay dấu bị mờ) | ĐÃ LOẠI KHỎI BỘ ĐO (xem mục 11); chưa sửa gốc |
 | E13 | 20/12 | Trên Pi, mọi code dùng nút/LED (`gpiozero`) báo `PinFactoryFallback: Falling back from lgpio: 'can not open gpiochip'` rồi `RuntimeError: Cannot determine SOC peripheral base address` | Kernel 6.12.115 đánh số chip GPIO từ 11: chip của 40 chân header (`pinctrl-rp1`) là `/dev/gpiochip15`, không có `gpiochip0`/`gpiochip4`. gpiozero (bản `2.0.1-0+rpt1`) chỉ mở chip 4 hoặc 0, bỏ qua tham số `chip` | ĐÃ SỬA 20/12: `code/gpio_chip.py`, `gpio.chip: auto`; chạy đạt trên Pi bằng `tools/hw_test.py` (mục 12) |
+| E14 | 21/12 | Chân GPIO18 không dùng làm nút được: `pinctrl get 18` báo `GPIO18 = output` | Cấu hình cũ trên Pi `dtoverlay=sc16is752-spi1,int_pin=24` (chip mở rộng UART qua SPI1) giữ GPIO18 làm chân chọn chip SPI1 và GPIO24 làm chân ngắt; Pi không cắm board này | ĐÃ SỬA 21/12: tắt dòng đó trong `/boot/firmware/config.txt` (mục 13) |
 
 Lỗi phát hiện lúc viết code (đã sửa): xem mục 4.
 
@@ -294,3 +295,21 @@ Thông tin máy: Raspberry Pi 5 Model B Rev 1.1, kernel `6.12.115+rpt-rpi-2712`,
 - **Chưa chạy trên Pi:** bản `code/gpio_chip.py` dùng chung, `code/input_gpio.py` (sản phẩm với `--set input=gpio`), `code/buttons_test.py`.
 
 **Ý nghĩa cho báo cáo (HW–SW co-design):** cùng một thư viện, cùng một mẫu Pi, nhưng số chip GPIO phụ thuộc phiên bản kernel; code phần cứng nên tìm thiết bị theo tên/nhãn thay vì số cố định.
+
+## 13. E14: GPIO18 và GPIO24 bị cấu hình SC16IS752 giữ (21/12/2026)
+
+**Hiện tượng.** Định chuyển nút ĐỌC LẠI sang GPIO18; `pinctrl get 18` báo `18: op dl pd | hi // GPIO18 = output`, tức là chân đang do driver khác điều khiển.
+
+**Nguyên nhân.** `/boot/firmware/config.txt` có dòng 58 `dtoverlay=sc16is752-spi1,int_pin=24`: cấu hình cho chip SC16IS752 (mở rộng UART, nối qua SPI1; board RS485 hai kênh dùng đúng dòng này). SPI1 dùng **GPIO18** làm chân chọn chip (CE0), chip dùng **GPIO24** làm chân ngắt. Chip này cũng tạo ra `/dev/gpiochip16` nhãn `spi1.0` (8 chân) thấy ở E13. Pi không cắm board này (người dùng xác nhận). (`dtparam=spi=on` ở dòng 8 bật SPI0, dùng GPIO7–11, không đụng chân của dự án.)
+
+**Cách sửa (21/12).** Trên Pi:
+```bash
+sudo cp /boot/firmware/config.txt /boot/firmware/config.txt.bak
+sudo sed -i 's/^dtoverlay=sc16is752-spi1,int_pin=24/#&/' /boot/firmware/config.txt
+sudo reboot
+```
+Sau khi khởi động lại: `pinctrl get 18` báo `GPIO18 = none` (chân rảnh); `/dev/gpiochip16` biến mất, header vẫn là `/dev/gpiochip15`. Muốn bật lại: xoá dấu `#` ở dòng đó hoặc chép `config.txt.bak` đè lên.
+
+**Sau đó (22/12).** Thiết kế đổi thành 5 nút; nút ĐỌC LẠI dùng **GPIO24** (không dùng GPIO18). GPIO24 rảnh cũng nhờ đã tắt dòng cấu hình này, nên **không được bật lại** dòng `sc16is752-spi1` nếu còn dùng nút ở GPIO24.
+
+**Ý nghĩa cho báo cáo (HW–SW co-design):** trước khi chọn chân GPIO phải kiểm tra cấu hình hệ thống (`pinctrl get <chân>`, các dòng `dtoverlay` trong `config.txt`); một overlay cũ có thể giữ chân mà không báo lỗi gì.

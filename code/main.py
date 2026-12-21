@@ -4,7 +4,7 @@ main.py - start the reader.
     python code/main.py                    # buttons from config.yaml (input: keyboard | gpio)
     python code/main.py --bench 10         # 10 automatic captures, to measure TTFA
 
-Keyboard (laptop): c = CHỤP, p = TẠM DỪNG, r = ĐỌC LẠI, s = TỐC ĐỘ, q = quit.
+Keyboard (laptop): c = CHỤP, p = TẠM DỪNG, b = LÙI 10 S, r = ĐỌC LẠI, s = TỐC ĐỘ, q = quit.
 """
 import argparse
 import signal
@@ -44,7 +44,7 @@ def main():
         else:
             from input_keyboard import keyboard_events
             events = keyboard_events()
-        print("Ready. Keys: c = CHỤP, p = TẠM DỪNG, r = ĐỌC LẠI, s = TỐC ĐỘ, q = quit")
+        print("Ready. Keys: c = CHỤP, p = TẠM DỪNG, b = LÙI 10 S, r = ĐỌC LẠI, s = TỐC ĐỘ, q = quit")
         for ev in events:
             ctl.handle(ev)
             if not ctl.running:

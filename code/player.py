@@ -8,9 +8,9 @@ While sentence 1 is playing, sentences 2 and 3 are already prepared.
 
 Controls (CLAUDE.md 1.1):
   toggle_pause()   pause / resume (reacts within one 46 ms block)
-  rewind(s)        go back about s seconds (button REPEAT, CLAUDE.md 1.1): to the start of
+  rewind(s)        go back about s seconds (button LÙI 10 S, CLAUDE.md 1.1): to the start of
                    the sentence that was playing s seconds ago, then read on (un-pause)
-  restart()        read the whole page again from the beginning
+  restart()        read the whole page again from the beginning (button ĐỌC LẠI)
   set_speed(s)     new speed; sentences already prepared at the old speed are
                    thrown away and made again at the new speed
 
@@ -71,7 +71,10 @@ class Player:
             return self.paused
 
     def restart(self):
+        """Read the whole page again from the start (button ĐỌC LẠI). Un-pauses."""
         with self.cv:
+            for j in [j for j in self.cache if self.cache[j][1] != self.speed]:
+                del self.cache[j]                         # made at an old speed: make again at this one
             self.i = self.pos = 0
             self.paused = False
             self.active = bool(self.sentences)

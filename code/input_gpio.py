@@ -1,15 +1,15 @@
 """
-input_gpio.py - the 4 real buttons on the Raspberry Pi 5.
+input_gpio.py - the 5 real buttons on the Raspberry Pi 5.
 
     from input_gpio import gpio_events
-    for event in gpio_events(cfg):    # "capture", "pause", "repeat", "speed"
+    for event in gpio_events(cfg):    # "capture", "pause", "back", "speed", "repeat"
         ...
 
 Same idea as input_keyboard.py: it gives the controller a stream of event names.
 
 Wiring (CLAUDE.md 1.1): each button sits between one GPIO pin and GND.
 The Pi's internal pull-up keeps the pin at 1; a press connects it to GND (0).
-Pins come from config.yaml:  gpio: {capture: 17, pause: 27, repeat: 18, speed: 23, bounce_s: 0.05, ...}
+Pins come from config.yaml:  gpio: {capture: 17, pause: 27, back: 22, speed: 23, repeat: 24, bounce_s: 0.05, ...}
 
 Rules from the design:
   * one press = one event. There is no long press (CLAUDE.md 1.1).
@@ -25,7 +25,7 @@ like it does with keyboard keys, so the controller never sees two events at once
 """
 import queue
 
-NAMES = ("capture", "pause", "repeat", "speed")
+NAMES = ("capture", "pause", "back", "speed", "repeat")
 
 
 class GpioInput:

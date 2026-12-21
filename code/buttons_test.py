@@ -1,11 +1,11 @@
 """
-buttons_test.py - check the 4 wires of the buttons on the Pi (gpiozero, works on Pi 5).
+buttons_test.py - check the 5 wires of the buttons on the Pi (gpiozero, works on Pi 5).
 
 Wiring: each button between one GPIO pin and GND. The Pi's internal pull-up
 resistor keeps the pin at 1; pressing the button connects it to GND (0).
 
     python code/buttons_test.py
-Press each button once. Each press must print the right name, once.
+Press each of the 5 buttons once. Each press must print the right name, once.
 (There is no long press in the design, so holding a button prints nothing more.)
 Ctrl+C to stop.
 
@@ -22,8 +22,8 @@ import gpio_chip
 cfg = config.load()
 g = cfg["gpio"]
 factory = gpio_chip.pin_factory(cfg)          # None = gpiozero chooses
-PINS = {"CAPTURE": g["capture"], "PAUSE": g["pause"],
-        "REPEAT": g["repeat"], "SPEED": g["speed"]}
+PINS = {"CAPTURE": g["capture"], "PAUSE": g["pause"], "BACK": g["back"],
+        "SPEED": g["speed"], "REPEAT": g["repeat"]}
 
 
 def make_callback(name, pin):

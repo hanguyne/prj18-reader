@@ -14,7 +14,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | 1 | Repo Git + GitHub công khai | Bắt buộc | ✅ Xong 16/12 | github.com/hanguyne/prj18-reader | – |
 | 2 | Code theo thiết kế (laptop) | Bắt buộc | ✅ Xong 16/12 | `code/main.py`, `controller.py`: 4 nút, phiên, píp, lỗi 1–5. `eval/test_controller.py` 19/19 đạt; đã nghe thử bằng loa laptop | Lỗi 3 tắt cho tới khi có ngưỡng (việc 5) |
 | 3 | Sắp thứ tự đọc nhiều cột | Bắt buộc | ✅ Xong 16/12 | Tesseract mặc định: đúng thứ tự 100%, CER 0.70% (32 ảnh điện thoại, laptop). 5 trang khó (`tools/make_hard_pages.py`): 100% trên ảnh xuất thẳng | Chưa đo trên ảnh chụp 5 trang khó |
-| 4 | Lên Pi | Bắt buộc | 🔶 Đang làm | Phần mềm chạy trên Pi (`deploy/install.sh`, test 19/19 đạt, chụp và đọc bằng camera thật). Camera xoay 90° (`capture.rotate=90`, `docs/camera_setup.svg`). **20/12:** 4 nút (GPIO 17/27/22/23; từ 21/12 ĐỌC LẠI chuyển sang GPIO18), LED trạng thái (GPIO24), đèn chiếu sáng qua MOSFET MKE-M06 (GPIO25, PWM) đã lắp và chạy trên Pi bằng `tools/hw_test.py`; sửa lỗi mở chip GPIO (`docs/nhat-ky-loi.md` E13, `code/gpio_chip.py`) | Chạy `main.py --set input=gpio` trên Pi; đèn chưa bật trong bước chụp; ⛔ loa riêng, giá đỡ |
+| 4 | Lên Pi | Bắt buộc | 🔶 Đang làm | Phần mềm chạy trên Pi (`deploy/install.sh`, test 19/19 đạt, chụp và đọc bằng camera thật). Camera xoay 90° (`capture.rotate=90`, `docs/camera_setup.svg`). **20/12:** 4 nút (GPIO 17/27/22/23), LED trạng thái (GPIO24), đèn chiếu sáng qua MOSFET MKE-M06 (GPIO25, PWM) đã lắp và chạy trên Pi bằng `tools/hw_test.py`; sửa lỗi mở chip GPIO (`docs/nhat-ky-loi.md` E13, `code/gpio_chip.py`). **22/12:** đổi thành 5 nút, bỏ LED trạng thái (xem bảng thiết bị) | Chạy `main.py --set input=gpio` trên Pi; đèn chưa bật trong bước chụp; ⛔ loa riêng, giá đỡ |
 | 5 | Dataset camera thiết bị, ngưỡng ảnh mờ | Bắt buộc | ⬜ Chưa | – | ⛔ giá đỡ (cùng khoảng cách), LED |
 | 6 | Đánh giá khách quan trên Pi | Bắt buộc | 🔶 Đang làm | `eval/latency_report.py` (tự in sau `--bench`). Lần đo đầu (camera kê tạm, trang bị cắt mép): TTFA 13.2 s, OCR 9.0 s, bấm → píp 82 ms | TTFA **chưa đạt** (≤ 3 s / ≤ 6 s); đo chính thức chờ việc 5 |
 | 7 | Mô hình hoá UML + SystemC | Bắt buộc | 🔶 Mới bắt đầu | `modeling/uml/sequence.puml` | Use case, component, state machine, deployment, SystemC |
@@ -34,8 +34,8 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | Camera Module 3 Wide (bản thường) | ✅ Có | Gắn xoay 90°, chụp được |
 | Tai nghe Bluetooth | ✅ Có (tạm) | Dùng tạm để nghe; sẽ thay bằng loa riêng |
 | Loa riêng | ⛔ Chưa có | Pi 5 không có jack 3.5 mm: loa USB / USB sound card / I2S |
-| 4 nút nhấn + dây dupont + breadboard | ✅ Đã lắp (20/12) | GPIO 17 (CHỤP), 27 (TẠM DỪNG), 18 (ĐỌC LẠI, trước 21/12 là 22), 23 (TỐC ĐỘ) + GND (dùng pull-up nội); chạy đúng trên Pi (`tools/hw_test.py`) |
-| LED trạng thái (xanh) | ✅ Đã lắp (20/12) | GPIO24 (`gpio.status_led`) qua điện trở xuống GND; mới dùng trong `tools/hw_test.py`, sản phẩm chưa dùng |
+| 5 nút nhấn + dây dupont + breadboard | ✅ Đã lắp (22/12: thêm nút thứ 5) | GPIO 17 (CHỤP), 27 (TẠM DỪNG), 22 (LÙI 10 S), 23 (TỐC ĐỘ), 24 (ĐỌC LẠI) + GND (dùng pull-up nội). 4 nút đầu chạy đúng trên Pi ngày 20/12; bộ 5 nút chưa chạy lại trên Pi |
+| LED trạng thái (xanh) | ➖ Bỏ (22/12) | Từng ở GPIO24 (chạy đúng 20/12); GPIO24 giờ là nút ĐỌC LẠI |
 | LED trắng + MOSFET (hoặc đèn LED USB) | ✅ Đã lắp (20/12) | Module MOSFET MKE-M06, chân S = GPIO25 (`gpio.light`), chỉnh độ sáng bằng PWM (thử 3 mức 0.25/0.5/1.0 đạt). Thiết kế có LED nên không có lỗi "Ảnh quá tối"; chưa nối vào bước chụp |
 | Giá đỡ camera khoảng 25 cm | ⛔ Chưa có | Đang kê tạm bằng chồng sách |
 
@@ -43,7 +43,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 
 ## 3. Việc tiếp theo
 
-**Hiện thiếu thiết bị:** giá đỡ, loa riêng (4 nút, LED trạng thái và đèn đã lắp ngày 20/12). Bảng 3A là những việc **làm được ngay** với thiết bị đang có; bảng 3B là những việc **phải chờ thiết bị**. Khi có thêm thiết bị thì cập nhật hai bảng này.
+**Hiện thiếu thiết bị:** giá đỡ, loa riêng (5 nút và đèn đã lắp). Bảng 3A là những việc **làm được ngay** với thiết bị đang có; bảng 3B là những việc **phải chờ thiết bị**. Khi có thêm thiết bị thì cập nhật hai bảng này.
 
 ### 3A. Làm được ngay (không cần thiết bị mới)
 
@@ -63,7 +63,7 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 
 | # | Việc | Thuộc việc | Cần thiết bị | Xong khi | Trạng thái |
 |---|---|---|---|---|---|
-| B1 | Lắp 4 nút, chạy với `input: gpio` | 4 | 4 nút + dây + breadboard | Bấm nút trên thiết bị là nghe đọc | 🔶 Nút đã lắp, chạy đúng (`tools/hw_test.py`, 20/12); còn chạy `python code/main.py --set camera_source=picamera --set input=gpio` trên Pi |
+| B1 | Lắp 5 nút, chạy với `input: gpio` | 4 | 5 nút + dây + breadboard | Bấm nút trên thiết bị là nghe đọc | 🔶 Nút đã lắp, chạy đúng (`tools/hw_test.py`, 20/12); còn chạy `python code/main.py --set camera_source=picamera --set input=gpio` trên Pi |
 | B2 | Lắp LED, bật khi chụp | 4 | LED + MOSFET (hoặc đèn USB) | Ảnh chụp đều sáng | 🔶 Đèn đã lắp, chỉnh được độ sáng (20/12); còn code bật đèn trong bước chụp |
 | B3 | Giá đỡ cố định khoảng 25 cm, đánh dấu chỗ đặt giấy | 4 | Giá đỡ | Mọi ảnh chụp cùng khoảng cách, thấy trọn trang | ⛔ |
 | B4 | Chụp dataset camera thiết bị (mọi góc cùng khoảng cách, LED bật/tắt); chọn ngưỡng ảnh mờ, bật lỗi 3 | 5 | Giá đỡ + LED | Đủ ảnh; có ngưỡng độ nét | ⛔ |
@@ -89,3 +89,5 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | 20/12 | Nút TỐC ĐỘ đổi thành 3 nấc 0.5× / 1.0× / 1.5× (trước: 0.8/1.0/1.25/1.5): `CLAUDE.md` 1.1, `docs/spec.md` FR5, `docs/roadmap.md`, `config.yaml` `tts.speeds` |
 | 20/12 | Nút ĐỌC LẠI đổi thành **lùi 10 s** (về đầu câu chứa thời điểm 10 s trước; bấm liên tiếp lùi thêm): `CLAUDE.md` 1.1, `docs/spec.md` FR5, `docs/roadmap.md`, `config.yaml` `tts.rewind_s`; `Player.rewind()`, Player giữ âm thanh các câu đã đọc trong trang; `eval/test_controller.py` thêm kiểm tra phép lùi |
 | 21/12 | Nút ĐỌC LẠI chuyển từ GPIO22 sang **GPIO18** (chân vật lý 12): `config.yaml` `gpio.repeat: 18`. Code đọc chân từ config nên không phải sửa logic |
+| 21/12 | Tắt cấu hình `dtoverlay=sc16is752-spi1,int_pin=24` trong `/boot/firmware/config.txt` của Pi (giữ GPIO18 và GPIO24), bản sao `config.txt.bak` (`docs/nhat-ky-loi.md` E14) |
+| 22/12 | **5 nút**: tách LÙI 10 S (GPIO22, phím `b`) và ĐỌC LẠI cả trang (GPIO24, phím `r`); bỏ LED trạng thái và `gpio.status_led`; nút ĐỌC LẠI không dùng GPIO18 nữa. Sửa `CLAUDE.md` 1.1/1.4/1.5, `docs/spec.md` FR5, `docs/roadmap.md`, `config.yaml`, `controller.py`, `player.py` (`restart()` bỏ âm thanh tốc độ cũ), `input_gpio.py`, `input_keyboard.py`, `main.py`, `buttons_test.py`, `tools/hw_test.py` (lấy lại `gpio_chip`, chân từ config). Laptop: `test_controller` 28/28, `test_gpio` 17/17. Chưa chạy trên Pi |

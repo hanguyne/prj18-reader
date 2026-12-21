@@ -16,22 +16,26 @@ Pipeline:
 
 Mỗi bước là một module riêng trong `code/`.
 
-**Điều khiển: 4 nút**
+**Điều khiển: 5 nút** (4 nút đến 21/12; từ 22/12 tách LÙI 10 S và ĐỌC LẠI thành hai nút)
 - **CHỤP:** chụp ảnh và bắt đầu một phiên mới theo pipeline. Nếu đang có phiên cũ (đang chạy hay đã đọc xong) thì phiên cũ bị huỷ và xoá dữ liệu trước. Đây là cách duy nhất để dừng hẳn một phiên.
 - **TẠM DỪNG:** bấm một lần để tạm dừng, bấm lần nữa để tiếp tục. Không có thao tác giữ lâu.
   - **Đang đọc ra loa:** ngừng đọc ngay; bấm lần nữa thì đọc tiếp từ chỗ đã dừng. Đây là yêu cầu bắt buộc.
   - **Đang ở bước khác** (chụp, xử lý ảnh, OCR...): làm xong bước hiện tại rồi mới tạm dừng; bấm lần nữa thì chạy tiếp bước sau.
-- **ĐỌC LẠI (lùi 10 s):** mỗi lần bấm lùi lại khoảng 10 s phần đã nghe rồi đọc tiếp (đổi từ "đọc lại cả trang" ngày 20/12). Chỉ chạy lại phần đọc, không chụp hay xử lý lại ảnh.
+- **LÙI 10 S:** mỗi lần bấm lùi lại khoảng 10 s phần đã nghe rồi đọc tiếp. Chỉ chạy lại phần đọc, không chụp hay xử lý lại ảnh.
   - Lùi về **đầu câu** chứa thời điểm 10 s trước đó (không bắt đầu giữa một từ), nên mỗi lần lùi khoảng 10 s đến 10 s + một câu. 10 s tính theo tốc độ đọc hiện tại; đặt bằng `tts.rewind_s` trong `config.yaml`.
   - Bấm liên tiếp: mỗi lần lùi thêm 10 s. Chưa tới 10 s tính từ đầu trang: về đầu trang.
   - Đang đọc dở, đang tạm dừng hay đã đọc xong đều xử lý như nhau: lùi 10 s rồi đọc tiếp ngay (đã đọc xong thì lùi từ cuối trang). Nếu đang tạm dừng thì bỏ tạm dừng.
   - Đang xử lý ảnh (chưa có chữ): nút không có tác dụng.
   - Không có trang nào để đọc: báo Lỗi 5 (mục 1.4).
+- **ĐỌC LẠI:** đọc lại toàn bộ văn bản của trang từ đầu. Chỉ chạy lại phần đọc, không chụp hay xử lý lại ảnh.
+  - Đang đọc dở, đang tạm dừng hay đã đọc xong đều xử lý như nhau: đọc lại ngay từ đầu trang. Nếu đang tạm dừng thì bỏ tạm dừng.
+  - Đang xử lý ảnh (chưa có chữ): nút không có tác dụng.
+  - Không có trang nào để đọc: báo Lỗi 5 (mục 1.4).
 - **TỐC ĐỘ:** đổi tốc độ đọc, 3 nấc xoay vòng: 1.0× (mặc định) → 1.5× → 0.5× → 1.0×… (đổi từ 4 nấc 0.8/1.0/1.25/1.5 ngày 20/12). Đổi tốc độ có tác dụng từ câu tiếp theo.
 
-Trên laptop, 4 phím `c` (CHỤP), `p` (TẠM DỪNG), `r` (ĐỌC LẠI), `s` (TỐC ĐỘ) thay cho 4 nút.
+Trên laptop, 5 phím `c` (CHỤP), `p` (TẠM DỪNG), `b` (LÙI 10 S), `r` (ĐỌC LẠI), `s` (TỐC ĐỘ) thay cho 5 nút.
 
-**Mỗi ảnh là một phiên riêng.** Dữ liệu của phiên (ảnh chụp, ảnh đã xử lý, chữ, âm thanh) chỉ lưu tạm. Đọc xong trang thì dữ liệu vẫn được giữ để có thể ĐỌC LẠI. Dữ liệu chỉ bị xoá khi người dùng bấm CHỤP để bắt đầu phiên mới. Quy tắc này chỉ áp dụng khi chạy như sản phẩm. Log thời gian đo và kết quả của các script đánh giá vẫn được giữ lại làm bằng chứng cho báo cáo. Trong lúc phát triển, mọi ảnh chụp từ camera thật được giữ thêm một bản trong `captures/`, tên theo ngày giờ chụp (ví dụ `2026-12-17_14-30-05.jpg`), để kéo về laptop làm dataset; bật/tắt bằng `debug.photo_dir` trong `config.yaml` (`""` = tắt, dùng khi chạy như sản phẩm).
+**Mỗi ảnh là một phiên riêng.** Dữ liệu của phiên (ảnh chụp, ảnh đã xử lý, chữ, âm thanh) chỉ lưu tạm. Đọc xong trang thì dữ liệu vẫn được giữ để có thể ĐỌC LẠI hoặc LÙI 10 S. Dữ liệu chỉ bị xoá khi người dùng bấm CHỤP để bắt đầu phiên mới. Quy tắc này chỉ áp dụng khi chạy như sản phẩm. Log thời gian đo và kết quả của các script đánh giá vẫn được giữ lại làm bằng chứng cho báo cáo. Trong lúc phát triển, mọi ảnh chụp từ camera thật được giữ thêm một bản trong `captures/`, tên theo ngày giờ chụp (ví dụ `2026-12-17_14-30-05.jpg`), để kéo về laptop làm dataset; bật/tắt bằng `debug.photo_dir` trong `config.yaml` (`""` = tắt, dùng khi chạy như sản phẩm).
 
 ### 1.2 Đề bắt buộc (theo bảng đề #18)
 - **Goal:** chụp trang in và đọc to ngay trên thiết bị (on-device).
@@ -70,7 +74,7 @@ Báo cáo cuối kỳ phải ghi **% yêu cầu kỹ thuật của đề đã đ
 | 2 | Không thấy trang | Làm sạch ảnh | đã có ảnh | không tìm được khung trang, hoặc khung tìm được không giống trang A4 (tỉ lệ cạnh lệch quá ±15% so với 0,707, hoặc có góc lệch quá 15° so với 90°; bộ tìm trang v2) | "Không thấy trang. Hãy đặt lại trang rồi bấm chụp." |
 | 3 | Ảnh bị mờ | Làm sạch ảnh | đã thấy trang | độ nét của trang thấp hơn ngưỡng (ngưỡng chọn bằng số đo trên dataset) | "Ảnh bị mờ. Hãy giữ yên trang rồi bấm chụp lại." |
 | 4 | Không có chữ | Tách câu | trang đủ nét | lọc rác xong không còn câu nào | "Không tìm thấy chữ trên trang." |
-| 5 | Chưa có trang | ngoài pipeline | bấm ĐỌC LẠI | không có danh sách câu: chưa chụp trang nào, hoặc phiên gần nhất bị huỷ vì lỗi 1–4 | "Chưa có trang nào. Hãy bấm chụp." |
+| 5 | Chưa có trang | ngoài pipeline | bấm ĐỌC LẠI hoặc LÙI 10 S | không có danh sách câu: chưa chụp trang nào, hoặc phiên gần nhất bị huỷ vì lỗi 1–4 | "Chưa có trang nào. Hãy bấm chụp." |
 
 - **Lỗi hệ thống** (thiếu Tesseract, thiếu giọng đọc, loa không nhận...): kiểm tra lúc khởi động, chỉ ghi log, không báo bằng tiếng.
 - Câu báo lỗi **luôn nói tiếng Việt**, kể cả khi đang đọc trang tiếng Anh.
@@ -98,7 +102,7 @@ Sản phẩm phải được đánh giá theo hai cách: **khách quan** (máy �
 Đo và báo cáo, không đặt mục tiêu: thời gian từng bước (chụp, làm sạch ảnh, OCR, tạo giọng câu đầu), RTF của TTS, WER, nhiệt độ CPU và có bị giảm xung (throttling) không. Có thể thêm: so sánh LED bật / tắt; so sánh laptop / Pi.
 
 **b2. Đánh giá chủ quan** (người dùng thử và chấm; làm khi thiết bị đã chạy ổn)
-- **Test người dùng:** 5 người bịt mắt, mỗi người làm 4 tác vụ, thử đủ 4 nút: đọc một trang, tạm dừng rồi tiếp tục, đổi tốc độ, lùi lại nghe đoạn vừa đọc. Chấm bằng bảng hỏi **SUS** (thang 0–100), **mục tiêu ≥ 68** (mức trung bình của thang SUS). Ghi kèm thời gian hoàn thành và số lần bấm sai.
+- **Test người dùng:** 5 người bịt mắt, mỗi người làm 5 tác vụ, thử đủ 5 nút: đọc một trang, tạm dừng rồi tiếp tục, đổi tốc độ, lùi lại nghe đoạn vừa đọc, nghe lại cả trang. Chấm bằng bảng hỏi **SUS** (thang 0–100), **mục tiêu ≥ 68** (mức trung bình của thang SUS). Ghi kèm thời gian hoàn thành và số lần bấm sai.
 - **Chấm giọng đọc (MOS):** người nghe chấm độ dễ hiểu và độ tự nhiên của giọng đọc theo thang 1–5; báo cáo điểm trung bình.
 
 **c. Tính năng thêm** (chỉ làm khi phần 1.2 đã chạy trên Pi; làm theo thứ tự ưu tiên dưới đây)
@@ -114,9 +118,9 @@ Không có mục innovation riêng: trong báo cáo, trình bày mục 2 (tự n
 | # | Việc | Mục liên quan | Xong khi | Loại |
 |---|---|---|---|---|
 | 1 | Tạo repo Git, đẩy lên GitHub công khai | 1.3 | Có link GitHub; mọi thay đổi sau đó đều được commit | Bắt buộc |
-| 2 | Code theo thiết kế, chạy trên laptop: controller, 4 nút, phiên, tiếng píp, bảng lỗi 1–5, ĐỌC LẠI (lùi 10 s; trước 20/12: cả trang), TẠM DỪNG ở mọi bước | 1.1, 1.4a | Dùng bàn phím thử đủ mọi hành vi ở mục 1.1 và 1.4a | Bắt buộc |
+| 2 | Code theo thiết kế, chạy trên laptop: controller, 5 nút, phiên, tiếng píp, bảng lỗi 1–5, ĐỌC LẠI cả trang, LÙI 10 S, TẠM DỪNG ở mọi bước | 1.1, 1.4a | Dùng bàn phím thử đủ mọi hành vi ở mục 1.1 và 1.4a | Bắt buộc |
 | 3 | Sắp thứ tự đọc cho trang nhiều cột | 1.2 (WP2) | Trang nhiều cột đọc đúng thứ tự | Bắt buộc |
-| 4 | Lên Pi: camera, 4 nút GPIO, loa, LED, giá đỡ ở khoảng cách cố định | 1.1, 1.2 | Bấm nút trên thiết bị là nghe đọc, không cần laptop | Bắt buộc |
+| 4 | Lên Pi: camera, 5 nút GPIO, loa, LED, giá đỡ ở khoảng cách cố định | 1.1, 1.2 | Bấm nút trên thiết bị là nghe đọc, không cần laptop | Bắt buộc |
 | 5 | Chụp dataset bằng camera thiết bị (mọi góc cùng một khoảng cách); chọn ngưỡng ảnh mờ | 1.4a, 1.4b1 | Đủ ảnh để đo; có ngưỡng độ nét | Bắt buộc |
 | 6 | Đánh giá khách quan trên Pi | 1.4b1 | Có đủ số cho bảng chỉ tiêu | Bắt buộc |
 | 7 | Mô hình hoá: UML (use case, component, sequence, state machine) + SystemC, so sánh với số đo thật | 1.3 | Có sơ đồ và kết quả mô phỏng | Bắt buộc |
@@ -144,7 +148,7 @@ prj18-reader/                  ← repo GitHub
 ├── .gitignore
 ├── requirements.txt
 ├── config.yaml
-├── code/                      # main.py (chạy sản phẩm), controller.py (4 nút, phiên, lỗi),
+├── code/                      # main.py (chạy sản phẩm), controller.py (5 nút, phiên, lỗi),
 │                              # capture, pipeline, preprocess, ocr, layout (thứ tự đọc),
 │                              # textproc, tts, player,
 │                              # audio_out, feedback (píp), prompts (câu báo lỗi), config,
@@ -158,7 +162,7 @@ prj18-reader/                  ← repo GitHub
 │   └── results/
 ├── tools/                     # make_pages.py, make_hard_pages.py, build_metadata.py,
 │                              # rename_photos.py, read_processed.py (test nhanh: đọc ảnh đã xử lý ra loa laptop),
-│                              # hw_test.py (test 4 nút, LED trạng thái, đèn trên Pi)
+│                              # hw_test.py (test 5 nút và đèn trên Pi)
 ├── modeling/
 │   ├── uml/                   # sequence.puml
 │   └── systemc/               # (trống)
@@ -239,7 +243,7 @@ Quy ước:
 - Sau mỗi thay đổi ở `controller.py`, `player.py`, `pipeline.py`: chạy `python eval/test_controller.py`, phải ra ALL PASS.
 - Tham số theo ngôn ngữ (gói OCR, giọng Piper), camera và kiểu nút **khai báo trong `config.yaml`**, không viết cứng trong code: `camera_source: file | webcam | picamera`, `input: keyboard | gpio`.
 - Pi 5 **không dùng `RPi.GPIO`**. Phải dùng `gpiozero` (backend `lgpio`).
-- Mọi code tạo nút/LED/đèn bằng gpiozero phải lấy pin factory từ `code/gpio_chip.py` (`gpio_chip.pin_factory(cfg)`), không dùng factory mặc định: trên Pi của nhóm, chip của header là `/dev/gpiochip15` (`pinctrl-rp1`) và bản gpiozero của Raspberry Pi chỉ mở chip 4 hoặc 0 (`docs/nhat-ky-loi.md` E13). Chân GPIO (cả `status_led`, `light`) và `gpio.chip` khai báo trong mục `gpio:` của `config.yaml`. Sau mỗi thay đổi ở `input_gpio.py`, `gpio_chip.py`: chạy `python eval/test_gpio.py` (ALL PASS).
+- Mọi code tạo nút/LED/đèn bằng gpiozero phải lấy pin factory từ `code/gpio_chip.py` (`gpio_chip.pin_factory(cfg)`), không dùng factory mặc định: trên Pi của nhóm, chip của header là `/dev/gpiochip15` (`pinctrl-rp1`) và bản gpiozero của Raspberry Pi chỉ mở chip 4 hoặc 0 (`docs/nhat-ky-loi.md` E13). Chân GPIO (5 nút, `light`) và `gpio.chip` khai báo trong mục `gpio:` của `config.yaml`. Sau mỗi thay đổi ở `input_gpio.py`, `gpio_chip.py`: chạy `python eval/test_gpio.py` (ALL PASS).
 - Camera Module 3 chỉ chạy với thư viện **Picamera2** bản mới. Chụp ở độ phân giải đầy đủ 4608 × 2592; **không bật chế độ HDR** khi chụp trang, vì HDR chỉ cho ảnh tối đa 3 MP.
 - Toàn bộ xử lý phải **offline**: không gọi API hay dịch vụ cloud nào.
 - Với tiếng Việt, chuẩn hoá Unicode **NFC** trước khi so sánh hoặc đọc.

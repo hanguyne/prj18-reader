@@ -1,5 +1,5 @@
 """
-controller.py - the "brain" of the reader: 4 buttons, one session per photo.
+controller.py - the "brain" of the reader: 5 buttons, one session per photo.
 
 Design: CLAUDE.md 1.1 (buttons, session) and 1.4a (beep, error table).
 
@@ -15,7 +15,10 @@ Buttons (events from input_keyboard.py or input_gpio.py)
     pause     READING: stop/continue the sound at once
               CAPTURING/PROCESSING: pause after the current step / continue
               otherwise: nothing (no beep)
-    repeat    READING or DONE: go back about tts.rewind_s (10 s) and read on (un-pause);
+    repeat    READING or DONE: read the whole page again from the start (un-pause)
+              CAPTURING/PROCESSING: nothing (no beep)
+              IDLE: error 5 "Chưa có trang nào"
+    back      READING or DONE: go back about tts.rewind_s (10 s) and read on (un-pause);
               from DONE it goes back from the end of the page
               CAPTURING/PROCESSING: nothing (no beep)
               IDLE: error 5 "Chưa có trang nào"
@@ -177,9 +180,12 @@ class Controller:
                     self.cv.notify_all()
                     self.beep()
                 # IDLE / DONE: nothing to pause -> no beep
-            elif ev == "repeat":
+            elif ev in ("repeat", "back"):
                 if st in (READING, DONE) and self.session and self.session.sentences:
-                    self.player.rewind(self.cfg["tts"].get("rewind_s", 10))
+                    if ev == "repeat":
+                        self.player.restart()                                   # whole page again
+                    else:
+                        self.player.rewind(self.cfg["tts"].get("rewind_s", 10))  # back about 10 s
                     self.set_state(READING)
                     self.beep()
                 elif st == IDLE:

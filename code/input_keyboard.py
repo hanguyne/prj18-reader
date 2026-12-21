@@ -1,7 +1,7 @@
 """
-input_keyboard.py - the keyboard pretends to be the 4 buttons (laptop).
+input_keyboard.py - the keyboard pretends to be the 5 buttons (laptop).
 
-    for event in keyboard_events():   # "capture", "pause", "repeat", "speed", "quit"
+    for event in keyboard_events():   # "capture", "pause", "back", "repeat", "speed", "quit"
         ...
 
 Keys work without Enter (Linux/macOS terminal). Run in a real terminal,
@@ -9,7 +9,7 @@ not in the "Run" panel of an IDE.
 """
 import sys
 
-KEYS = {"c": "capture", "p": "pause", "r": "repeat", "s": "speed", "q": "quit"}
+KEYS = {"c": "capture", "p": "pause", "b": "back", "r": "repeat", "s": "speed", "q": "quit"}
 
 
 def keyboard_events(keys=KEYS):

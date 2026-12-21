@@ -55,7 +55,7 @@ def draw_photo(path, lines, with_page=True):
 
 
 def rewind_math(check):
-    """Player.rewind() with sentences of known length (no sound card, no Piper).
+    """Button LÙI 10 S: Player.rewind() with sentences of known length (no sound card, no Piper).
     6 sentences of 4 s each (at speed 1.0); 10 s back -> start of the sentence playing 10 s ago."""
     from player import Player
 
@@ -143,7 +143,7 @@ def main():
 
     beeps.clear()
     ctl.handle("repeat")
-    check("ĐỌC LẠI sau khi đọc xong -> lùi 10 s từ cuối trang, đọc tiếp + píp (trang < 10 s: về câu đầu)",
+    check("ĐỌC LẠI sau khi đọc xong -> đọc lại từ đầu + píp",
           ctl.state == "READING" and beeps == ["READING"] and ctl.player.i == 0)
 
     time.sleep(0.3)
@@ -158,8 +158,18 @@ def main():
 
     ctl.handle("pause")
     ctl.handle("repeat")
-    check("ĐỌC LẠI khi đang tạm dừng -> bỏ tạm dừng, lùi về câu đầu (trang < 10 s)",
-          not ctl.player.paused and ctl.player.i == 0)
+    check("ĐỌC LẠI khi đang tạm dừng -> bỏ tạm dừng, đọc từ đầu", not ctl.player.paused and ctl.player.i == 0)
+
+    assert wait(lambda: ctl.state == "DONE")
+    beeps.clear()
+    ctl.handle("back")
+    check("LÙI 10 S sau khi đọc xong -> lùi từ cuối trang, đọc tiếp + píp (trang < 10 s: về câu đầu)",
+          ctl.state == "READING" and beeps == ["READING"] and ctl.player.i == 0)
+    ctl.handle("pause")
+    beeps.clear()
+    ctl.handle("back")
+    check("LÙI 10 S khi đang tạm dừng -> bỏ tạm dừng + píp",
+          not ctl.player.paused and beeps == ["READING"])
 
     beeps.clear()
     s0 = ctl.player.speed
@@ -180,6 +190,8 @@ def main():
     n_said = len(said)
     ctl.handle("repeat")
     check("ĐỌC LẠI khi đang xử lý -> không làm gì, không píp", beeps == [] and len(said) == n_said)
+    ctl.handle("back")
+    check("LÙI 10 S khi đang xử lý -> không làm gì, không píp", beeps == [] and len(said) == n_said)
 
     first = ctl.session
     ctl.handle("capture")
@@ -196,6 +208,9 @@ def main():
     said.clear()
     ctl.handle("repeat")
     check("ĐỌC LẠI sau khi lỗi -> lỗi 5", said == [5])
+    said.clear()
+    ctl.handle("back")
+    check("LÙI 10 S sau khi lỗi -> lỗi 5", said == [5])
 
     cfg["image_path"] = str(tmp / "page.jpg")
     cfg["capture"]["blur_threshold"] = 1e9
