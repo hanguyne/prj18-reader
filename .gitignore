@@ -11,6 +11,7 @@ models/
 dataset/en/
 dataset/vi/
 dataset/pages/
+dataset/tables/*.png
 dataset/Raw Image*/
 dataset/unused_zip_source/
 *.jpg

@@ -1,0 +1,43 @@
+{
+ "page_id": "en_t06",
+ "lang": "en",
+ "blocks": [
+  {
+   "para": "Quick Reference"
+  },
+  {
+   "para": "The Moon is about 384,400 kilometres from the Earth. Light reflected from its surface takes a little more than 1.2 seconds to reach us, which means that we always see the Moon as it was a moment ago."
+  },
+  {
+   "table": [
+    [
+     "Button",
+     "What it does"
+    ],
+    [
+     "Capture",
+     "Take a photo and start reading"
+    ],
+    [
+     "Pause",
+     "Stop and continue"
+    ],
+    [
+     "Back",
+     "Go back ten seconds"
+    ],
+    [
+     "Repeat",
+     "Read the whole page again"
+    ],
+    [
+     "Speed",
+     "Slow, normal or fast"
+    ]
+   ]
+  },
+  {
+   "para": "Bread is one of the oldest prepared foods. Flour, water, salt and yeast are mixed, left to rise for several hours, shaped, and baked in a hot oven until the crust turns golden brown."
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "page_id": "en_t01",
+ "lang": "en",
+ "blocks": [
+  {
+   "para": "Reading Aids Compared"
+  },
+  {
+   "para": "The history of printing began long before the invention of the modern press. Early scribes copied manuscripts by hand, and each copy carried small differences from the original. When movable type appeared, the same page could be reproduced hundreds of times without a single change."
+  },
+  {
+   "table": [
+    [
+     "Feature",
+     "Braille display",
+     "Camera reader"
+    ],
+    [
+     "Input",
+     "Text files sent from a computer or phone",
+     "Any printed page placed under the camera"
+    ],
+    [
+     "Output",
+     "Raised dots under the fingers",
+     "Speech from a small speaker"
+    ],
+    [
+     "Learning time",
+     "Months to read Braille fluently",
+     "A few minutes to learn four buttons"
+    ],
+    [
+     "Price",
+     "High, because of many small moving pins",
+     "Low, built from common parts"
+    ]
+   ]
+  },
+  {
+   "para": "A reading device for people who cannot see must solve several problems at once. It has to find the page, straighten the image, recognize the words, and speak them in the right order, all within a few seconds of a button press."
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "page_id": "en_t05",
+ "lang": "en",
+ "blocks": [
+  {
+   "para": "Common Problems and Fixes"
+  },
+  {
+   "table": [
+    [
+     "Problem",
+     "Likely cause",
+     "What to do"
+    ],
+    [
+     "The device says no page was found",
+     "The page is not fully inside the photo or lies on a white table",
+     "Place the whole page on the dark mat and press capture again"
+    ],
+    [
+     "Words are read in a strange order",
+     "The page has several columns or a table without lines",
+     "Hold the page straight; tables with lines are read cell by cell"
+    ],
+    [
+     "The voice stops in the middle",
+     "The pause button was pressed by accident",
+     "Press pause once more to continue from the same place"
+    ],
+    [
+     "Nothing is heard at all",
+     "The speaker is switched off or not connected",
+     "Check the speaker cable and the volume knob"
+    ]
+   ]
+  }
+ ]
+}

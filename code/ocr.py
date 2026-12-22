@@ -6,6 +6,9 @@ ocr_words()  every word with its box and confidence -> layout.py puts the
              words in reading order itself (columns, page number removed ...).
 page_text()  chooses one of the two with  layout.method  in config.yaml
              (xycut = layout.py, tesseract = Tesseract's own order).
+             With  table.enabled: true  it first looks for tables with ruling
+             lines (table.py); a page with a table is read cell by cell, a page
+             without one exactly as before.
 
 Which trained model ("tessdata") is used  (ocr.tessdata in config.yaml):
     apt   the files installed by apt (Ubuntu/Pi OS: the "fast" models)
@@ -74,6 +77,15 @@ def page_text(img, cfg, lang=None):
         os.environ["OMP_THREAD_LIMIT"] = str(oc["threads"])
     method = cfg.get("layout", {}).get("method", "tesseract")
     t = time.perf_counter()
+    t_table = None
+    if (cfg.get("table") or {}).get("enabled"):        # tables with ruling lines: cell by cell (table.py)
+        from table import read_with_tables
+        paras, tinfo = read_with_tables(
+            img, cfg, lambda im: ocr_words(im, tess_lang, oc["oem"], oc["psm"], tdir))
+        if paras is not None:
+            tinfo["t_ocr"] = time.perf_counter() - t
+            return "\n".join(paras), tinfo
+        t_table = tinfo["t_table_s"]                    # no table: read the page as before
     if method == "tesseract":
         text = ocr_text(img, tess_lang, oc["oem"], oc["psm"], tdir)
         info = {}
@@ -81,6 +93,8 @@ def page_text(img, cfg, lang=None):
         words = ocr_words(img, tess_lang, oc["oem"], oc["psm"], tdir)
         paras, info = order_words(words, img.shape, cfg.get("layout", {}))
         text = "\n".join(paras)
+    if t_table is not None:
+        info["tables"], info["t_table_s"] = 0, t_table
     info["t_ocr"] = time.perf_counter() - t
     return text, info
 

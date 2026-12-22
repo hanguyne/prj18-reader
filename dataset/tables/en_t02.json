@@ -1,0 +1,58 @@
+{
+ "page_id": "en_t02",
+ "lang": "en",
+ "blocks": [
+  {
+   "para": "Library Opening Hours"
+  },
+  {
+   "table": [
+    [
+     "Room",
+     "Monday",
+     "Wednesday",
+     "Friday"
+    ],
+    [
+     "Reading room",
+     "08:00 - 20:00",
+     "08:00 - 20:00",
+     "08:00 - 17:00"
+    ],
+    [
+     "Computer lab",
+     "09:00 - 18:00",
+     "09:00 - 18:00",
+     "closed"
+    ],
+    [
+     "Audio books",
+     "10:00 - 16:00",
+     "closed",
+     "10:00 - 16:00"
+    ],
+    [
+     "Group study",
+     "13:00 - 21:00",
+     "13:00 - 21:00",
+     "13:00 - 19:00"
+    ],
+    [
+     "Help desk",
+     "08:30 - 17:30",
+     "08:30 - 17:30",
+     "08:30 - 12:00"
+    ],
+    [
+     "Printing",
+     "08:00 - 19:00",
+     "08:00 - 19:00",
+     "08:00 - 16:00"
+    ]
+   ]
+  },
+  {
+   "para": "Optical character recognition works best on clean, high-contrast images. Shadows, blur and a tilted page all increase the number of mistakes that the recognizer makes, so most systems spend a surprising amount of effort on preparing the image before any letter is read."
+  }
+ ]
+}

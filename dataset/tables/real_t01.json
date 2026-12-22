@@ -1,0 +1,13 @@
+{"page_id": "real_t01", "lang": "en",
+ "note": "real phone photo of a printed page (captures/test.jpeg, 21/12/2026), printed on both sides; answer typed by hand",
+ "blocks": [
+  {"para": "Device flexibility: can be accessed via a wide variety of devices (smartphones, tablets, smart TVs as long as the Internet connection is available)."},
+  {"para": "(Bảng so sánh đính kèm trong bài làm)"},
+  {"table": [
+   ["Feature", "IPTV", "OTT"],
+   ["Network type", "Managed / Private IP network controlled by a provider.", "Public Internet."],
+   ["Quality control", "High QoS due to dedicated network bandwidth.", "Varies based on the user's general internet speed and congestion."],
+   ["Access device", "Require a specific Set-Top-Box provided by the ISP.", "Any Internet-connected device via apps/web."],
+   ["Content provider", "Telecom service provider (VNPT, Viettel).", "Third-party platforms independent of the ISP (Netflix)."],
+   ["Service scope", "Tied to a specific home broadband subscription.", "Anywhere if has Internet connection."]]}
+ ]}

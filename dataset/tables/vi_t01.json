@@ -1,0 +1,44 @@
+{
+ "page_id": "vi_t01",
+ "lang": "vi",
+ "blocks": [
+  {
+   "para": "So sánh hai cách đọc tài liệu"
+  },
+  {
+   "para": "Hà Nội có lịch sử hơn một nghìn năm, với những con phố cổ mang tên các nghề thủ công truyền thống như Hàng Bạc, Hàng Đường hay Hàng Mã. Mỗi buổi sáng, người dân thường tập thể dục quanh Hồ Hoàn Kiếm trước khi bắt đầu một ngày làm việc."
+  },
+  {
+   "table": [
+    [
+     "Tiêu chí",
+     "Màn hình chữ nổi",
+     "Máy đọc dùng camera"
+    ],
+    [
+     "Đầu vào",
+     "Tệp văn bản gửi từ máy tính",
+     "Trang in đặt dưới camera"
+    ],
+    [
+     "Đầu ra",
+     "Các chấm nổi dưới đầu ngón tay",
+     "Giọng đọc phát ra từ loa"
+    ],
+    [
+     "Thời gian học",
+     "Nhiều tháng để đọc thành thạo",
+     "Vài phút để làm quen với các nút"
+    ],
+    [
+     "Giá thành",
+     "Cao vì có nhiều chi tiết nhỏ",
+     "Thấp vì dùng linh kiện phổ biến"
+    ]
+   ]
+  },
+  {
+   "para": "Phở là món ăn quen thuộc của người Việt. Nước dùng được ninh từ xương bò trong nhiều giờ cùng quế, hồi và gừng nướng, sau đó chan lên bánh phở mềm với thịt bò thái mỏng và hành lá."
+  }
+ ]
+}

@@ -57,6 +57,11 @@ layout:                           # reading order (WP2), code/layout.py
   col_gap_factor: 0.8
   para_gap: 0.8                   # vertical gap > 0.8 x letter height = new paragraph
   min_line_conf: 30               # lines below this confidence with <= 3 letters are junk
+table:                            # tables with ruling lines, read cell by cell (code/table.py, docs/nhat-ky-loi.md E15)
+  enabled: true                   # false = read tables line by line as before (cells get mixed)
+  style: header                   # header = header row once, then "column name: cell" in every row
+                                  # cells  = only the cells of each row, one after another
+                                  # (a page without a table is read exactly as before; finding tables ~0.05 s)
 
 textproc:
   max_chars: 220                  # longer sentences are cut at ; or ,

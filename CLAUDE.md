@@ -111,7 +111,13 @@ Sản phẩm phải được đánh giá theo hai cách: **khách quan** (máy �
    - **Thiết kế (18/12):** `language: auto` trong `config.yaml` (`en` hoặc `vi` = cố định, không đoán, như trước). `lang_detect.mode: one_pass` (OCR một lần bằng `vie+eng`, đoán ngôn ngữ từ chính văn bản đó) hoặc `two_pass` (đoán xong OCR lại bằng đúng ngôn ngữ). Đoán bằng `code/langid.py`: **tỉ lệ từ có chữ/dấu riêng của tiếng Việt** (ă â ê ô ơ ư đ và năm dấu thanh) trên tổng số từ; từ `vi_threshold` trở lên là tiếng Việt. Ít hơn `min_words` từ thì không chắc chắn và dùng `lang_detect.default`. Không chắc chắn không phải lỗi mới. Controller nạp sẵn cả hai giọng Piper, mỗi phiên chọn giọng theo ngôn ngữ đoán được (`Player.load(..., tts=)`). Đo bằng `eval/eval_langid.py` (độ đúng của việc đoán, CER và thời gian OCR của từng chế độ, ngưỡng); `eval/test_langid.py` kiểm tra logic. `vi_threshold` hiện là **giá trị tạm**, chọn lại bằng số đo trên dataset.
 3. **Đọc được trang đặt quay ở mọi góc (0–360°).** Đề chỉ yêu cầu deskew, nên đây là phần mở rộng. Cần: thêm bước nhận biết chiều chữ bằng Tesseract OSD (0/90/180/270°) giữa bước làm sạch ảnh và OCR; mở rộng deskew lên ±45°; sắp 4 góc trang theo hướng quanh tâm thay vì theo tổng x + y; chụp thêm ảnh quay 90/180/270° và vài góc lẻ để đo. OSD không chắc chắn thì giữ 0° và chạy tiếp (không có lỗi mới; trang không chữ vẫn rơi vào Lỗi 4). Phải đo lại TTFA vì OSD làm tăng thời gian.
 
-Không có mục innovation riêng: trong báo cáo, trình bày mục 2 (tự nhận diện ngôn ngữ) và/hoặc mục 3 (đọc mọi góc) làm tính năng innovation.
+4. **Đọc bảng có đường kẻ theo từng ô** (thêm 22/12; mở rộng của WP2). Trước đây bảng bị đọc theo dòng ảnh, chữ hai ô cạnh nhau trộn vào nhau và đường kẻ bị đọc thành `|` (`docs/nhat-ky-loi.md` E15).
+   - **Thiết kế (22/12):** `code/table.py`, bật/tắt bằng `table.enabled` trong `config.yaml`. Tìm đường kẻ ngang/dọc bằng phép mở hình thái (đường kẻ dài và mảnh, chữ thì ngắn); một nhóm đường kẻ là bảng khi có ≥ 2 hàng, số ô mỗi hàng đều đặn (≥ 2) và trong ô là giấy sáng; hàng = giữa hai đường kẻ ngang, ô = giữa các đường kẻ dọc cắt qua hàng đó (ô gộp trong một hàng vẫn đúng). Xoá đường kẻ rồi OCR **một lần** cả trang (`image_to_data`), gán từng từ vào ô theo tâm của từ; chữ ngoài bảng giữ thứ tự cũ (Tesseract hoặc `layout.py`), xếp trước/giữa/sau các bảng theo chiều dọc.
+   - **Cách đọc** (`table.style`): `header` (mặc định) đọc hàng tiêu đề một lần, rồi mỗi hàng đọc ô đầu, sau đó "tên cột: nội dung ô" ("Network type. IPTV: Managed network. OTT: Public Internet."); hàng gộp nằm trên hàng tiêu đề được đọc trước. `cells` chỉ đọc lần lượt các ô.
+   - **Trang không có bảng đọc y hệt trước** (không có lỗi mới). Bảng không kẻ dòng chưa hỗ trợ: vẫn đọc theo dòng như cũ.
+   - **Đo:** `tools/make_table_pages.py` tạo 7 trang bảng có đáp án (bản sạch và bản giả ảnh chụp) trong `dataset/tables/`; `eval/eval_tables.py` so bật/tắt (tỉ lệ ô đọc nguyên vẹn, thứ tự, số `|`, thời gian); `eval/test_table.py` kiểm tra logic.
+
+Không có mục innovation riêng: trong báo cáo, trình bày mục 2 (tự nhận diện ngôn ngữ), mục 3 (đọc mọi góc) và/hoặc mục 4 (đọc bảng theo ô) làm tính năng innovation.
 
 ### 1.5 Phương hướng: thứ tự công việc
 
@@ -149,7 +155,7 @@ prj18-reader/                  ← repo GitHub
 ├── requirements.txt
 ├── config.yaml
 ├── code/                      # main.py (chạy sản phẩm), controller.py (5 nút, phiên, lỗi),
-│                              # capture, pipeline, preprocess, ocr, layout (thứ tự đọc),
+│                              # capture, pipeline, preprocess, ocr, layout (thứ tự đọc), table (đọc bảng theo ô),
 │                              # textproc, tts, player,
 │                              # audio_out, feedback (píp), prompts (câu báo lỗi), config,
 │                              # metrics, input_keyboard, input_gpio, gpio_chip (chọn chip GPIO);
@@ -158,9 +164,10 @@ prj18-reader/                  ← repo GitHub
 ├── eval/
 │   ├── eval_accuracy.py, summarize.py, reading_order.py, compare_layout.py,
 │   │   test_controller.py, test_page_finder.py, compare_page_finder.py,
-│   │   test_shear.py, compare_shear.py, eval_langid.py, test_langid.py, test_gpio.py
+│   │   test_shear.py, compare_shear.py, eval_langid.py, test_langid.py, test_gpio.py,
+│   │   eval_tables.py, test_table.py
 │   └── results/
-├── tools/                     # make_pages.py, make_hard_pages.py, build_metadata.py,
+├── tools/                     # make_pages.py, make_hard_pages.py, make_table_pages.py, build_metadata.py,
 │                              # rename_photos.py, read_processed.py (test nhanh: đọc ảnh đã xử lý ra loa laptop),
 │                              # hw_test.py (test 5 nút và đèn trên Pi)
 ├── modeling/
@@ -174,6 +181,8 @@ prj18-reader/                  ← repo GitHub
 │   ├── ground_truth/          # en_p01–p11.txt, vi_p01–p09.txt
 │   ├── en/                    # 32 ảnh en_pXX_L*_A*.jpg
 │   ├── vi/                    # (trống)
+│   ├── tables/                # trang bảng sinh bằng code: <id>.json (đáp án, lên GitHub), <id>.png, <id>_photo.jpg
+│   │                          # (tạo lại bằng tools/make_table_pages.py); real_t01.jpg/.json (ảnh thật, đáp án gõ tay)
 │   ├── Raw Image/             # 24 ảnh gốc từ điện thoại
 │   ├── metadata.csv, pages.csv, pages_en.csv, pages_vi.csv
 │   ├── shotlist_en.csv/.md, shotlist_vi.csv/.md
@@ -240,6 +249,7 @@ Quy ước:
 - Mỗi bước pipeline là **một hàm riêng** (`code/pipeline.py`): `find_page()` → `sharpness()` → `clean_page()` → `read_text()` (OCR + thứ tự đọc; mặc định Tesseract tự sắp, `layout.method: xycut` dùng `layout.py`) → `to_sentences()`. `controller.py` chạy từng bước, kiểm tra lỗi theo bảng ở mục 1.4a và dừng/tạm dừng giữa hai bước. Nút được xử lý ở `Controller.handle()`.
 - **Bộ tìm trang** (`preprocess.py`) chọn bằng `preprocess.page_finder` trong `config.yaml`: `v2` (đang thử từ 18/12/2026) hoặc `v1` (bản cũ, giữ nguyên để quay lại). Sau mỗi thay đổi ở `preprocess.py`: chạy `python eval/test_page_finder.py` (phải ra ALL PASS); đo trước/sau trên ảnh thật bằng `python eval/compare_page_finder.py`.
 - **Bước `shear`** (`preprocess.py`, sau `deskew`; đang thử từ 18/12/2026): kéo thẳng chữ nghiêng không đều (góc đổi theo chiều cao trang). Tự đo góc 8 dải ngang, không dùng Tesseract; chỉ sửa khi đo đáng tin và góc đổi ≥ 0,3°, nếu không thì giữ ảnh nguyên (không có lỗi mới). Bật/tắt bằng cách thêm/bỏ `shear` trong `preprocess.steps`. Sau mỗi thay đổi ở đây: chạy `python eval/test_shear.py` (ALL PASS) và đo bằng `python eval/compare_shear.py`. Lý do, số đo, tiêu chí giữ/bỏ: `docs/nhat-ky-loi.md` (E9, mục 8).
+- **Đọc bảng** (`code/table.py`, gọi từ `ocr.page_text()` khi `table.enabled: true`; từ 22/12/2026): trang không có bảng phải cho đúng chữ như khi tắt. Sau mỗi thay đổi ở `table.py` hoặc `ocr.py`: chạy `python eval/test_table.py` (ALL PASS) và đo bằng `python eval/eval_tables.py`. Thiết kế: mục 1.4c, việc 4; lý do và số đo: `docs/nhat-ky-loi.md` (E15, mục 14).
 - Sau mỗi thay đổi ở `controller.py`, `player.py`, `pipeline.py`: chạy `python eval/test_controller.py`, phải ra ALL PASS.
 - Tham số theo ngôn ngữ (gói OCR, giọng Piper), camera và kiểu nút **khai báo trong `config.yaml`**, không viết cứng trong code: `camera_source: file | webcam | picamera`, `input: keyboard | gpio`.
 - Pi 5 **không dùng `RPi.GPIO`**. Phải dùng `gpiozero` (backend `lgpio`).

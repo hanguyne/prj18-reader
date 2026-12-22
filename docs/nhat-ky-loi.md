@@ -25,6 +25,8 @@ Lưu ý trung thực: các số đo trong file này là **đo nhanh trên một 
 | E13 | 20/12 | Trên Pi, mọi code dùng nút/LED (`gpiozero`) báo `PinFactoryFallback: Falling back from lgpio: 'can not open gpiochip'` rồi `RuntimeError: Cannot determine SOC peripheral base address` | Kernel 6.12.115 đánh số chip GPIO từ 11: chip của 40 chân header (`pinctrl-rp1`) là `/dev/gpiochip15`, không có `gpiochip0`/`gpiochip4`. gpiozero (bản `2.0.1-0+rpt1`) chỉ mở chip 4 hoặc 0, bỏ qua tham số `chip` | ĐÃ SỬA 20/12: `code/gpio_chip.py`, `gpio.chip: auto`; chạy đạt trên Pi bằng `tools/hw_test.py` (mục 12) |
 | E14 | 21/12 | Chân GPIO18 không dùng làm nút được: `pinctrl get 18` báo `GPIO18 = output` | Cấu hình cũ trên Pi `dtoverlay=sc16is752-spi1,int_pin=24` (chip mở rộng UART qua SPI1) giữ GPIO18 làm chân chọn chip SPI1 và GPIO24 làm chân ngắt; Pi không cắm board này | ĐÃ SỬA 21/12: tắt dòng đó trong `/boot/firmware/config.txt` (mục 13) |
 
+| E15 | 21/12 | Trang có bảng (`captures/test.jpeg`): chữ hai ô cạnh nhau trộn vào nhau ("Network Managed / Private IP network Public Internet. type controlled by a provider."), hàng tiêu đề mất, đường kẻ đọc thành `\|`; trang in hai mặt còn sinh chữ rác | Tesseract và `layout.py` đọc theo **dòng ảnh**, một dòng ảnh cắt ngang nhiều ô; `layout.py` chỉ xử lý cột, không xử lý bảng. Chữ rác: CLAHE làm đậm chữ mặt sau | ĐÃ SỬA 22/12 phần bảng: `code/table.py`, `table.enabled: true` (mục 14). Phần CLAHE: chờ quyết định |
+
 Lỗi phát hiện lúc viết code (đã sửa): xem mục 4.
 
 ## 2. Chi tiết từng lỗi
@@ -313,3 +315,55 @@ Sau khi khởi động lại: `pinctrl get 18` báo `GPIO18 = none` (chân rản
 **Sau đó (22/12).** Thiết kế đổi thành 5 nút; nút ĐỌC LẠI dùng **GPIO24** (không dùng GPIO18). GPIO24 rảnh cũng nhờ đã tắt dòng cấu hình này, nên **không được bật lại** dòng `sc16is752-spi1` nếu còn dùng nút ở GPIO24.
 
 **Ý nghĩa cho báo cáo (HW–SW co-design):** trước khi chọn chân GPIO phải kiểm tra cấu hình hệ thống (`pinctrl get <chân>`, các dòng `dtoverlay` trong `config.txt`); một overlay cũ có thể giữ chân mà không báo lỗi gì.
+
+## 14. E15: bảng bị đọc lẫn giữa các ô, thêm đọc bảng theo ô (22/12/2026)
+
+**Hiện tượng (21/12).** Ảnh `captures/test.jpeg` (trang in hai mặt, có bảng 3 cột × 6 hàng có đường kẻ). Chữ đọc ra:
+`Network Managed / Private IP network Public Internet. type controlled by a provider.`, tức là dòng 1 của ba ô rồi mới đến dòng 2. Hàng tiêu đề `Feature | IPTV | OTT` mất; đường kẻ đọc thành `|`; ô `High QoS…` bị đẩy xuống cuối.
+
+**Nguyên nhân.** Tesseract (và `layout.py`) ghép chữ theo **dòng ảnh**. Trong bảng, một dòng ảnh cắt ngang mọi ô của hàng, nên chữ các ô trộn vào nhau. `layout.py` chỉ tách **cột văn bản** (khe trắng rộng), còn bảng có đường kẻ thay cho khe trắng. Dataset cũ không có trang nào có bảng, nên chưa từng đo trường hợp này.
+
+**Cách sửa (22/12): `code/table.py`.** Ý tưởng, mỗi bước một việc:
+1. Tìm đường kẻ: nhị phân hoá thích nghi, rồi **phép mở** với nhân dài và dẹt (ngang) hoặc cao và hẹp (dọc). Chữ ngắn nên biến mất, chỉ đường kẻ còn lại. Bỏ vùng **dày** (ô tô màu đậm, nền tối cạnh mép trang) vì đường kẻ thì mảnh.
+2. Một nhóm đường kẻ là **bảng** khi có ≥ 2 hàng, số ô mỗi hàng đều đặn (≥ 2, ít nhất nửa số hàng giống nhau) và ≥ 70% ô có nền giấy sáng. Ba điều kiện này loại được mép trang, khung quanh một đoạn văn, ảnh chụp, biểu mẫu chỉ có đường kẻ ngang.
+3. Hàng = giữa hai đường kẻ ngang; ô = giữa các đường kẻ dọc **cắt qua hàng đó**, nên hàng tiêu đề gộp (một ô dài) vẫn đúng.
+4. Xoá các đường kẻ (chỉ những điểm gần biên hàng/ô, để không xoá nhầm chữ "I"), rồi OCR **một lần** cả trang bằng `image_to_data`.
+5. Gán từ vào ô theo tâm của từ; chữ ngoài bảng giữ thứ tự cũ, xếp trước/giữa/sau các bảng.
+6. Đọc: hàng tiêu đề một lần, rồi mỗi hàng "ô đầu. tên cột: nội dung." (`table.style: header`).
+
+Trang không có bảng đọc **y hệt** trước (kiểm tra trong `eval/test_table.py`, T8). Bảng không kẻ dòng chưa hỗ trợ.
+
+**Dữ liệu đo.** `tools/make_table_pages.py` tạo 7 trang bảng có đáp án (6 tiếng Anh, 1 tiếng Việt: bảng 2–4 cột, hai bảng một trang, hàng tiêu đề gộp, hàng tiêu đề tô xám + viền dày, bảng hẹp, ô 3 dòng), mỗi trang một bản sạch (`.png`) và một bản giả ảnh chụp (`_photo.jpg`: nền tối, phối cảnh, xoay ±6°, sáng lệch một bên, hơi mờ). Thêm ảnh thật `real_t01.jpg` (= `captures/test.jpeg`) với đáp án gõ tay. Đo bằng `eval/eval_tables.py`:
+- **cells**: tỉ lệ ô tìm thấy **nguyên vẹn** trong chữ đọc ra (các từ của ô liền nhau, giống ≥ 80%);
+- **order**: đoạn văn + ô theo đúng thứ tự (chuỗi tăng dài nhất / tổng, như `reading_order.py`);
+- số ký tự `|`, thời gian OCR.
+
+**Số đo trên laptop (22/12)**, file `eval/results/tables_compare_clahe.csv` (cấu hình hiện tại, có `clahe`) và `eval/results/tables_compare_noclahe.csv` (`preprocess.steps=[page, deskew, shear, light]`):
+
+| Ảnh | Cấu hình | Đọc bảng | cells | order | `\|`/trang | OCR |
+|---|---|---|---|---|---|---|
+| 7 trang sạch | có `clahe` | tắt | 75,4% | 75,2% | 0,4 | 0,62 s |
+| 7 trang sạch | có `clahe` | **bật** | **99,0%** | **99,1%** | 0,0 | 0,63 s |
+| 8 ảnh chụp (7 giả + 1 thật) | có `clahe` | tắt | 33,1% | 37,5% | 1,1 | 0,68 s |
+| 8 ảnh chụp | có `clahe` | **bật** | **97,1%** | **96,7%** | 0,2 | 0,74 s |
+| 7 trang sạch | bỏ `clahe` | tắt | 75,4% | 75,2% | 0,4 | 0,59 s |
+| 7 trang sạch | bỏ `clahe` | **bật** | **99,0%** | **99,1%** | 0,0 | 0,60 s |
+| 8 ảnh chụp | bỏ `clahe` | tắt | 46,9% | 45,7% | 0,4 | 0,67 s |
+| 8 ảnh chụp | bỏ `clahe` | **bật** | **98,4%** | **98,0%** | 0,0 | 0,70 s |
+
+Ảnh thật `real_t01.jpg`, bật đọc bảng: có `clahe` cells 83,3%, order 80%; bỏ `clahe` **cells 100%, order 95%** (tắt đọc bảng: 11–17%). Phần còn sai khi có `clahe` là chữ mặt sau bị làm đậm, không phải lỗi tách ô; thêm một lý do để bỏ `clahe`. Đọc bảng làm OCR chậm thêm 0,01–0,06 s/trang trên laptop. (Lần đo thử trước đó trong môi trường của Claude, Tesseract 5.3.4, ra cùng số cho cấu hình bỏ `clahe`.)
+
+**Không báo nhầm bảng:** chạy bộ tìm bảng trên 62 ảnh không có bảng (32 ảnh en + 10 ảnh vi điện thoại, 5 trang khó `en_h*`, 15 ảnh chụp từ Pi trong `captures/`, gồm cả ảnh cắt trang sai của E5): **0 ảnh bị báo có bảng**. Thời gian tìm bảng trung bình 0,054 s/trang (đo trong môi trường của Claude, chưa có file kết quả trên laptop); **chưa đo trên Pi**.
+
+**Kiểm tra:** `eval/test_table.py` 33/33 đạt; `test_controller`, `test_langid`, `test_page_finder`, `test_shear`, `test_read_processed` vẫn ALL PASS (môi trường thử).
+
+**Lệnh chạy lại:**
+```bash
+python tools/make_table_pages.py
+python eval/test_table.py
+python eval/eval_tables.py --tag clahe
+python eval/eval_tables.py --set "preprocess.steps=[page, deskew, shear, light]" --tag noclahe
+```
+
+**Giới hạn (ghi vào báo cáo):** bảng không kẻ dòng (chỉ dùng khoảng trắng) vẫn đọc theo dòng; ô gộp **theo chiều dọc** (một ô cao hai hàng) bị tách làm hai ô; bảng bị cắt ở mép ảnh (`captures/test_layout.jpg`) không được nhận là bảng; hàng tiêu đề được coi là hàng đầu tiên có số ô phổ biến nhất.
+

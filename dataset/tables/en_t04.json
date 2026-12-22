@@ -1,0 +1,46 @@
+{
+ "page_id": "en_t04",
+ "lang": "en",
+ "blocks": [
+  {
+   "para": "Results by Lighting"
+  },
+  {
+   "para": "Streaming the speech sentence by sentence hides most of the computation time. While the first sentence is being spoken, the second and the third are already being prepared in the background."
+  },
+  {
+   "table": [
+    [
+     "Table 2. Reading quality of the device under three kinds of light"
+    ],
+    [
+     "Lighting",
+     "Straight page",
+     "Tilted 10 degrees",
+     "Tilted 20 degrees"
+    ],
+    [
+     "Even light",
+     "Very good",
+     "Very good",
+     "Good"
+    ],
+    [
+     "Light from one side",
+     "Good",
+     "Good",
+     "Fair"
+    ],
+    [
+     "Dim room",
+     "Good",
+     "Fair",
+     "Fair"
+    ]
+   ]
+  },
+  {
+   "para": "A tactile button with a raised symbol gives immediate and reliable feedback. The user does not need a screen, and a short beep confirms that the command has been received."
+  }
+ ]
+}

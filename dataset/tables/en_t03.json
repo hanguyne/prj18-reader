@@ -1,0 +1,70 @@
+{
+ "page_id": "en_t03",
+ "lang": "en",
+ "blocks": [
+  {
+   "para": "Device Test Report"
+  },
+  {
+   "para": "Neural speech synthesis converts a sentence into sound by predicting an acoustic signal from text. Small models with fewer than 20 million parameters can now run on a single-board computer without any network connection."
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Value"
+    ],
+    [
+     "Board",
+     "Raspberry Pi 5, 8 GB"
+    ],
+    [
+     "Camera",
+     "Camera Module 3 Wide, 12 megapixels"
+    ],
+    [
+     "Distance to page",
+     "About 25 centimetres"
+    ],
+    [
+     "Buttons",
+     "Five large tactile buttons"
+    ],
+    [
+     "Speaker",
+     "Small USB speaker"
+    ]
+   ]
+  },
+  {
+   "para": "When two columns share a page, a naive recognizer reads straight across both of them. The result is a stream of words that mixes unrelated sentences and is impossible to follow, even for a patient listener."
+  },
+  {
+   "table": [
+    [
+     "Test",
+     "Target",
+     "Result"
+    ],
+    [
+     "Button to beep",
+     "Below 200 ms",
+     "Passed"
+    ],
+    [
+     "Pause to silence",
+     "Below 200 ms",
+     "Passed"
+    ],
+    [
+     "First sentence heard",
+     "Below 3 seconds",
+     "Not yet on the Pi"
+    ]
+   ]
+  },
+  {
+   "para": "Latency matters as much as accuracy. A listener who waits ten seconds after pressing a button will assume that the device has stopped working, even when the answer is almost ready."
+  }
+ ]
+}

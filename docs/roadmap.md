@@ -284,6 +284,7 @@ SystemC cài trên laptop Ubuntu hoặc build thẳng trên Pi 5. Ý chính cầ
 |---|---|---|
 | Thử cấu hình Tesseract (tiếng Anh): `--oem 1`, `--psm 3/4/6`, tessdata_fast vs tessdata_best → bảng so sánh | Thảo | Bảng thí nghiệm |
 | **Layout ordering:** `image_to_data` → nhóm block/par/line → phát hiện cột (histogram chiếu dọc hoặc XY-cut) → sắp thứ tự trên-dưới, trái-phải; bỏ số trang/header; nối từ bị gạch nối cuối dòng | Thảo + Hà | `layout.py` |
+| **Bảng có đường kẻ (thêm 22/12):** tìm đường kẻ bằng phép mở hình thái → tách hàng/ô → xoá đường kẻ, OCR một lần → gán từ vào ô → đọc theo hàng "tên cột: ô" (`CLAUDE.md` 1.4c mục 4) | Hà | `table.py`, `eval_tables.py` |
 | Hậu xử lý: lọc dòng confidence thấp, tách câu; cảnh báo khi conf trung bình thấp | Hà | `textproc.py` |
 | Player: hàng đợi câu, pause/resume, đọc lại cả trang, đổi tốc độ (`length_scale`), beep phản hồi (theo mục 3.4) | Hà | `player.py` v1 |
 | UML **state machine** cho controller + player | Hà | `uml/state.puml` |
