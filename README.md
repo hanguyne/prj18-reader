@@ -1,4 +1,5 @@
 # Máy đọc trang in cho người khiếm thị
+Dataset: https://drive.google.com/drive/folders/1Ge-tdzY-5dEiDF-HlsOI_ywmMeAgZ6An?usp=drive_link
 
 *Camera-Based Reader for the Visually Impaired*, đề #18, môn Hệ thống nhúng đa phương tiện, HUST, học kỳ 20261.
 Nhóm: Nguyễn Thị Thu Hà (20233848), Bùi Thanh Thảo (20233876).
