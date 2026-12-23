@@ -1,7 +1,7 @@
 """
 test_shear.py - check the "shear" step (code/preprocess.py, docs/nhat-ky-loi.md E9, section 8).
 
-    python eval/test_shear.py          # must print ALL PASS
+    python tests/test_shear.py          # must print ALL PASS
 
 No camera and no photos are needed: pages are drawn with OpenCV. The real
 photos are measured by eval/compare_shear.py.

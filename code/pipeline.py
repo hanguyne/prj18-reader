@@ -10,11 +10,7 @@ CLAUDE.md 1.4a in pipeline order:
     clean_page(page, cfg)      -> clean image (deskew, light, clahe)
     read_text(clean, cfg)      -> text in reading order (Tesseract + layout.py), info incl. lang
     to_sentences(text, cfg)    -> [] means no text                  -> error 4
-
-process(img, cfg) runs everything at once (used by run_v0.py and tests).
 """
-import time
-
 import config
 from langid import detect
 from ocr import page_text
@@ -71,17 +67,3 @@ def read_text(clean, cfg, lang=None):
 def to_sentences(text, cfg):
     tp = cfg.get("textproc", {})
     return split_sentences(text, tp.get("max_chars", 220), tp.get("first_chunk", 0))
-
-
-def process(img, cfg, lang=None):
-    """All steps at once (no error checks)."""
-    pp = cfg["preprocess"]
-    t = time.perf_counter()
-    clean, pinfo = preprocess(img, pp["steps"], pp["long_side"], **page_opts(pp))
-    t_pre = time.perf_counter() - t
-    text, oinfo = read_text(clean, cfg, lang)
-    sentences = to_sentences(text, cfg)
-    return sentences, {"page_found": pinfo["page_found"], "skew_deg": pinfo["skew_deg"],
-                       "columns": oinfo.get("columns"), "mean_conf": oinfo.get("mean_conf"),
-                       "lang": oinfo.get("lang"),
-                       "t_pre": t_pre, "t_ocr": oinfo["t_ocr"], "text": text}

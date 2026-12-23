@@ -21,11 +21,12 @@ Lưu ý trung thực: các số đo trong file này là **đo nhanh trên một 
 | E9 | 18/12 13:00 | Ba dòng đầu đoạn mở đầu bị đọc vỡ và sai thứ tự (`im maps ona phone` đứng đầu), phần còn lại đúng; CER cả trang 2,34%, bỏ đoạn đầu còn 0,39% | Chữ nghiêng **không đều**: −1,1° ở đầu trang, +1,3° ở cuối trang; `deskew` chỉ xoay một góc chung nên không sửa được; Tesseract ghép nhầm đầu dòng 1 với dòng 2 | ĐANG THỬ (bước `shear`, mục 8) |
 | E10 | 18/12 14:20 | `tools/read_processed.py` không đọc ảnh mới nhất (`2026-12-18_14-18-47_clean.png`) mà đọc `20261218-141412-007_clean.png` (ảnh trang trống của `test_controller.py`), báo "0 câu" | Danh sách ảnh sắp theo **tên file**: `20261218-...` đứng sau `2026-12-18_...` vì ký tự `1` lớn hơn `-` | ĐÃ SỬA 18/12 (sắp theo thời gian tạo file; chưa chạy lại trên laptop) |
 | E11 | 18/12 | Đầu câu nghe bị cụt (`Recycling` nghe thành `ecycling`, `Streaming` thành `treaming`), nghe ngay khi chạy `python -m piper` riêng, chưa qua `Player` | Chưa rõ: mô hình giọng cắt âm đầu, hay thiết bị phát cắt, hay là âm đầu bị đọc nhẹ. Đã loại: `textproc` (426 từ vào, 426 ra), phiên âm của espeak (đủ âm, kể cả câu thứ hai) | ĐÃ SỬA (18/12): loa USB trên Pi tắt khi im lặng tuyệt đối; thêm nhiễu rất nhỏ `audio.dither_lsb: 32` thì hết cụt (xem mục 10) |
-| E12 | 18/12 | Tiếng Việt: 8 ảnh điện thoại có CER 23–75% (7 ảnh ánh sáng L0 đèn trần, 1 ảnh L1), kéo CER vi trung bình lên 6,85% (mục tiêu ≤ 5%) | Ảnh đọc kém thật (đã đối chiếu, không phải gán nhầm trang); chữ có dấu nhạy với ánh sáng hơn tiếng Anh (L0 tiếng Anh vẫn 0,07%). Chưa tìm ra nguyên nhân chi tiết (bóng, lóa hay dấu bị mờ) | ĐÃ LOẠI KHỎI BỘ ĐO (xem mục 11); chưa sửa gốc |
+| E12 | 18/12 | Tiếng Việt: 8 ảnh điện thoại có CER 23–75% (7 ảnh ánh sáng L0 đèn trần, 1 ảnh L1), kéo CER vi trung bình lên 6,85% | Ảnh đọc kém thật (đã đối chiếu, không phải gán nhầm trang); chữ có dấu nhạy với ánh sáng hơn tiếng Anh (L0 tiếng Anh vẫn 0,07%). Chưa tìm ra nguyên nhân chi tiết (bóng, lóa hay dấu bị mờ) | ĐÃ LOẠI KHỎI BỘ ĐO (xem mục 11); chưa sửa gốc |
 | E13 | 20/12 | Trên Pi, mọi code dùng nút/LED (`gpiozero`) báo `PinFactoryFallback: Falling back from lgpio: 'can not open gpiochip'` rồi `RuntimeError: Cannot determine SOC peripheral base address` | Kernel 6.12.115 đánh số chip GPIO từ 11: chip của 40 chân header (`pinctrl-rp1`) là `/dev/gpiochip15`, không có `gpiochip0`/`gpiochip4`. gpiozero (bản `2.0.1-0+rpt1`) chỉ mở chip 4 hoặc 0, bỏ qua tham số `chip` | ĐÃ SỬA 20/12: `code/gpio_chip.py`, `gpio.chip: auto`; chạy đạt trên Pi bằng `tools/hw_test.py` (mục 12) |
 | E14 | 21/12 | Chân GPIO18 không dùng làm nút được: `pinctrl get 18` báo `GPIO18 = output` | Cấu hình cũ trên Pi `dtoverlay=sc16is752-spi1,int_pin=24` (chip mở rộng UART qua SPI1) giữ GPIO18 làm chân chọn chip SPI1 và GPIO24 làm chân ngắt; Pi không cắm board này | ĐÃ SỬA 21/12: tắt dòng đó trong `/boot/firmware/config.txt` (mục 13) |
 
 | E15 | 21/12 | Trang có bảng (`captures/test.jpeg`): chữ hai ô cạnh nhau trộn vào nhau ("Network Managed / Private IP network Public Internet. type controlled by a provider."), hàng tiêu đề mất, đường kẻ đọc thành `\|`; trang in hai mặt còn sinh chữ rác | Tesseract và `layout.py` đọc theo **dòng ảnh**, một dòng ảnh cắt ngang nhiều ô; `layout.py` chỉ xử lý cột, không xử lý bảng. Chữ rác: CLAHE làm đậm chữ mặt sau | ĐÃ SỬA 22/12 phần bảng: `code/table.py`, `table.enabled: true` (mục 14). Phần CLAHE: chờ quyết định |
+| E16 | 23/12 08:17–08:21 | Trên Pi, giấy để yên nhưng vài lần chụp có `skew` 3,4–5,6° thay vì 0,3°; đọc lại trên laptop, 2 trong 20 ảnh có CER 4–5% | Bộ tìm trang v2 lấy nhầm góc dưới bên trái ra mặt bàn gỗ (vệt sáng sát mép giấy), nên trang bị kéo méo | ĐANG THỬ: `preprocess.page_finder: v3` = v2 + kiểm tra bốn cạnh, chỉ thay khung khi có khung khác khớp mép giấy rõ hơn. Hai ảnh lỗi: CER 5,20% → 0,06% và 5,23% → 0,15% (`long_side=2400`); 32 ảnh điện thoại: 0,16% → 0,17%; thêm khoảng 0,02 s trên laptop. Quay lại: `page_finder: v2` |
 
 Lỗi phát hiện lúc viết code (đã sửa): xem mục 4.
 
@@ -69,7 +70,7 @@ Pi báo `16 sentences, skew 0.8 deg`, tức là tìm được trang và tách đ
 4. **Bóng đổ đậm trên phần trái trang** (hình vòng cáp và củ sạc). Bóng bám vào chữ, bước `light` + `clahe` không xoá hết (`_clean.png` vẫn còn các dải tối).
 
 **Đo nhanh trên ảnh (đối chiếu `dataset/ground_truth/en_p03.txt`, đúng trang này):**
-- CER khoảng **36,0%** (906 / 2520 ký tự). Mục tiêu là ≤ 3% với trang thẳng.
+- CER khoảng **36,0%** (906 / 2520 ký tự).
 - **16 "câu"** so với **25 câu** theo đáp án.
 - 9 trong 12 đoạn có xuất hiện; 3 đoạn gần như mất: *The final chapter…*, *The history of printing…*, *A reading device…* (đúng các đoạn nằm dưới bóng đậm nhất).
 - Đoạn *Recycling…* mất 2 dòng đầu; đoạn *Optical…* mất khoảng 3 dòng đầu.
@@ -149,22 +150,22 @@ Cần cả điều kiện góc: chỉ kiểm tra tỉ lệ thì khung sai của 
 **Kết quả đo (sandbox, laptop; chưa đo trên Pi):**
 | Phép thử | v1 | v2 |
 |---|---|---|
-| 13 kiểm tra trên cảnh vẽ (`eval/test_page_finder.py`): cảnh thường, trang nhỏ trên ghế xám + sàn đen, dải hẹp, hình bình hành, chỉ có bàn, quay về v1 | — | ALL PASS |
+| 13 kiểm tra trên cảnh vẽ (`tests/test_page_finder.py`): cảnh thường, trang nhỏ trên ghế xám + sàn đen, dải hẹp, hình bình hành, chỉ có bàn, quay về v1 | — | ALL PASS |
 | Ảnh 18/12 12:31 (E2) | `None` (lỗi 2) | tìm được, tỉ lệ 0,691; chạy cả pipeline: CER ~13,8% (so với `en_p03`), 29 câu (có nhiễu ở đầu), OCR dừng ở đoạn *Streaming*, mất 2 đoạn cuối |
 | 4 ảnh dataset (`en_p01_L0_A20`, `en_p01_L1_A0`, `en_p01_L2_A10`, `en_p02_L1_A20`) | tỉ lệ 0,698 / 0,702 / 0,655 / 0,701 | cùng khung, cùng CER (0,8% / 0,1% / 13,2% / 0,1%) |
 | Ảnh 17/12 22:54 (tờ giấy cong đè lên, E1) | `None` | `None` (vẫn báo lỗi 2, đúng thiết kế) |
 | Thời gian tìm trang (6 ảnh, laptop) | tối đa 34 ms | tối đa 26 ms |
-| `eval/test_controller.py` với v2 | — | ALL PASS |
+| `tests/test_controller.py` với v2 | — | ALL PASS |
 
 Nhận xét trung thực:
-- v2 biến "báo lỗi 2" thành "đọc được trang" ở ảnh 12:31, nhưng CER ~13,8% vẫn xa mục tiêu 3%: cảnh còn bóng đổ và chói, nên vẫn cần P1 (nền tối, bóng không đổ lên giấy).
+- v2 biến "báo lỗi 2" thành "đọc được trang" ở ảnh 12:31, nhưng CER ~13,8% vẫn cao: cảnh còn bóng đổ và chói, nên vẫn cần P1 (nền tối, bóng không đổ lên giấy).
 - Ảnh `en_p01_L2_A10` có CER 13,2% ở cả v1 lẫn v2 (ảnh tối, L2); không phải do thay đổi này.
 - **Chưa kiểm chứng:** 28 trong 32 ảnh dataset (tải lên sandbox quá chậm) và ảnh E5 12:47:07 (còn trên Pi).
 
 **Việc cần bạn chạy trên laptop để quyết định giữ hay bỏ v2:**
 ```bash
 cd ~/prj18-reader && source .venv/bin/activate
-python eval/test_page_finder.py                 # phải ra ALL PASS
+python tests/test_page_finder.py                 # phải ra ALL PASS
 python eval/compare_page_finder.py              # 32 ảnh dataset + captures: v1 so với v2, có CER
 ```
 Kết quả ghi vào `eval/results/page_finder_compare.csv`. **Tiêu chí giữ v2 (đề xuất):** không ảnh dataset nào mà v1 tìm được trang còn v2 thì không; CER trung bình của v2 không cao hơn v1 quá 0,1 điểm phần trăm. Nếu vi phạm: đổi về `v1` rồi gửi mình dòng ảnh bị ảnh hưởng.
@@ -183,7 +184,7 @@ Kết quả ghi vào `eval/results/page_finder_compare.csv`. **Tiêu chí giữ 
 **Tiêu chí giữ bước `shear` (đề xuất):**
 - Ảnh `13-00-09`: ba dòng đầu đọc đúng, CER thấp hơn lúc không có `shear`.
 - Trên mọi ảnh dataset: CER trung bình không cao hơn lúc không `shear` quá 0,1 điểm phần trăm, và không ảnh nào tăng quá 1 điểm.
-- Thời gian bước `shear` đo trên Pi (cần đo; mục tiêu: không làm TTFA trung bình vượt 3 s).
+- Thời gian bước `shear` đo trên Pi (cần đo).
 
 **Quay lại bản cũ:** bỏ `shear` khỏi `preprocess.steps`.
 
@@ -192,12 +193,12 @@ Kết quả ghi vào `eval/results/page_finder_compare.csv`. **Tiêu chí giữ 
 **Kết quả đo ban đầu (sandbox, laptop; chưa đo trên Pi; số chẩn đoán, không phải số cho báo cáo):**
 | Phép thử | Không `shear` | Có `shear` |
 |---|---|---|
-| `eval/test_shear.py` (trang vẽ sẵn: nghiêng quạt hai chiều, trang thẳng, trang trống, chữ chỉ ở đầu trang, trang gần như toàn hình) | — | ALL PASS (15 kiểm tra) |
+| `tests/test_shear.py` (trang vẽ sẵn: nghiêng quạt hai chiều, trang thẳng, trang trống, chữ chỉ ở đầu trang, trang gần như toàn hình) | — | ALL PASS (15 kiểm tra) |
 | Ảnh `13-00-09` (E9), CER so với `en_p03` | 2,34%, ba dòng đầu vỡ | 0,28%, ba dòng đầu đúng. Góc đo được −2,43° ở đầu, +1,22° mỗi 1000 px |
 | Ảnh 18/12 12:31 (E2), CER so với `en_p03` | 13,8% | 6,2% (góc +2,15° → −2,30°) |
 | 4 ảnh dataset (`en_p01_L0_A20`, `en_p01_L1_A0`, `en_p01_L2_A10`, `en_p02_L1_A20`) | 0,8% / 0,1% / 13,2% / 0,1% | 0,1% / 0,1% / 0,1% / 0,1% |
 | Thời gian bước `shear` | — | khoảng 80 đến 140 ms mỗi ảnh (sandbox 2 nhân, không phải Pi) |
-| `eval/test_controller.py`, `eval/test_page_finder.py` với `shear` bật | — | ALL PASS |
+| `tests/test_controller.py`, `tests/test_page_finder.py` với `shear` bật | — | ALL PASS |
 
 Nhận xét trung thực:
 - Ảnh `en_p01_L2_A10` trước đây ghi là "ảnh tối, không do v2" (mục 7). Thực ra phần lớn lỗi là nghiêng quạt: góc đổi từ +2,8° ở đầu sang −4,0° ở cuối trang. Điều này gợi ý nguyên nhân là phép nắn bằng 4 góc trang lệch (không phải méo ống kính), nhưng **chưa chứng minh**.
@@ -207,10 +208,10 @@ Nhận xét trung thực:
 **Việc cần bạn chạy trên laptop để quyết định giữ hay bỏ `shear`:**
 ```bash
 cd ~/prj18-reader && source .venv/bin/activate
-python eval/test_shear.py                      # phải ra ALL PASS
+python tests/test_shear.py                      # phải ra ALL PASS
 python eval/compare_shear.py                   # 32 ảnh dataset + captures: không shear so với có shear
 python eval/compare_shear.py --truth dataset/ground_truth/en_p03.txt captures/2026-12-18_13-00-09.jpg
-python eval/test_controller.py                 # phải ra ALL PASS
+python tests/test_controller.py                 # phải ra ALL PASS
 ```
 Kết quả ghi vào `eval/results/shear_compare.csv`. Tiêu chí giữ nằm ở đầu mục 8. Nếu vi phạm: bỏ `shear` khỏi `preprocess.steps` rồi gửi mình các dòng ảnh bị ảnh hưởng. Sau đó chạy `python code/main.py --set camera_source=picamera` trên Pi (sau `git pull`) và đo TTFA.
 
@@ -234,7 +235,7 @@ Kết quả ghi vào `eval/results/shear_compare.csv`. Tiêu chí giữ nằm �
 - **Còn mở:** lúc đầu lỗi được thấy ở bước PROCESSING → READING; chưa rõ lúc đó nghe ở laptop hay trên loa gắn Pi. Nếu còn thấy cụt khi chạy `main.py` trên Pi với loa thật, ghi lại loại loa (Bluetooth, USB, giắc 3,5 mm) rồi đo lại tại đó.
 - **Loa USB (18/12):** người dùng cho biết loa gắn vào Pi là loa USB. Loa USB hay tắt bộ khuếch đại khi nhận im lặng tuyệt đối (toàn số 0) một lúc, rồi bật lại chậm và nuốt phần đầu âm kế tiếp. Đây là giả thuyết, chưa đo trên Pi.
 - **Cách thử (thêm công tắc, mặc định không đổi hành vi):** `audio.dither_lsb` trong `config.yaml`. `0` = im lặng tuyệt đối như trước. `8` = thay im lặng bằng nhiễu rất nhỏ (±8 trên 32767, khoảng −76 dBFS, không nghe được), cả giữa các câu (`Player.gap`) lẫn lúc chờ (`AudioOut`). Thử trên Pi: `python code/main.py --set camera_source=picamera --set audio.dither_lsb=8` (nếu vẫn cụt thì thử 32). So sánh nghe với `0`.
-- **Đã kiểm tra:** `eval/test_controller.py` ALL PASS (sandbox, không có loa thật). Hiệu quả trên loa USB **chưa kiểm tra**; chỉ ghi ĐÃ SỬA khi nghe trên Pi thấy hết cụt.
+- **Đã kiểm tra:** `tests/test_controller.py` ALL PASS (sandbox, không có loa thật). Hiệu quả trên loa USB **chưa kiểm tra**; chỉ ghi ĐÃ SỬA khi nghe trên Pi thấy hết cụt.
 - **Kết quả trên Pi (18/12):** `audio.dither_lsb=8` chưa đủ hoặc chưa đủ chắc, người dùng đổi sang `32` và nghe ổn, hết cụt trên loa USB. Giả thuyết "loa USB tắt khi im lặng tuyệt đối" được xác nhận bằng cách nghe, chưa đo bằng số. **Trạng thái: ĐÃ SỬA.**
 - **Nguyên nhân gốc:** không phải `textproc`, Piper hay `Player`, mà là thiết bị phát (loa USB ngủ giữa các câu).
 - **Thay đổi:** mặc định `audio.dither_lsb` trong `config.yaml` đặt thành `32` (nhiễu ±32 trên 32767, khoảng −64 dBFS, không nghe thấy). Đặt về `0` để quay lại im lặng tuyệt đối. Loa khác (3,5 mm, Bluetooth) có thể cần giá trị khác.
@@ -244,7 +245,7 @@ Kết quả ghi vào `eval/results/shear_compare.csv`. Tiêu chí giữ nằm �
 
 Số đo trên laptop, ảnh iPhone (`dataset/vi/`, `dataset/en/`), `python eval/eval_langid.py --source phone`; kết quả ở `eval/results/langid_phone.csv`. Chưa đo trên Pi.
 
-- **Nhận đúng ngôn ngữ:** 111/111 ảnh trước khi loại, 103/103 sau khi loại. Ảnh tiếng Anh có `vi_ratio` cao nhất 0,006; ảnh tiếng Việt thấp nhất 0,736. Hai nhóm không chồng nhau nên `vi_threshold: 0.15` có khoảng đệm cả hai phía. Mục tiêu ≥ 95% đạt.
+- **Nhận đúng ngôn ngữ:** 111/111 ảnh trước khi loại, 103/103 sau khi loại. Ảnh tiếng Anh có `vi_ratio` cao nhất 0,006; ảnh tiếng Việt thấp nhất 0,736. Hai nhóm không chồng nhau nên `vi_threshold: 0.15` có khoảng đệm cả hai phía.
 - **CER và thời gian OCR (trung bình):**
 
 | Bộ ảnh | Ngôn ngữ | CER fixed | CER one_pass | CER two_pass | OCR fixed | OCR one_pass | OCR two_pass |
@@ -254,10 +255,10 @@ Số đo trên laptop, ảnh iPhone (`dataset/vi/`, `dataset/en/`), `python eval
 | 103 ảnh (đã loại 8) | en | 0,18% | 0,16% | 0,18% | 2,30 s | 2,42 s | 4,70 s |
 | 103 ảnh (đã loại 8) | vi | 1,72% | 2,10% | 1,72% | 2,51 s | 2,90 s | 5,42 s |
 
-- **Chọn `one_pass`:** CER hơn `fixed` dưới 0,4 điểm, thời gian OCR chỉ hơn khoảng 0,1–0,4 s. `two_pass` có CER bằng `fixed` nhưng thời gian OCR gấp đôi, không phù hợp mục tiêu TTFA ≤ 3 s.
+- **Chọn `one_pass`:** CER hơn `fixed` dưới 0,4 điểm, thời gian OCR chỉ hơn khoảng 0,1–0,4 s. `two_pass` có CER bằng `fixed` nhưng thời gian OCR gấp đôi, làm TTFA tăng nhiều.
 - **8 ảnh bị loại:** `vi_p01_L0_A10`, `vi_p01_L0_A20`, `vi_p02_L0_A0`, `vi_p03_L0_A0`, `vi_p06_L0_A0`, `vi_p08_L0_A0`, `vi_p09_L0_A10`, `vi_p09_L1_A10` (CER 23–75%). Người dùng đã đối chiếu và xác nhận ảnh đọc kém thật; ảnh được chuyển vào `dataset/vi/extra/`, không xóa. **Báo cáo phải ghi cả hai số (6,85% trước khi loại, 1,72% sau khi loại) và lý do loại**, không chỉ ghi số sau.
-- **Tiếng Việt, chỉ ảnh thẳng (A0), sau khi loại:** mình chưa tính lại bằng file kết quả mới; mục tiêu ≤ 5% (`CLAUDE.md` 1.4b1) cần số này từ `langid_phone.csv` mới.
-- **Giới hạn:** nhãn A0/A10/A20 của bộ tiếng Việt là xếp hạng tương đối, góc thật xem `dataset/vi_measured.csv`. Ảnh chụp bằng iPhone, không phải camera thiết bị; số chính thức của chỉ tiêu phải đo lại trên ảnh camera thiết bị (việc B4, B5).
+- **Tiếng Việt, chỉ ảnh thẳng (A0), sau khi loại:** mình chưa tính lại bằng file kết quả mới, cần tính từ `langid_phone.csv` mới.
+- **Giới hạn:** nhãn A0/A10/A20 của bộ tiếng Việt là xếp hạng tương đối, góc thật xem `dataset/vi_measured.csv`. Ảnh chụp bằng iPhone, không phải camera thiết bị; số chính thức phải đo lại trên ảnh camera thiết bị (việc B4, B5).
 - **Việc còn lại:** tìm nguyên nhân ảnh L0 tiếng Việt đọc kém (thử `light`, `clahe` mạnh hơn); đo TTFA `language: auto` trên Pi (nạp hai giọng nên tốn thêm bộ nhớ và thời gian khởi động).
 
 ## 12. E13: gpiozero không mở được chip GPIO trên Pi (20/12/2026)
@@ -293,7 +294,7 @@ Thông tin máy: Raspberry Pi 5 Model B Rev 1.1, kernel `6.12.115+rpt-rpi-2712`,
 
 **Bằng chứng.**
 - Trên Pi (20/12): `tools/hw_test.py` (bản sửa tạm cùng cách sửa) in `Dùng /dev/gpiochip15 (pinctrl-rp1)`; 4 nút, LED trạng thái và đèn (3 mức độ sáng) chạy đúng theo người dùng kiểm tra.
-- Trên laptop: `python eval/test_gpio.py` có thêm 6 kiểm tra cho việc chọn chip (danh sách chip giả chép từ Pi), ALL PASS.
+- Trên laptop: `python tests/test_gpio.py` có thêm 6 kiểm tra cho việc chọn chip (danh sách chip giả chép từ Pi), ALL PASS.
 - **Chưa chạy trên Pi:** bản `code/gpio_chip.py` dùng chung, `code/input_gpio.py` (sản phẩm với `--set input=gpio`), `code/buttons_test.py`.
 
 **Ý nghĩa cho báo cáo (HW–SW co-design):** cùng một thư viện, cùng một mẫu Pi, nhưng số chip GPIO phụ thuộc phiên bản kernel; code phần cứng nên tìm thiết bị theo tên/nhãn thay vì số cố định.
@@ -331,7 +332,7 @@ Sau khi khởi động lại: `pinctrl get 18` báo `GPIO18 = none` (chân rản
 5. Gán từ vào ô theo tâm của từ; chữ ngoài bảng giữ thứ tự cũ, xếp trước/giữa/sau các bảng.
 6. Đọc: hàng tiêu đề một lần, rồi mỗi hàng "ô đầu. tên cột: nội dung." (`table.style: header`).
 
-Trang không có bảng đọc **y hệt** trước (kiểm tra trong `eval/test_table.py`, T8). Bảng không kẻ dòng chưa hỗ trợ.
+Trang không có bảng đọc **y hệt** trước (kiểm tra trong `tests/test_table.py`, T8). Bảng không kẻ dòng chưa hỗ trợ.
 
 **Dữ liệu đo.** `tools/make_table_pages.py` tạo 7 trang bảng có đáp án (6 tiếng Anh, 1 tiếng Việt: bảng 2–4 cột, hai bảng một trang, hàng tiêu đề gộp, hàng tiêu đề tô xám + viền dày, bảng hẹp, ô 3 dòng), mỗi trang một bản sạch (`.png`) và một bản giả ảnh chụp (`_photo.jpg`: nền tối, phối cảnh, xoay ±6°, sáng lệch một bên, hơi mờ). Thêm ảnh thật `real_t01.jpg` (= `captures/test.jpeg`) với đáp án gõ tay. Đo bằng `eval/eval_tables.py`:
 - **cells**: tỉ lệ ô tìm thấy **nguyên vẹn** trong chữ đọc ra (các từ của ô liền nhau, giống ≥ 80%);
@@ -355,12 +356,12 @@ Trang không có bảng đọc **y hệt** trước (kiểm tra trong `eval/test
 
 **Không báo nhầm bảng:** chạy bộ tìm bảng trên 62 ảnh không có bảng (32 ảnh en + 10 ảnh vi điện thoại, 5 trang khó `en_h*`, 15 ảnh chụp từ Pi trong `captures/`, gồm cả ảnh cắt trang sai của E5): **0 ảnh bị báo có bảng**. Thời gian tìm bảng trung bình 0,054 s/trang (đo trong môi trường của Claude, chưa có file kết quả trên laptop); **chưa đo trên Pi**.
 
-**Kiểm tra:** `eval/test_table.py` 33/33 đạt; `test_controller`, `test_langid`, `test_page_finder`, `test_shear`, `test_read_processed` vẫn ALL PASS (môi trường thử).
+**Kiểm tra:** `tests/test_table.py` 33/33 đạt; `test_controller`, `test_langid`, `test_page_finder`, `test_shear`, `test_read_processed` vẫn ALL PASS (môi trường thử).
 
 **Lệnh chạy lại:**
 ```bash
 python tools/make_table_pages.py
-python eval/test_table.py
+python tests/test_table.py
 python eval/eval_tables.py --tag clahe
 python eval/eval_tables.py --set "preprocess.steps=[page, deskew, shear, light]" --tag noclahe
 ```

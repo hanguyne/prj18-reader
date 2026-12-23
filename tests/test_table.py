@@ -1,7 +1,7 @@
 """
 test_table.py - check reading tables cell by cell (code/table.py, docs/nhat-ky-loi.md E15).
 
-    python eval/test_table.py          # must print ALL PASS
+    python tests/test_table.py          # must print ALL PASS
 
 No camera and no photos are needed: pages are drawn with OpenCV. The test pages with
 answers are measured by eval/eval_tables.py.

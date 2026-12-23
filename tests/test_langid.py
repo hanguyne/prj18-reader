@@ -1,7 +1,7 @@
 """
 test_langid.py - check the language detection (CLAUDE.md 1.4c, item 2).
 
-    python eval/test_langid.py
+    python tests/test_langid.py
 
 1. langid.py: English / Vietnamese / too short / Vietnamese without marks / decomposed marks
 2. pipeline.read_text(): fixed language, auto one_pass, auto two_pass, cannot decide
@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "eval"))
+sys.path.insert(0, str(ROOT / "tests"))
 import test_controller as tc            # noqa: E402  (sets up sys.path and a Piper stub)
 import config                           # noqa: E402
 import controller                       # noqa: E402
@@ -141,7 +141,7 @@ def test_controller():
                                      "Then it cleans the image and reads it."])
     (tmp / "models").mkdir()
     cfg = config.load(overrides=[f"image_path={tmp / 'page.jpg'}", f"models_dir={tmp / 'models'}",
-                                 f"log_dir={tmp}", "camera_source=file", "language=auto"])
+                                 f"log_dir={tmp}", "debug.processed_dir=", "camera_source=file", "language=auto"])
     for lg in ("en", "vi"):
         (tmp / "models" / f"{config.lang_info(cfg, lg)['voice']}.onnx").touch()
     controller.Tts = tc.FakeTts

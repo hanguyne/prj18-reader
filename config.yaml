@@ -3,8 +3,7 @@
 
 language: en                      # en | vi | auto.  en / vi = fixed language (no detection).
                                   # auto = detect the language of every page (CLAUDE.md 1.4c, item 2).
-                                  # auto: language 111/111 right on the laptop, but on the Pi OCR is about 2x slower (vie+eng) -> default stays en
-                                  # (docs/nhat-ky-loi.md section 11). Use  --set language=auto  to try it.
+                                  # On the Pi deploy/run_pi.sh sets auto (50/50 pages right, 23/12). Here en = the sample photo below.
 languages:
   en: {ocr: eng, voice: en_US-lessac-medium}
   vi: {ocr: vie, voice: vi_VN-vais1000-medium}
@@ -36,8 +35,9 @@ capture:
 # ---- processing ----------------------------------------------------------
 preprocess:
   steps: [page, deskew, shear, light, clahe]   # remove a step to switch it off (shear: docs/nhat-ky-loi.md E9, section 8)
-  long_side: 3200                 # size of the straightened page (about 300 DPI for A4)
-  page_finder: v2                 # v2 = page must look like A4 (ratio +-15 %, corners 90+-15 deg), may fill only 10 % of the photo,
+  long_side: 2400                 # size of the straightened page. Pi, 23/12: OCR 4.4 s (3200) -> 3.6 s (2400), same CER
+  page_finder: v3                 # v3 = v2 + corrects a wrong corner (docs/nhat-ky-loi.md E16, trial since 23/12);
+                                  # v2 = page must look like A4 (ratio +-15 %, corners 90+-15 deg), may fill only 10 % of the photo,
                                   # 2-level Otsu as a fallback (docs/nhat-ky-loi.md E2, E5).
                                   # v1 = the old finder: set  page_finder: v1  to go back.
   page_min_area: 0.10             # v2: smallest page, as a part of the photo (v1 used 0.25)
@@ -49,7 +49,8 @@ ocr:
   oem: 1                          # 1 = LSTM neural network engine
   psm: 3                          # page segmentation mode: 3 auto, 4 one column, 6 one block
   tessdata: apt                   # apt | fast | best  (see code/ocr.py)
-  threads: 0                      # OMP_THREAD_LIMIT for Tesseract; 0 = Tesseract default
+  threads: 0                      # OMP_THREAD_LIMIT for Tesseract; 0 = Tesseract default. Pi, 23/12: 0 = 4.4 s,
+                                  # 1 = 5.8 s -> 0. (On the laptop 1 is 2-3x faster: --set ocr.threads=1)
 layout:                           # reading order (WP2), code/layout.py
   method: tesseract               # tesseract = Tesseract's own order (default) | xycut = our layout.py
   wide_ratio: 0.6                 # a line wider than 60 % of the text = title / 1-column line
@@ -65,14 +66,14 @@ table:                            # tables with ruling lines, read cell by cell 
 
 textproc:
   max_chars: 220                  # longer sentences are cut at ; or ,
-  first_chunk: 0                  # > 0: cut the first sentence before this many letters
+  first_chunk: 80                 # > 0: cut the first sentence before this many letters
                                   # (shorter first TTS piece -> lower TTFA); 0 = off
 
 # ---- speech --------------------------------------------------------------
 tts:
   speed: 1.0                      # start speed; must be one of speeds
   speeds: [0.5, 1.0, 1.5]         # SPEED button cycles 1.0 -> 1.5 -> 0.5 -> 1.0 (CLAUDE.md 1.1; was 0.8/1.0/1.25/1.5 before 20/12)
-  rewind_s: 10                    # REPEAT button: go back about this many seconds (to the start of the
+  rewind_s: 10                    # BACK button: go back about this many seconds (to the start of the
                                   # sentence that was playing then), at the current speed (CLAUDE.md 1.1)
   lookahead: 2                    # sentences synthesized ahead of playback
   sentence_gap_s: 0.15            # short silence between sentences
@@ -89,7 +90,7 @@ audio:
                                   # first sound of the next one (docs/nhat-ky-loi.md E11)
 
 # ---- buttons -------------------------------------------------------------
-input: keyboard                   # keyboard (week 2-3) | gpio (Pi, from week 4)
+input: keyboard                   # keyboard (laptop) | gpio (Pi, set by deploy/run_pi.sh)
 gpio:                             # BCM numbers (GPIO17, not header pin 11); no long press
   capture: 17                     # 5 buttons (since 22/12), each between its pin and GND (internal pull-up)
   pause: 27
@@ -99,10 +100,19 @@ gpio:                             # BCM numbers (GPIO17, not header pin 11); no 
                                   # switched off in /boot/firmware/config.txt on 21/12 (docs/nhat-ky-loi.md E14)
   bounce_s: 0.05
   light: 25                       # page light through the MKE-M06 MOSFET module (pin S), PWM 0.0-1.0;
-                                  # tools/hw_test.py; not used by the product yet
+                                  # on during the photo (section led below)
   chip: auto                      # auto = the gpiochip labelled pinctrl-rp1 (on our Pi: /dev/gpiochip15);
                                   # a number = that /dev/gpiochipN; default = gpiozero chooses
                                   # (it fails on our Pi: code/gpio_chip.py, docs/nhat-ky-loi.md E13)
+
+# ---- page light (code/led.py) ---------------------------------------------
+led:                              # the pin is gpio.light above
+  enabled: auto                   # auto = only with camera_source: picamera | true | false (photos without light)
+  brightness: 1.0                 # 0.0-1.0; below 1.0 = PWM, the camera may show dark stripes
+  wait: fixed                     # fixed = always wait settle_s | auto = photo as soon as the camera has adapted,
+                                  # settle_s at the latest. Pi, 23/12: no gain, the exposure needs > 2 s
+  settle_s: 2                     # wait after switching on (exposure adapts); adds to t_cap and TTFA.
+                                  # Pi, 22/12: 0.3 and 1 s = photo overexposed, 2 s = good
 
 # ---- development only ------------------------------------------------------
 debug:
@@ -114,9 +124,9 @@ debug:
   processed_dir: processed_out    # keep the processed images of every session here as PNG:
                                   # <photo name>_page.png (page cut out) and <photo name>_clean.png
                                   # (what Tesseract reads). Read them aloud on the laptop with
-                                  # tools/read_processed.py (not in Git).
-                                  # "" = off (product). Switch off when measuring TTFA: PNG saving
-                                  # uses a CPU core.
+                                  # tools/read_processed.py, or show the 3 images side by side with
+                                  # tools/show_steps.py (not in Git). Written after the first sentence
+                                  # is heard, so that TTFA does not get longer. "" = off.
 
 # Only for tools/read_processed.py (laptop): where the Pi keeps the processed images.
 dev:

@@ -88,34 +88,36 @@ Sản phẩm phải được đánh giá theo hai cách: **khách quan** (máy �
 
 Điều kiện đo chuẩn: Pi 5 + camera của thiết bị, LED bật, **mọi ảnh (thẳng và nghiêng) chụp ở cùng khoảng cách cố định của giá đỡ** (mục 1.1).
 
-| Chỉ tiêu | Mục tiêu | Đo thế nào |
-|---|---|---|
-| CER tiếng Anh, trang đặt thẳng | ≤ 3% | dataset en, góc 0° |
-| CER tiếng Anh, trang nghiêng đến 20° | ≤ 10% | dataset en, góc 10° và 20° |
-| Trang nhiều cột đọc đúng thứ tự | ≥ 90% số đoạn | so thứ tự đoạn với ground truth |
-| TTFA (bấm CHỤP → nghe câu đầu) | trung bình ≤ 3 s; lần chậm nhất ≤ 6 s | ≥ 10 lần; báo cáo trung bình ± độ lệch chuẩn và lần chậm nhất |
-| Phản hồi nút (bấm → píp) | < 200 ms | log thời gian |
-| TẠM DỪNG khi đang đọc (bấm → tắt tiếng) | < 200 ms | log thời gian |
-| CER tiếng Việt, trang đặt thẳng (nếu làm tiếng Việt) | ≤ 5% | dataset vi, góc 0° |
-| Nhận đúng ngôn ngữ của trang (nếu làm tiếng Việt) | ≥ 95% số trang | dataset en + vi |
+Không đặt mức phải đạt (quyết định 23/12/2026): đo khi chạy thật, báo cáo số đo rồi nhận xét.
 
-Đo và báo cáo, không đặt mục tiêu: thời gian từng bước (chụp, làm sạch ảnh, OCR, tạo giọng câu đầu), RTF của TTS, WER, nhiệt độ CPU và có bị giảm xung (throttling) không. Có thể thêm: so sánh LED bật / tắt; so sánh laptop / Pi.
+| Chỉ số | Đo thế nào |
+|---|---|
+| CER tiếng Anh, trang đặt thẳng | dataset en, góc 0° |
+| CER tiếng Anh, trang nghiêng đến 20° | dataset en, góc 10° và 20° |
+| Trang nhiều cột đọc đúng thứ tự | % số đoạn đúng thứ tự, so thứ tự đoạn với ground truth |
+| TTFA (bấm CHỤP → nghe câu đầu) | ≥ 10 lần; báo cáo trung bình ± độ lệch chuẩn và lần chậm nhất |
+| Phản hồi nút (bấm → píp) | log thời gian |
+| TẠM DỪNG khi đang đọc (bấm → tắt tiếng) | log thời gian |
+| CER tiếng Việt, trang đặt thẳng (nếu làm tiếng Việt) | dataset vi, góc 0° |
+| Nhận đúng ngôn ngữ của trang (nếu làm tiếng Việt) | % số trang nhận đúng, dataset en + vi |
+
+Đo và báo cáo thêm: thời gian từng bước (chụp, làm sạch ảnh, OCR, tạo giọng câu đầu), RTF của TTS, WER, nhiệt độ CPU và có bị giảm xung (throttling) không. Có thể thêm: so sánh LED bật / tắt; so sánh laptop / Pi.
 
 **b2. Đánh giá chủ quan** (người dùng thử và chấm; làm khi thiết bị đã chạy ổn)
-- **Test người dùng:** 5 người bịt mắt, mỗi người làm 5 tác vụ, thử đủ 5 nút: đọc một trang, tạm dừng rồi tiếp tục, đổi tốc độ, lùi lại nghe đoạn vừa đọc, nghe lại cả trang. Chấm bằng bảng hỏi **SUS** (thang 0–100), **mục tiêu ≥ 68** (mức trung bình của thang SUS). Ghi kèm thời gian hoàn thành và số lần bấm sai.
+- **Test người dùng:** 5 người bịt mắt, mỗi người làm 5 tác vụ, thử đủ 5 nút: đọc một trang, tạm dừng rồi tiếp tục, đổi tốc độ, lùi lại nghe đoạn vừa đọc, nghe lại cả trang. Chấm bằng bảng hỏi **SUS** (thang 0–100), báo cáo điểm trung bình. Ghi kèm thời gian hoàn thành và số lần bấm sai.
 - **Chấm giọng đọc (MOS):** người nghe chấm độ dễ hiểu và độ tự nhiên của giọng đọc theo thang 1–5; báo cáo điểm trung bình.
 
 **c. Tính năng thêm** (chỉ làm khi phần 1.2 đã chạy trên Pi; làm theo thứ tự ưu tiên dưới đây)
 1. Tự khởi động khi cấp nguồn.
 2. **Tiếng Việt, tự nhận diện ngôn ngữ theo từng trang** (không cần nút đổi ngôn ngữ): trang tiếng nào đọc bằng giọng tiếng đó. OCR với `vie+eng`, đoán ngôn ngữ theo tỉ lệ từ có chữ/dấu riêng của tiếng Việt (ngưỡng chọn bằng số đo trên dataset), nạp sẵn cả hai giọng Piper. Mỗi trang một ngôn ngữ. Cần đo so sánh: OCR 1 lần bằng `vie+eng` với OCR 2 lần (đoán ngôn ngữ rồi OCR lại bằng đúng ngôn ngữ) về CER và TTFA. Câu báo lỗi vẫn luôn bằng tiếng Việt.
-   - **Thiết kế (18/12):** `language: auto` trong `config.yaml` (`en` hoặc `vi` = cố định, không đoán, như trước). `lang_detect.mode: one_pass` (OCR một lần bằng `vie+eng`, đoán ngôn ngữ từ chính văn bản đó) hoặc `two_pass` (đoán xong OCR lại bằng đúng ngôn ngữ). Đoán bằng `code/langid.py`: **tỉ lệ từ có chữ/dấu riêng của tiếng Việt** (ă â ê ô ơ ư đ và năm dấu thanh) trên tổng số từ; từ `vi_threshold` trở lên là tiếng Việt. Ít hơn `min_words` từ thì không chắc chắn và dùng `lang_detect.default`. Không chắc chắn không phải lỗi mới. Controller nạp sẵn cả hai giọng Piper, mỗi phiên chọn giọng theo ngôn ngữ đoán được (`Player.load(..., tts=)`). Đo bằng `eval/eval_langid.py` (độ đúng của việc đoán, CER và thời gian OCR của từng chế độ, ngưỡng); `eval/test_langid.py` kiểm tra logic. `vi_threshold` hiện là **giá trị tạm**, chọn lại bằng số đo trên dataset.
+   - **Thiết kế (18/12):** `language: auto` trong `config.yaml` (`en` hoặc `vi` = cố định, không đoán, như trước). `lang_detect.mode: one_pass` (OCR một lần bằng `vie+eng`, đoán ngôn ngữ từ chính văn bản đó) hoặc `two_pass` (đoán xong OCR lại bằng đúng ngôn ngữ). Đoán bằng `code/langid.py`: **tỉ lệ từ có chữ/dấu riêng của tiếng Việt** (ă â ê ô ơ ư đ và năm dấu thanh) trên tổng số từ; từ `vi_threshold` trở lên là tiếng Việt. Ít hơn `min_words` từ thì không chắc chắn và dùng `lang_detect.default`. Không chắc chắn không phải lỗi mới. Controller nạp sẵn cả hai giọng Piper, mỗi phiên chọn giọng theo ngôn ngữ đoán được (`Player.load(..., tts=)`). Đo bằng `eval/eval_langid.py` (độ đúng của việc đoán, CER và thời gian OCR của từng chế độ, ngưỡng); `tests/test_langid.py` kiểm tra logic. `vi_threshold` hiện là **giá trị tạm**, chọn lại bằng số đo trên dataset.
 3. **Đọc được trang đặt quay ở mọi góc (0–360°).** Đề chỉ yêu cầu deskew, nên đây là phần mở rộng. Cần: thêm bước nhận biết chiều chữ bằng Tesseract OSD (0/90/180/270°) giữa bước làm sạch ảnh và OCR; mở rộng deskew lên ±45°; sắp 4 góc trang theo hướng quanh tâm thay vì theo tổng x + y; chụp thêm ảnh quay 90/180/270° và vài góc lẻ để đo. OSD không chắc chắn thì giữ 0° và chạy tiếp (không có lỗi mới; trang không chữ vẫn rơi vào Lỗi 4). Phải đo lại TTFA vì OSD làm tăng thời gian.
 
 4. **Đọc bảng có đường kẻ theo từng ô** (thêm 22/12; mở rộng của WP2). Trước đây bảng bị đọc theo dòng ảnh, chữ hai ô cạnh nhau trộn vào nhau và đường kẻ bị đọc thành `|` (`docs/nhat-ky-loi.md` E15).
    - **Thiết kế (22/12):** `code/table.py`, bật/tắt bằng `table.enabled` trong `config.yaml`. Tìm đường kẻ ngang/dọc bằng phép mở hình thái (đường kẻ dài và mảnh, chữ thì ngắn); một nhóm đường kẻ là bảng khi có ≥ 2 hàng, số ô mỗi hàng đều đặn (≥ 2) và trong ô là giấy sáng; hàng = giữa hai đường kẻ ngang, ô = giữa các đường kẻ dọc cắt qua hàng đó (ô gộp trong một hàng vẫn đúng). Xoá đường kẻ rồi OCR **một lần** cả trang (`image_to_data`), gán từng từ vào ô theo tâm của từ; chữ ngoài bảng giữ thứ tự cũ (Tesseract hoặc `layout.py`), xếp trước/giữa/sau các bảng theo chiều dọc.
    - **Cách đọc** (`table.style`): `header` (mặc định) đọc hàng tiêu đề một lần, rồi mỗi hàng đọc ô đầu, sau đó "tên cột: nội dung ô" ("Network type. IPTV: Managed network. OTT: Public Internet."); hàng gộp nằm trên hàng tiêu đề được đọc trước. `cells` chỉ đọc lần lượt các ô.
    - **Trang không có bảng đọc y hệt trước** (không có lỗi mới). Bảng không kẻ dòng chưa hỗ trợ: vẫn đọc theo dòng như cũ.
-   - **Đo:** `tools/make_table_pages.py` tạo 7 trang bảng có đáp án (bản sạch và bản giả ảnh chụp) trong `dataset/tables/`; `eval/eval_tables.py` so bật/tắt (tỉ lệ ô đọc nguyên vẹn, thứ tự, số `|`, thời gian); `eval/test_table.py` kiểm tra logic.
+   - **Đo:** `tools/make_table_pages.py` tạo 7 trang bảng có đáp án (bản sạch và bản giả ảnh chụp) trong `dataset/tables/`; `eval/eval_tables.py` so bật/tắt (tỉ lệ ô đọc nguyên vẹn, thứ tự, số `|`, thời gian); `tests/test_table.py` kiểm tra logic.
 
 Không có mục innovation riêng: trong báo cáo, trình bày mục 2 (tự nhận diện ngôn ngữ), mục 3 (đọc mọi góc) và/hoặc mục 4 (đọc bảng theo ô) làm tính năng innovation.
 
@@ -128,7 +130,7 @@ Không có mục innovation riêng: trong báo cáo, trình bày mục 2 (tự n
 | 3 | Sắp thứ tự đọc cho trang nhiều cột | 1.2 (WP2) | Trang nhiều cột đọc đúng thứ tự | Bắt buộc |
 | 4 | Lên Pi: camera, 5 nút GPIO, loa, LED, giá đỡ ở khoảng cách cố định | 1.1, 1.2 | Bấm nút trên thiết bị là nghe đọc, không cần laptop | Bắt buộc |
 | 5 | Chụp dataset bằng camera thiết bị (mọi góc cùng một khoảng cách); chọn ngưỡng ảnh mờ | 1.4a, 1.4b1 | Đủ ảnh để đo; có ngưỡng độ nét | Bắt buộc |
-| 6 | Đánh giá khách quan trên Pi | 1.4b1 | Có đủ số cho bảng chỉ tiêu | Bắt buộc |
+| 6 | Đánh giá khách quan trên Pi | 1.4b1 | Có đủ số cho bảng chỉ số | Bắt buộc |
 | 7 | Mô hình hoá: UML (use case, component, sequence, state machine) + SystemC, so sánh với số đo thật | 1.3 | Có sơ đồ và kết quả mô phỏng | Bắt buộc |
 | 8 | Đánh giá chủ quan: SUS, MOS | 1.4b2 | Có điểm SUS và MOS | Nhóm tự đặt |
 | 9 | Tính năng thêm: tự khởi động → tiếng Việt → đọc mọi góc | 1.4c | Từng tính năng chạy và được đo lại | Nhóm tự đặt |
@@ -148,54 +150,31 @@ Thư mục gốc là **bản hoàn chỉnh**, đưa lên GitHub: https://github.
 ### 2.1 Cây thư mục
 
 ```
-prj18-reader/                  ← repo GitHub
+prj18-reader/                  ← repo GitHub, cũng là thư mục duy nhất trên Pi (~/prj18-reader)
+├── README.md                  # giới thiệu, cách cài, cách chạy
 ├── CLAUDE.md
-├── README.md                  # (chưa có) cách cài, cách chạy, cách tải models/dataset
-├── .gitignore
-├── requirements.txt
-├── config.yaml
-├── code/                      # main.py (chạy sản phẩm), controller.py (5 nút, phiên, lỗi),
-│                              # capture, pipeline, preprocess, ocr, layout (thứ tự đọc), table (đọc bảng theo ô),
-│                              # textproc, tts, player,
-│                              # audio_out, feedback (píp), prompts (câu báo lỗi), config,
-│                              # metrics, input_keyboard, input_gpio, gpio_chip (chọn chip GPIO);
-│                              # run_v0, buttons_test, tts_bench
-├── deploy/                    # install.sh (cài mọi thứ trên Pi)
-├── eval/
-│   ├── eval_accuracy.py, summarize.py, reading_order.py, compare_layout.py,
-│   │   test_controller.py, test_page_finder.py, compare_page_finder.py,
-│   │   test_shear.py, compare_shear.py, eval_langid.py, test_langid.py, test_gpio.py,
-│   │   eval_tables.py, test_table.py
-│   └── results/
-├── tools/                     # make_pages.py, make_hard_pages.py, make_table_pages.py, build_metadata.py,
-│                              # rename_photos.py, read_processed.py (test nhanh: đọc ảnh đã xử lý ra loa laptop),
-│                              # hw_test.py (test 5 nút và đèn trên Pi)
-├── modeling/
-│   ├── uml/                   # sequence.puml
-│   └── systemc/               # (trống)
-├── docs/                      # tien-do.md (tiến độ), spec.md, roadmap.md, pipeline.svg,
-│                              # camera_setup.svg
-├── dataset/
-│   ├── source_en.txt, source_vi.txt
-│   ├── pages/                 # en_p01–p11.pdf, vi_p01–p09.pdf
-│   ├── ground_truth/          # en_p01–p11.txt, vi_p01–p09.txt
-│   ├── en/                    # 32 ảnh en_pXX_L*_A*.jpg
-│   ├── vi/                    # (trống)
-│   ├── tables/                # trang bảng sinh bằng code: <id>.json (đáp án, lên GitHub), <id>.png, <id>_photo.jpg
-│   │                          # (tạo lại bằng tools/make_table_pages.py); real_t01.jpg/.json (ảnh thật, đáp án gõ tay)
-│   ├── Raw Image/             # 24 ảnh gốc từ điện thoại
-│   ├── metadata.csv, pages.csv, pages_en.csv, pages_vi.csv
-│   ├── shotlist_en.csv/.md, shotlist_vi.csv/.md
-│   └── unused_zip_source/
-├── models/                    # en_US-lessac-medium.onnx, .onnx.json
-├── captures/                # ảnh chụp từ camera, tên theo ngày giờ (debug.photo_dir; không lên GitHub)
-├── processed_out/           # ảnh PNG đã xử lý từ Pi (*_page.png, *_clean.png) và chữ OCR (debug.processed_dir; không lên GitHub)
-├── .venv/
-└── weeks/                     # không lên GitHub
-    ├── guides/                # week2_guide.md … week7_guide.md, code/week2_code.zip … week6_code.zip
-    ├── week1/                 # bản lưu tuần 1
-    ├── week2/                 # bản lưu tuần 2 (kèm old_week2_guide.md)
-    └── khac/                  # Untitled 1.odt
+├── config.yaml                # mọi cài đặt
+├── requirements.txt, .gitignore
+├── code/                      # chương trình chạy trên thiết bị: main.py, controller.py (5 nút, phiên, lỗi),
+│                              # capture, led, pipeline, preprocess, ocr, layout, table, langid, textproc,
+│                              # tts, player, audio_out, feedback, prompts, config, metrics,
+│                              # input_keyboard, input_gpio, gpio_chip
+├── deploy/                    # install.sh (cài), run_pi.sh (chạy, đo), eval_pi.sh (tính kết quả đo)
+├── tests/                     # test_*.py: kiểm tra tự động, không cần phần cứng
+├── eval/                      # eval_device.py (CER + độ trễ trên thiết bị), latency_report.py, eval_accuracy.py,
+│   │                          # eval_langid, eval_tables, reading_order, summarize, compare_*.py (so trước/sau)
+│   └── results/               # README.md; pi_20261223/ (chính thức, trên Pi); laptop/ (thử nghiệm trên laptop)
+├── modeling/                  # uml/ (PlantUML), systemc/ (pipeline.cpp, compare.py, compare_summary.md)
+├── tools/                     # make_*_pages.py (trang in), build_metadata, rename_photos, hw_test (nút, đèn),
+│                              # show_latest.sh, show_steps.py (ghép 3 ảnh), pull_latest.sh, preprocess_photo,
+│                              # read_processed, tts_bench, tts_check, tts_text_check, progress
+├── docs/                      # spec, roadmap, tien-do, cong-viec-con-lai, nhat-ky-loi, nhan-xet-ket-qua,
+│                              # huong-dan-chay (các lệnh thường dùng), quy-trinh-test-text, *.svg
+├── dataset/                   # source_*.txt, ground_truth/, *.csv, tables/*.json (ảnh, PDF không lên GitHub)
+│
+│   Không lên GitHub:
+├── .venv/, models/            # thư viện, giọng Piper
+└── captures/, processed_out/, show/   # ảnh chụp, ảnh đã xử lý, ảnh ghép
 ```
 
 ### 2.2 Vai trò của từng phần
@@ -208,12 +187,16 @@ prj18-reader/                  ← repo GitHub
 | `config.yaml` | Mọi tham số chương trình đọc khi chạy: nguồn ảnh, kiểu nút, giọng, tốc độ, các bước tiền xử lý, chân GPIO | Có |
 | `captures/` | Bản lưu mọi ảnh chụp từ camera thật (tên `YYYY-MM-DD_HH-MM-SS.jpg`), để kéo về laptop: chỉ ảnh mới nhất `bash tools/pull_latest.sh` (N ảnh: `bash tools/pull_latest.sh N`); tất cả ảnh chưa có: `rsync -av nam@100.106.20.126:~/prj18-reader/captures/ captures/` | Không |
 | `processed_out/` | Ảnh đã qua xử lý (`*_page.png` trang đã cắt, `*_clean.png` ảnh đưa cho OCR) do Pi lưu khi `debug.processed_dir` bật; laptop kéo về và đọc ra loa bằng `python tools/read_processed.py` (xem `docs/quy-trinh-test-text.md`) | Không |
+| `show/` | Ảnh ghép 3 bước (ảnh gốc, `_page`, `_clean`) để trình bày, tạo trên laptop bằng `python tools/show_steps.py` | Không |
 | `code/` | Code sản phẩm: chụp, làm sạch ảnh, OCR, tách câu, đọc to, xử lý nút. Chạy cả laptop lẫn Pi | Có |
 | `deploy/` | Cài sản phẩm lên Pi: script cài đặt, service tự khởi động | Có |
 | `eval/` | Script đánh giá: CER/WER, thời gian từng bước, TTFA, SUS | Có |
-| `eval/results/` | Kết quả đo chính thức, bằng chứng cho các con số trong báo cáo | Có (trừ `ocr_text/`) |
+| `eval/results/` | Kết quả đo, bằng chứng cho các con số trong báo cáo: `pi_<ngày>/` (chính thức, trên Pi), `laptop/`. File nằm ngay trong `eval/results/` là lần đo đang làm dở | Có (trừ file đang đo dở và `ocr_text/`) |
+| `tests/` | Kiểm tra tự động `test_*.py`; sau mỗi thay đổi code phải ALL PASS | Có |
 | `tools/` | Công cụ chuẩn bị dữ liệu: tạo trang in, đổi tên ảnh, chụp dataset. Không chạy trong sản phẩm | Có |
 | `modeling/uml/`, `modeling/systemc/` | Mô hình hoá cho báo cáo: sơ đồ UML (PlantUML) và mô hình SystemC | Có |
+| `docs/nhan-xet-ket-qua.md` | Kết quả đo chính thức trên Pi (độ trễ, CER) kèm nhận xét, SystemC so với thực tế | Có |
+| `docs/huong-dan-chay.md` | Các lệnh thường dùng: chép code sang Pi, chạy, ghép 3 ảnh, dọn ảnh cũ, đo độ trễ và độ chính xác | Có |
 | `docs/` | Tài liệu: yêu cầu chức năng (`spec.md`), roadmap, sơ đồ pipeline, hình và báo cáo cuối kỳ | Có |
 | `dataset/source_*.txt`, `ground_truth/`, các file `.csv` | Văn bản gốc, đáp án đúng để tính CER, bảng mô tả trang và ảnh | Có |
 | `dataset/pages/`, `en/`, `vi/`, `Raw Image/` | PDF trang in và ảnh chụp | Không (quá nặng) |
@@ -238,22 +221,23 @@ Quy ước:
 - **Xong một việc thì cập nhật `docs/tien-do.md`** (trạng thái, kết quả, việc tiếp theo).
 
 **Chạy code**
-- Luôn chạy từ **thư mục gốc** (`cd ~/prj18-reader`): sản phẩm `python code/main.py`; kiểm tra hành vi nút `python eval/test_controller.py`; đo CER `python eval/eval_accuracy.py`. Đường dẫn trong `config.yaml` tính từ thư mục gốc: `models/`, `dataset/`.
+- Luôn chạy từ **thư mục gốc** (`cd ~/prj18-reader`): sản phẩm `python code/main.py`; kiểm tra hành vi nút `python tests/test_controller.py`; đo CER `python eval/eval_accuracy.py`. Đường dẫn trong `config.yaml` tính từ thư mục gốc: `models/`, `dataset/`.
 - Dùng `.venv` ở thư mục gốc. Gói mới thì thêm vào `requirements.txt`, không cài lẻ.
 - Laptop dùng Ubuntu, Python 3.14. Trên Pi, OpenCV, numpy và Picamera2 lấy từ `apt`, và venv được tạo với `--system-site-packages`.
 
 **Sửa code**
-- **Code chỉ sửa ở bản ngoài** (`code/`, `eval/`, `tools/`, `modeling/`, `deploy/`, `config.yaml`). Không chép code vào `weeks/`.
+- **Code chỉ sửa ở bản ngoài** (`code/`, `tests/`, `eval/`, `tools/`, `modeling/`, `deploy/`, `config.yaml`). Không chép code vào `weeks/`.
 - **Không sửa `weeks/week1`, `weeks/week2`, `weeks/guides`** (bản lưu). Thư mục của tuần hiện tại trong `weeks/` chỉ chứa báo cáo tuần, ghi chú và kết quả thử nghiệm nháp.
 - **Git:** commit thường xuyên; cuối mỗi tuần đánh tag `weekN`; bản nộp cuối kỳ tag `v1.0`.
 - Mỗi bước pipeline là **một hàm riêng** (`code/pipeline.py`): `find_page()` → `sharpness()` → `clean_page()` → `read_text()` (OCR + thứ tự đọc; mặc định Tesseract tự sắp, `layout.method: xycut` dùng `layout.py`) → `to_sentences()`. `controller.py` chạy từng bước, kiểm tra lỗi theo bảng ở mục 1.4a và dừng/tạm dừng giữa hai bước. Nút được xử lý ở `Controller.handle()`.
-- **Bộ tìm trang** (`preprocess.py`) chọn bằng `preprocess.page_finder` trong `config.yaml`: `v2` (đang thử từ 18/12/2026) hoặc `v1` (bản cũ, giữ nguyên để quay lại). Sau mỗi thay đổi ở `preprocess.py`: chạy `python eval/test_page_finder.py` (phải ra ALL PASS); đo trước/sau trên ảnh thật bằng `python eval/compare_page_finder.py`.
-- **Bước `shear`** (`preprocess.py`, sau `deskew`; đang thử từ 18/12/2026): kéo thẳng chữ nghiêng không đều (góc đổi theo chiều cao trang). Tự đo góc 8 dải ngang, không dùng Tesseract; chỉ sửa khi đo đáng tin và góc đổi ≥ 0,3°, nếu không thì giữ ảnh nguyên (không có lỗi mới). Bật/tắt bằng cách thêm/bỏ `shear` trong `preprocess.steps`. Sau mỗi thay đổi ở đây: chạy `python eval/test_shear.py` (ALL PASS) và đo bằng `python eval/compare_shear.py`. Lý do, số đo, tiêu chí giữ/bỏ: `docs/nhat-ky-loi.md` (E9, mục 8).
-- **Đọc bảng** (`code/table.py`, gọi từ `ocr.page_text()` khi `table.enabled: true`; từ 22/12/2026): trang không có bảng phải cho đúng chữ như khi tắt. Sau mỗi thay đổi ở `table.py` hoặc `ocr.py`: chạy `python eval/test_table.py` (ALL PASS) và đo bằng `python eval/eval_tables.py`. Thiết kế: mục 1.4c, việc 4; lý do và số đo: `docs/nhat-ky-loi.md` (E15, mục 14).
-- Sau mỗi thay đổi ở `controller.py`, `player.py`, `pipeline.py`: chạy `python eval/test_controller.py`, phải ra ALL PASS.
+- **Bộ tìm trang** (`preprocess.py`) chọn bằng `preprocess.page_finder` trong `config.yaml`: `v3` (= `v2` + sửa góc trang tìm lệch, đang thử từ 23/12/2026, E16), `v2` (đang thử từ 18/12/2026) hoặc `v1` (bản cũ, giữ nguyên để quay lại). Sau mỗi thay đổi ở `preprocess.py`: chạy `python tests/test_page_finder.py` (phải ra ALL PASS); đo trước/sau trên ảnh thật bằng `python eval/compare_page_finder.py`.
+- **Bước `shear`** (`preprocess.py`, sau `deskew`; đang thử từ 18/12/2026): kéo thẳng chữ nghiêng không đều (góc đổi theo chiều cao trang). Tự đo góc 8 dải ngang, không dùng Tesseract; chỉ sửa khi đo đáng tin và góc đổi ≥ 0,3°, nếu không thì giữ ảnh nguyên (không có lỗi mới). Bật/tắt bằng cách thêm/bỏ `shear` trong `preprocess.steps`. Sau mỗi thay đổi ở đây: chạy `python tests/test_shear.py` (ALL PASS) và đo bằng `python eval/compare_shear.py`. Lý do, số đo, tiêu chí giữ/bỏ: `docs/nhat-ky-loi.md` (E9, mục 8).
+- **Đọc bảng** (`code/table.py`, gọi từ `ocr.page_text()` khi `table.enabled: true`; từ 22/12/2026): trang không có bảng phải cho đúng chữ như khi tắt. Sau mỗi thay đổi ở `table.py` hoặc `ocr.py`: chạy `python tests/test_table.py` (ALL PASS) và đo bằng `python eval/eval_tables.py`. Thiết kế: mục 1.4c, việc 4; lý do và số đo: `docs/nhat-ky-loi.md` (E15, mục 14).
+- Sau mỗi thay đổi ở `controller.py`, `player.py`, `pipeline.py`: chạy `python tests/test_controller.py`, phải ra ALL PASS.
 - Tham số theo ngôn ngữ (gói OCR, giọng Piper), camera và kiểu nút **khai báo trong `config.yaml`**, không viết cứng trong code: `camera_source: file | webcam | picamera`, `input: keyboard | gpio`.
 - Pi 5 **không dùng `RPi.GPIO`**. Phải dùng `gpiozero` (backend `lgpio`).
-- Mọi code tạo nút/LED/đèn bằng gpiozero phải lấy pin factory từ `code/gpio_chip.py` (`gpio_chip.pin_factory(cfg)`), không dùng factory mặc định: trên Pi của nhóm, chip của header là `/dev/gpiochip15` (`pinctrl-rp1`) và bản gpiozero của Raspberry Pi chỉ mở chip 4 hoặc 0 (`docs/nhat-ky-loi.md` E13). Chân GPIO (5 nút, `light`) và `gpio.chip` khai báo trong mục `gpio:` của `config.yaml`. Sau mỗi thay đổi ở `input_gpio.py`, `gpio_chip.py`: chạy `python eval/test_gpio.py` (ALL PASS).
+- Mọi code tạo nút/LED/đèn bằng gpiozero phải lấy pin factory từ `code/gpio_chip.py` (`gpio_chip.pin_factory(cfg)`), không dùng factory mặc định: trên Pi của nhóm, chip của header là `/dev/gpiochip15` (`pinctrl-rp1`) và bản gpiozero của Raspberry Pi chỉ mở chip 4 hoặc 0 (`docs/nhat-ky-loi.md` E13). Chân GPIO (5 nút, `light`) và `gpio.chip` khai báo trong mục `gpio:` của `config.yaml`. Sau mỗi thay đổi ở `input_gpio.py`, `gpio_chip.py`: chạy `python tests/test_gpio.py` (ALL PASS).
+- **Đèn chiếu sáng** (`code/led.py`, gọi trong `Camera.grab()`): bật trước khi lấy nét, tắt ngay sau khi chụp, kể cả khi camera lỗi. Cấu hình ở mục `led:` của `config.yaml`; `led.enabled: auto` = chỉ dùng với `picamera`. Đèn hỏng thì chỉ ghi lỗi hệ thống, vẫn chụp. Sau mỗi thay đổi ở `led.py`, `capture.py`: chạy `python tests/test_led.py` (ALL PASS).
 - Camera Module 3 chỉ chạy với thư viện **Picamera2** bản mới. Chụp ở độ phân giải đầy đủ 4608 × 2592; **không bật chế độ HDR** khi chụp trang, vì HDR chỉ cho ảnh tối đa 3 MP.
 - Toàn bộ xử lý phải **offline**: không gọi API hay dịch vụ cloud nào.
 - Với tiếng Việt, chuẩn hoá Unicode **NFC** trước khi so sánh hoặc đọc.

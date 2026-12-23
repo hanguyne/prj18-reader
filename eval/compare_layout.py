@@ -5,11 +5,11 @@ compare_layout.py - reading order: Tesseract's own order vs our layout.py (WP2).
     python eval/compare_layout.py dataset/en/en_h*.jpg --tag photo  # photos of the printed pages
 
 For every image and both methods (layout.method = tesseract | xycut):
-    order   share of paragraphs read in the right order (target >= 90 %)
+    order   share of paragraphs read in the right order
     CER     character error rate against the ground truth
 The ground truth is dataset/ground_truth/<page_id>.txt, where page_id is the
 start of the file name (en_h01_L0_A0.jpg -> en_h01).
-Output: eval/results/layout_compare[_tag].csv and a table on the screen.
+Output: eval/results/laptop/layout_compare[_tag].csv and a table on the screen.
 """
 import argparse
 import copy
@@ -51,7 +51,7 @@ def main():
     if not files:
         raise SystemExit("no images: run  python tools/make_hard_pages.py  first")
 
-    out = config.path(cfg, cfg["log_dir"]) / f"layout_compare{'_' + args.tag if args.tag else ''}.csv"
+    out = config.path(cfg, cfg["log_dir"]) / "laptop" / f"layout_compare{'_' + args.tag if args.tag else ''}.csv"
     rows = []
     for fpath in files:
         name = Path(fpath).name

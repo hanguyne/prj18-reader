@@ -39,7 +39,9 @@ class Player:
         self._first = False
         self._reset_stats()
         audio_out.source = self.next_block
-        threading.Thread(target=self._producer, daemon=True).start()
+        self.closed = False
+        self._thread = threading.Thread(target=self._producer, daemon=True)
+        self._thread.start()
 
     def _reset_stats(self):
         self.stats = {"synth_s": 0.0, "audio_s": 0.0, "first_synth_s": None, "underruns": 0}
@@ -58,12 +60,6 @@ class Player:
             self._first = True
             self._reset_stats()
             self.cv.notify_all()
-
-    def set_tts(self, tts):
-        """Change the voice (language). Stops the current page."""
-        self.stop()
-        with self.cv:
-            self.tts = tts
 
     def toggle_pause(self):
         with self.cv:
@@ -125,6 +121,13 @@ class Player:
             return {"active": self.active, "paused": self.paused, "index": self.i,
                     "n": len(self.sentences), "speed": self.speed}
 
+    def close(self):
+        """End of the program: stop, and wait until Piper has finished its sentence. A thread
+        that is still inside Piper when Python exits can end the program with "Aborted"."""
+        self.closed = True
+        self.stop()
+        self._thread.join(10)
+
     # ------------------------------------------------- AudioOut asks this
     def next_block(self):
         done_cb = first_cb = None
@@ -179,9 +182,11 @@ class Player:
         while True:
             with self.cv:
                 j = self._next_job()
-                while j is None:
+                while j is None and not self.closed:
                     self.cv.wait()
                     j = self._next_job()
+                if self.closed:
+                    return
                 gen, text, speed, tts = self.gen, self.sentences[j], self.speed, self.tts
             audio, dt = tts.synth(text, speed)                 # slow part, outside the lock
             audio = np.concatenate([audio, self.gap])

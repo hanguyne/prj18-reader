@@ -35,19 +35,17 @@
 
 **Yêu cầu của weekly report:** phần *System modeling* phải dùng **ít nhất 2 ngôn ngữ mô hình hóa**. Lộ trình này dùng **UML (PlantUML)** và **SystemC**.
 
-### Chỉ tiêu nhóm tự đặt (để có số liệu trong báo cáo)
+### Các chỉ số cần đo để báo cáo
 
-Các con số dưới đây là mục tiêu do nhóm tự đặt, không phải yêu cầu của đề. Sau tuần 2 có baseline thì chỉnh lại.
+Không đặt mức phải đạt: đo khi chạy thật, báo cáo số đo rồi nhận xét (quyết định 23/12/2026).
 
-| Chỉ tiêu | Mục tiêu |
-|---|---|
-| CER tiếng **Anh**, trang in sạch, ánh sáng tốt, nghiêng ≤ 5° | ≤ 3% |
-| CER tiếng **Việt**, cùng điều kiện | ≤ 5% |
-| CER khi trang nghiêng ±15° và ánh sáng không đều (sau tiền xử lý) | ≤ 10% |
-| Thời gian từ lúc bấm nút đến khi nghe câu đầu tiên (Time-To-First-Audio, TTFA) | trung bình ≤ 3 s, chậm nhất ≤ 6 s |
-| Phản hồi nút bấm (beep/rung) | < 200 ms |
-| Thứ tự đọc đúng trên trang 2 cột | ≥ 90% số đoạn |
-| Hoạt động offline hoàn toàn, tự khởi động khi cấp nguồn | Có |
+- CER tiếng **Anh** và tiếng **Việt**, trang in sạch, ánh sáng tốt
+- CER khi trang nghiêng và ánh sáng không đều (sau tiền xử lý)
+- Thời gian từ lúc bấm nút đến khi nghe câu đầu tiên (Time-To-First-Audio, TTFA): trung bình, lệch chuẩn, chậm nhất
+- Thời gian phản hồi nút bấm (beep)
+- Tỉ lệ đoạn đọc đúng thứ tự trên trang 2 cột
+
+Yêu cầu chức năng: hoạt động offline hoàn toàn, tự khởi động khi cấp nguồn.
 
 ---
 
@@ -140,7 +138,7 @@ Thư viện chỉ cung cấp các khối có sẵn. **Nhóm phải tự viết c
 | # | Người dùng | Phần cứng | Phần mềm | Đầu ra |
 |---|---|---|---|---|
 | 0 | Cắm điện | Pi 5 khởi động từ SSD | `systemd` tự chạy chương trình, Piper và Tesseract được nạp sẵn vào RAM | Máy nói "Sẵn sàng" |
-| 1 | Đặt sách, **bấm nút ①** | Nút nối vào GPIO | `gpiozero` báo có nút bấm, Controller chuyển sang trạng thái chụp và phát tiếng bíp | Tiếng bíp (< 200 ms) |
+| 1 | Đặt sách, **bấm nút ①** | Nút nối vào GPIO | `gpiozero` báo có nút bấm, Controller chuyển sang trạng thái chụp và phát tiếng bíp | Tiếng bíp |
 | 2 | Chờ | **Camera** + **đèn LED** (bật qua GPIO) | Picamera2 / OpenCV lấy nét rồi chụp | Ảnh màu |
 | 3 | Chờ | CPU của Pi | **OpenCV** + code nhóm: tìm khung trang → nắn phẳng → xoay thẳng → cân sáng → chuyển đen trắng | Ảnh trang sạch, thẳng |
 | 4 | Chờ | CPU | **Tesseract** (`eng`, sau này `vie`) | Danh sách từ kèm vị trí và độ tin cậy |
@@ -206,7 +204,7 @@ prj18-reader/
 ├── .venv/
 └── weeks/             # không lên Git: guides/, week1/, week2/, báo cáo và ghi chú từng tuần
 ```
-Mọi lệnh chạy từ **thư mục gốc** (`cd ~/prj18-reader`), ví dụ `python code/run_v0.py`.
+Mọi lệnh chạy từ **thư mục gốc** (`cd ~/prj18-reader`), ví dụ `python code/main.py`.
 Hai tham số `camera_source` và `input` trong `config.yaml` cho phép **cùng một code** chạy được trên laptop (ảnh file / bàn phím) và trên Pi (camera / GPIO). Bản nộp cuối kỳ là thư mục gốc, tag `v1.0`.
 
 ---
@@ -250,7 +248,7 @@ SystemC cài trên laptop Ubuntu hoặc build thẳng trên Pi 5. Ý chính cầ
 
 | Công việc | Người | Đầu ra |
 |---|---|---|
-| Phân tích đề, viết yêu cầu chức năng / phi chức năng, chỉ tiêu (mục 0) | Cả hai | `docs/spec.md` |
+| Phân tích đề, viết yêu cầu chức năng / phi chức năng, chỉ số cần đo (mục 0) | Cả hai | `docs/spec.md` |
 | Design thinking trên Figma: persona người khiếm thị, empathy map, user journey "đọc một trang sách", phác layout nút | Hà | Trang Figma |
 | Lập BOM, chốt **Camera Module 3 hay webcam USB** (mục 1.3), **đặt mua** linh kiện | Thảo | BOM + đơn hàng |
 | **Cài trên laptop:** Python 3, Tesseract (`eng`), `pip install opencv-python pytesseract piper-tts`, tải giọng `en_US-lessac-medium` | Cả hai | Môi trường chạy được |

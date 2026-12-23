@@ -16,14 +16,28 @@ dataset/Raw Image*/
 dataset/unused_zip_source/
 *.jpg
 *.jpeg
-**/eval/results/ocr_text/
+**/ocr_text/
 **/debug/
 captures/
 processed_out/
+show/
 cam.jpg
 out.png
 
-# kept in Git: dataset/source_*.txt, dataset/ground_truth/, dataset/*.csv, eval/results/*.csv, *.md
+# measurements still being made (the program writes them here); official results are copied to
+# eval/results/<device>_<date>/ and kept in Git
+eval/results/*.csv
+eval/results/*.md
+!eval/results/README.md
+
+# open files of LibreOffice and vim
+.~lock.*#
+*.swp
+
+# kept in Git: dataset/source_*.txt, dataset/ground_truth/, dataset/*.csv, eval/results/*/
 
 # weekly work and reports (kept on this laptop only)
 weeks/
+
+# SystemC build
+modeling/systemc/pipeline

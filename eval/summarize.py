@@ -1,7 +1,7 @@
 """
 summarize.py - turn an accuracy CSV into the tables of the report.
 
-    python eval/summarize.py eval/results/accuracy_en_phone.csv
+    python eval/summarize.py eval/results/laptop/accuracy_en_phone.csv
 
 Prints the tables and saves them as Markdown next to the CSV
 (summary_<name>.md), ready to copy into the report.
@@ -42,7 +42,7 @@ def summarize(csv_path):
             add(f"Mean CER (%) by {col}", d.pivot_table(index="variant", columns=col,
                                                        values="cer_pct", aggfunc="mean"))
 
-    # reading order on multi-column pages (target >= 90 %)
+    # reading order on multi-column pages
     if "order" in d and pd.to_numeric(d.order, errors="coerce").notna().any():
         d["order_pct"] = 100 * pd.to_numeric(d.order, errors="coerce")
         add("Reading order correct (% of paragraphs), multi-column pages",
@@ -56,14 +56,14 @@ def summarize(csv_path):
         add("CER with and without diacritics (%)",
             t.rename(columns={"cer_pct": "CER", "nodia_pct": "CER without diacritics"}))
 
-    # targets of the project (roadmap, part 0)
+    # clean pages compared with difficult ones
     if "light" in d and d.light.notna().any():
         clean = d[(d.light == "L0") & (d.angle_deg == 0)]
         hard = d[(d.angle_deg >= 10) & (d.light != "L0")]
         t = pd.DataFrame({"clean page (L0, 0 deg)": clean.groupby("variant").cer_pct.mean(),
                           "skewed + uneven light": hard.groupby("variant").cer_pct.mean()})
         t.index.name = "variant"
-        add("Targets: clean <= 3 % (en) / 5 % (vi), skewed + uneven <= 10 %", t)
+        add("CER (%): clean page, and skewed page with uneven light", t)
 
     found = d[d.variant.str.startswith("v1")]
     if len(found) and found.page_found.notna().any():

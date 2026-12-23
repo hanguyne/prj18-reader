@@ -164,8 +164,79 @@ def find_page_quad_v2(gray, min_area_ratio=0.10, ratio_tol=0.15, angle_tol=15.0)
     return None
 
 
+# ----------------------------------------------- 1c. page finder v3 (trial)
+# v2 returns the first shape that looks like a page. Sometimes one corner of it is
+# too far out, because a bright strip of the table touches the paper (E16, Pi, 23/12):
+# the text is then bent and about 5 % of the letters are read wrong. v3 starts from
+# the v2 result and only replaces it when another outline of the SAME page clearly
+# fits the paper better: bright paper just inside every side, darker table just outside.
+def _side_contrast(small, quad, d=8):
+    """Brightness just inside minus just outside each side of the quad (d pixels
+    from the side); the smallest of the 4 sides. A wrong corner gives a low value."""
+    q = order_corners(quad)
+    h, w = small.shape
+    centre, out = q.mean(axis=0), []
+    for i in range(4):
+        a, b = q[i], q[(i + 1) % 4]
+        p = a + (b - a) * np.linspace(0.05, 0.95, 60)[:, None]
+        n = np.array([a[1] - b[1], b[0] - a[0]]) / (np.linalg.norm(b - a) + 1e-9)
+        if np.dot(centre - a, n) < 0:
+            n = -n                                       # n points into the page
+        side = []
+        for pts in (p + n * d, p - n * d):
+            x = np.clip(pts[:, 0].astype(int), 0, w - 1)
+            y = np.clip(pts[:, 1].astype(int), 0, h - 1)
+            side.append(small[y, x].astype(np.float32).mean())
+        out.append(side[0] - side[1])
+    return float(min(out))
+
+
+def find_page_quad_v3(gray, min_area_ratio=0.10, ratio_tol=0.15, angle_tol=15.0,
+                      min_gain=25.0, max_move=0.12):
+    """The v2 page with a wrong corner corrected, or None (exactly when v2 gives None).
+    min_gain: how much better (grey levels) another outline must be; max_move: its
+    corners may be at most this far from the v2 corners (part of the photo height)."""
+    quad = find_page_quad_v2(gray, min_area_ratio, ratio_tol, angle_tol)
+    if quad is None:
+        return None
+    s = 1000.0 / gray.shape[0]
+    small = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    blur = cv2.GaussianBlur(small, (5, 5), 0)
+    first = order_corners(quad * s)
+    base = _side_contrast(small, first)
+
+    t1, _ = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    vals = blur[blur > t1]
+    if vals.size < 1000:
+        return quad
+    t2, _ = cv2.threshold(vals.reshape(-1, 1), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    best, best_score = None, base + min_gain
+    for thr in (t1, t2):
+        mask = ((blur > thr) * 255).astype(np.uint8)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+        cs = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
+        for c in sorted(cs, key=cv2.contourArea, reverse=True)[:8]:
+            if cv2.contourArea(c) < min_area_ratio * small.size:
+                break
+            for eps in (0.01, 0.02, 0.03, 0.05):
+                q = cv2.approxPolyDP(c, eps * cv2.arcLength(c, True), True)
+                if len(q) != 4 or not cv2.isContourConvex(q):
+                    continue
+                q = order_corners(q.reshape(4, 2).astype(np.float32))
+                if (_is_frame(q, small.shape) or not _shape_ok(q, ratio_tol, angle_tol)
+                        or np.linalg.norm(q - first, axis=1).max() > max_move * 1000):
+                    continue
+                score = _side_contrast(small, q)
+                if score > best_score:
+                    best, best_score = q, score
+    return quad if best is None else best / s
+
+
 def find_quad(gray, finder="v1", min_area_ratio=0.10, ratio_tol=0.15, angle_tol=15.0):
-    """The page finder chosen in config.yaml (preprocess.page_finder: v1 | v2)."""
+    """The page finder chosen in config.yaml (preprocess.page_finder: v1 | v2 | v3)."""
+    if finder == "v3":
+        return find_page_quad_v3(gray, min_area_ratio, ratio_tol, angle_tol)
     if finder == "v2":
         return find_page_quad_v2(gray, min_area_ratio, ratio_tol, angle_tol)
     return find_page_quad(gray)
@@ -453,7 +524,7 @@ if __name__ == "__main__":
     img = cv2.imread(sys.argv[1])
     if img is None:
         raise SystemExit(f"Cannot read {sys.argv[1]}")
-    # NOTE: this runs ALL 5 steps (incl. binarize), not the steps of config.yaml
+    # NOTE: this runs ALL 6 steps (incl. binarize), not the steps of config.yaml
     out, info = preprocess(img, page_finder=sys.argv[3] if len(sys.argv) > 3 else "v1")
     cv2.imwrite(sys.argv[2], out)
     print({k: info.get(k) for k in ("page_found", "page_finder", "quad_ratio", "skew_deg", "t_total")},

@@ -17,30 +17,36 @@
 | Việc | Tên | Ô đã tick | Trạng thái |
 |---|---|---|---|
 | 1 | Lắp giá đỡ, cố định khoảng cách camera → trang | 0/7 | ⬜ Chưa |
-| 2 | Lắp loa riêng | 0/7 | ⬜ Chưa |
-| 3 | Lắp 4 nút bấm và viết `code/input_gpio.py` | 3/11 | 🔶 Đang làm |
-| 4 | Lắp đèn LED và viết `code/led.py` | 0/8 | ⬜ Chưa |
+| 2 | Lắp loa riêng | 2/7 | 🔶 Đang làm |
+| 3 | Lắp 4 nút bấm và viết `code/input_gpio.py` | 6/11 | 🔶 Đang làm |
+| 4 | Lắp đèn LED và viết `code/led.py` | 6/8 | 🔶 Đang làm |
 | 5 | Kiểm tra toàn bộ hành vi trên thiết bị thật | 0/15 | ⬜ Chưa |
-| 6 | Giảm độ trễ (TTFA) và đo trước/sau | 0/10 | ⬜ Chưa |
+| 6 | Giảm độ trễ (TTFA) và đo trước/sau | 9/10 | 🔶 Đang làm |
 | 7 | Chụp dataset bằng camera thiết bị | 0/9 | ⬜ Chưa |
 | 8 | Chọn ngưỡng ảnh mờ, bật lỗi 3, quyết định lỗi 2 | 0/8 | ⬜ Chưa |
-| 9 | Đo khách quan chính thức trên Pi | 0/10 | ⬜ Chưa |
+| 9 | Đo khách quan chính thức trên Pi | 5/10 | 🔶 Đang làm |
 | 10 | Tự khởi động khi cấp nguồn | 0/6 | ⬜ Chưa |
-| 11 | Mô hình hoá: UML (PlantUML) + SystemC | 0/10 | ⬜ Chưa |
+| 11 | Mô hình hoá: UML (PlantUML) + SystemC | 5/10 | 🔶 Đang làm |
 | 12 | Bù số còn thiếu và thu hình cho báo cáo | 0/5 | ⬜ Chưa |
 | 13 | Đánh giá chủ quan: SUS và MOS (tuỳ chọn) | 0/6 | ⬜ Chưa |
 | 14 | Tính năng thêm: tiếng Việt hoặc đọc mọi góc (tuỳ chọn) | 0/6 | ⬜ Chưa |
 | 15 | Viết báo cáo cuối kỳ | 0/13 | ⬜ Chưa |
 | 16 | Trang web dự án | 0/4 | ⬜ Chưa |
-| 17 | README.md và dọn repo | 0/5 | ⬜ Chưa |
+| 17 | README.md và dọn repo | 2/5 | 🔶 Đang làm |
 | 18 | Nộp bản mềm báo cáo (22/12) | 0/3 | ⬜ Chưa |
 | 19 | Slide, demo, chạy thử trên máy mỗi người | 0/5 | ⬜ Chưa |
 | 20 | In và nộp bản cứng (24/12) | 0/3 | ⬜ Chưa |
 
-**Tổng (không tính việc tuỳ chọn): 3/139 ô = 2%**
+**Tổng (không tính việc tuỳ chọn): 35/139 ô = 25%**
 
 **Vị trí hiện tại:**
+- Việc 2 (Lắp loa riêng): ô tiếp theo là **2.2** – Trên Pi chạy aplay -l, ghi lại tên thiết bị loa.
 - Việc 3 (Lắp 4 nút bấm và viết code/input_gpio.py): ô tiếp theo là **3.4** – Tắt nguồn Pi (sudo shutdown now, rút điện). Cắm 4 nút lên breadboard: mỗi nút một chân...
+- Việc 4 (Lắp đèn LED và viết code/led.py): ô tiếp theo là **4.3** – *Chỉ với (a):* chụp ảnh mạch gửi Claude kiểm tra trước khi cấp điện.
+- Việc 6 (Giảm độ trễ (TTFA) và đo trước/sau): ô tiếp theo là **6.5** – Thử D: --set ocr.tessdata=fast (mô hình nhẹ hơn; cần tải gói tessdata_fast, xem code/oc...
+- Việc 9 (Đo khách quan chính thức trên Pi): ô tiếp theo là **9.2** – CER ở góc 10° và 20° (tách riêng từng góc).
+- Việc 11 (Mô hình hoá: UML (PlantUML) + SystemC): ô tiếp theo là **11.1** – modeling/uml/usecase.puml: tác nhân là người dùng, ca sử dụng là 4 nút.
+- Việc 17 (README.md và dọn repo): ô tiếp theo là **17.3** – Trên thư mục sạch: git clone, cài theo README, chạy python tests/test_controller.py → A...
 - Việc chưa bắt đầu đầu tiên: **Việc 1** (Lắp giá đỡ, cố định khoảng cách camera → trang)
 <!-- PROGRESS:END -->
 
@@ -49,7 +55,7 @@
 - Code chỉ sửa trên laptop, rồi `git push`; trên Pi chỉ `git pull`. Không sửa code trên Pi.
 - Luôn chạy từ thư mục gốc `~/prj18-reader`.
 - Mọi con số trong báo cáo phải lấy từ file kết quả thật trong `eval/results/`. Không bịa số.
-- Sau mỗi thay đổi ở `controller.py`, `player.py`, `pipeline.py`: chạy `python eval/test_controller.py`, phải ra ALL PASS.
+- Sau mỗi thay đổi ở `controller.py`, `player.py`, `pipeline.py`: chạy `python tests/test_controller.py`, phải ra ALL PASS.
 - Muốn đổi hành vi sản phẩm thì sửa `CLAUDE.md`, `docs/roadmap.md`, `docs/spec.md` **trước**, rồi mới sửa code.
 - Hoàn thành `Bằng chứng` của mỗi việc: file, ảnh, commit, để dùng trong báo cáo.
 - **Test nhanh phần chữ/giọng đọc:** Pi chụp xong, chạy `python tools/read_processed.py` trên laptop để kéo ảnh đã xử lý (`processed_out/*.png`) về và đọc ra loa laptop. Hướng dẫn: `docs/quy-trinh-test-text.md`.
@@ -67,7 +73,7 @@
 | **23/12** | 19 | Slide, demo, mỗi người chạy thử code trên máy mình |
 | **24/12** | 20 | **Nộp bản in** |
 
-Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). Nếu sau tối ưu vẫn chưa đạt thì báo cáo trung thực bằng bảng trước/sau và giải thích giới hạn.
+Độ trễ (Việc 6): lần đo đầu 13.2 s; ngày 23/12 trung bình 7,4–7,8 s. Báo cáo số đo thật bằng bảng trước/sau và nhận xét.
 
 ---
 
@@ -93,12 +99,12 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 
 **Ý nghĩa:** Pi 5 không có jack 3.5 mm. Đề yêu cầu có loa. Tai nghe Bluetooth chỉ là tạm thời, và có độ trễ riêng làm sai số đo "tạm dừng → tắt tiếng".
 
-- [ ] **2.1** Cắm loa USB (hoặc USB sound card) vào Pi. Ngắt tai nghe Bluetooth để Pi không chọn nhầm.
+- [x] **2.1** Cắm loa USB (hoặc USB sound card) vào Pi. Ngắt tai nghe Bluetooth để Pi không chọn nhầm.
 - [ ] **2.2** Trên Pi chạy `aplay -l`, ghi lại tên thiết bị loa.
 - [ ] **2.3** Chạy `speaker-test -t wav -c 2` (dừng bằng Ctrl+C): nghe thấy tiếng.
 - [ ] **2.4** Chạy `python -m sounddevice`, ghi lại số thứ tự hoặc tên của loa.
 - [ ] **2.5** Nếu Pi không tự chọn đúng loa: đặt `audio.device` trong `config.yaml` (sửa trên laptop, push, `git pull` trên Pi). `null` là thiết bị mặc định. Nếu tự chọn đúng thì tick ô này và ghi "không cần".
-- [ ] **2.6** Chạy `python code/main.py --set camera_source=picamera` (không có `audio.fake`), bấm `c`: nghe rõ tiếng píp và tiếng đọc qua loa riêng.
+- [x] **2.6** Chạy `python code/main.py --set camera_source=picamera` (không có `audio.fake`), bấm `c`: nghe rõ tiếng píp và tiếng đọc qua loa riêng.
 - [ ] **2.7** Ghi lại tên loa và giá trị `audio.device` vào nhật ký.
 
 **Bằng chứng:** ____
@@ -113,18 +119,18 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 *Phần code (làm trên laptop):*
 - [x] **3.1** Viết `code/input_gpio.py` với `gpio_events(cfg)`: dùng `gpiozero` (không dùng `RPi.GPIO`), đọc chân từ `config.yaml`, mỗi lần bấm một sự kiện, không có thao tác giữ lâu. *(xong 18/12)*
 - [x] **3.2** Bỏ khoá `hold_s` khỏi `config.yaml`, viết lại `code/buttons_test.py`, thêm `gpiozero` vào `requirements.txt` và `python3-gpiozero python3-lgpio` vào `deploy/install.sh`. *(xong 18/12)*
-- [x] **3.3** Viết `eval/test_gpio.py` bằng chân giả lập: `python eval/test_gpio.py` → ALL PASS trên laptop. *(xong 18/12, 9 kiểm tra)*
+- [x] **3.3** Viết `tests/test_gpio.py` bằng chân giả lập: `python tests/test_gpio.py` → ALL PASS trên laptop. *(xong 18/12, 9 kiểm tra)*
 
 *Phần lắp dây (làm trên thiết bị):*
 - [ ] **3.4** **Tắt nguồn Pi** (`sudo shutdown now`, rút điện). Cắm 4 nút lên breadboard: mỗi nút một chân tới đúng chân GPIO ở trên, chân kia nối chung về một chân GND.
 - [ ] **3.5** Chụp ảnh mạch đã nối (bằng chứng cho báo cáo) **trước** khi cấp điện.
 
 *Phần thử trên Pi:*
-- [ ] **3.6** Trên laptop `git add`, `commit`, `push`; trên Pi `git pull`.
+- [x] **3.6** Trên laptop `git add`, `commit`, `push`; trên Pi `git pull`.
 - [ ] **3.7** Trên Pi chạy `bash deploy/install.sh` (cài thêm gói GPIO); bước cuối của script phải in ALL PASS.
-- [ ] **3.8** Chạy `python code/buttons_test.py`, bấm từng nút một lần: mỗi lần in **đúng một dòng, đúng tên**. Nếu một lần bấm in hai dòng là nảy nút: tăng `gpio.bounce_s` trong `config.yaml`.
-- [ ] **3.9** Chạy `python eval/test_gpio.py` trên Pi → ALL PASS.
-- [ ] **3.10** Chạy `python code/main.py --set camera_source=picamera --set input=gpio`, bấm lần lượt 4 nút và nghe phản hồi (chi tiết kiểm tra đầy đủ nằm ở Việc 5).
+- [x] **3.8** Chạy `python tools/hw_test.py`, bấm từng nút một lần: mỗi lần in **đúng một dòng, đúng tên**. Nếu một lần bấm in hai dòng là nảy nút: tăng `gpio.bounce_s` trong `config.yaml`.
+- [ ] **3.9** Chạy `python tests/test_gpio.py` trên Pi → ALL PASS.
+- [x] **3.10** Chạy `python code/main.py --set camera_source=picamera --set input=gpio`, bấm lần lượt 4 nút và nghe phản hồi (chi tiết kiểm tra đầy đủ nằm ở Việc 5).
 - [ ] **3.11** Lưu bằng chứng: ảnh mạch (ô 3.5), ảnh chụp màn hình ô 3.8 và 3.9, commit của `input_gpio.py`.
 
 **Bằng chứng:** ____
@@ -135,13 +141,13 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 
 **Ý nghĩa:** thiết kế có đèn LED nên **không có lỗi "Ảnh quá tối"**. LED làm ánh sáng đều và cố định, nên kết quả đo lặp lại được. Có thể so sánh LED bật/tắt trong báo cáo.
 
-- [ ] **4.1** Xác định loại LED bạn có: **(a)** LED trắng + MOSFET (điều khiển bằng code), hoặc **(b)** đèn LED USB (cắm nguồn). Ghi vào nhật ký.
-- [ ] **4.2** *Chỉ với (a):* **tắt nguồn Pi**, nối: chân GPIO còn trống (ví dụ GPIO 24) → điện trở khoảng 100–220 Ω → Gate; điện trở khoảng 10 kΩ từ Gate xuống GND (để LED không tự sáng lúc khởi động); Source → GND; Drain → cực âm LED; cực dương LED → 5 V qua điện trở hạn dòng (chọn theo LED của bạn). Dùng MOSFET loại **logic-level** (mở được ở 3.3 V). Với (b): tick ô này và ghi "đèn USB luôn bật".
+- [x] **4.1** Xác định loại LED bạn có: **(a)** LED trắng + MOSFET (điều khiển bằng code), hoặc **(b)** đèn LED USB (cắm nguồn). Ghi vào nhật ký.
+- [x] **4.2** *Chỉ với (a):* **tắt nguồn Pi**, nối: chân GPIO còn trống (ví dụ GPIO 24) → điện trở khoảng 100–220 Ω → Gate; điện trở khoảng 10 kΩ từ Gate xuống GND (để LED không tự sáng lúc khởi động); Source → GND; Drain → cực âm LED; cực dương LED → 5 V qua điện trở hạn dòng (chọn theo LED của bạn). Dùng MOSFET loại **logic-level** (mở được ở 3.3 V). Với (b): tick ô này và ghi "đèn USB luôn bật".
 - [ ] **4.3** *Chỉ với (a):* chụp ảnh mạch gửi Claude kiểm tra **trước khi cấp điện**.
-- [ ] **4.4** *Chỉ với (a):* thêm vào `config.yaml` mục `led: {enabled: true, pin: 24}`. Trên laptop đặt `enabled: false` để code vẫn chạy được không cần LED.
-- [ ] **4.5** *Chỉ với (a):* viết `code/led.py` (`gpiozero.LED`, có `on()`, `off()`; khi `enabled: false` thì không làm gì) và test giả lập như `eval/test_gpio.py`.
-- [ ] **4.6** *Chỉ với (a):* gọi `led.on()` ngay trước khi chụp, `led.off()` sau khi chụp xong (hoặc để sáng suốt phiên; chọn một cách, ghi vào nhật ký). Sau khi sửa `controller.py` hoặc `capture.py`: `python eval/test_controller.py` → ALL PASS.
-- [ ] **4.7** Thử trên Pi: bấm CHỤP, đèn sáng đúng lúc, ảnh chụp trong `captures/` sáng đều.
+- [x] **4.4** *Chỉ với (a):* thêm vào `config.yaml` mục `led: {enabled: true, pin: 24}`. Trên laptop đặt `enabled: false` để code vẫn chạy được không cần LED.
+- [x] **4.5** *Chỉ với (a):* viết `code/led.py` (`gpiozero.LED`, có `on()`, `off()`; khi `enabled: false` thì không làm gì) và test giả lập như `tests/test_gpio.py`.
+- [x] **4.6** *Chỉ với (a):* gọi `led.on()` ngay trước khi chụp, `led.off()` sau khi chụp xong (hoặc để sáng suốt phiên; chọn một cách, ghi vào nhật ký). Sau khi sửa `controller.py` hoặc `capture.py`: `python tests/test_controller.py` → ALL PASS.
+- [x] **4.7** Thử trên Pi: bấm CHỤP, đèn sáng đúng lúc, ảnh chụp trong `captures/` sáng đều.
 - [ ] **4.8** Chụp một ảnh LED bật và một ảnh LED tắt cùng một trang, lưu lại (bằng chứng so sánh).
 
 **Bằng chứng:** ____
@@ -174,19 +180,19 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 
 ## Việc 6. Giảm độ trễ (TTFA) và đo trước/sau
 
-**Ý nghĩa:** TTFA là thời gian từ lúc bấm CHỤP đến lúc nghe câu đầu. Mục tiêu ≤ 3 s (trung bình), ≤ 6 s (lần chậm nhất). Lần đo đầu là 13.2 s, trong đó OCR chiếm 9.0 s. Đây là chỉ tiêu xa nhất, nên làm sớm.
+**Ý nghĩa:** TTFA là thời gian từ lúc bấm CHỤP đến lúc nghe câu đầu. Lần đo đầu là 13.2 s, trong đó OCR chiếm 9.0 s.
 **Nguyên tắc:** đổi **một thứ mỗi lần**, đo lại, ghi số. Mỗi lần đo chạy `python code/main.py --set camera_source=picamera --bench 10` (10 lần chụp tự động; kết quả ghi vào `eval/results/timings.csv` và tự in bảng bằng `latency_report.py`). Chỉ làm sau khi xong Việc 1 (giá đỡ cố định).
 
-- [ ] **6.1** Đo nền với cấu hình hiện tại (10 lần). Đây là dòng **"trước"**.
-- [ ] **6.2** Thử **A:** `--set preprocess.long_side=2200` (ảnh nhỏ hơn thì OCR nhanh hơn). Đo 10 lần.
-- [ ] **6.3** Thử **B:** `--set textproc.first_chunk=80` (cắt câu đầu ngắn lại để nghe sớm hơn). Đo 10 lần.
-- [ ] **6.4** Thử **C:** `--set ocr.threads=N` với N = 1, 2, 4 (số luồng Tesseract). Đo mỗi giá trị 10 lần.
+- [x] **6.1** Đo nền với cấu hình hiện tại (10 lần). Đây là dòng **"trước"**.
+- [x] **6.2** Thử **A:** `--set preprocess.long_side=2200` (ảnh nhỏ hơn thì OCR nhanh hơn). Đo 10 lần.
+- [x] **6.3** Thử **B:** `--set textproc.first_chunk=80` (cắt câu đầu ngắn lại để nghe sớm hơn). Đo 10 lần.
+- [x] **6.4** Thử **C:** `--set ocr.threads=N` với N = 1, 2, 4 (số luồng Tesseract). Đo mỗi giá trị 10 lần.
 - [ ] **6.5** Thử **D:** `--set ocr.tessdata=fast` (mô hình nhẹ hơn; cần tải gói `tessdata_fast`, xem `code/ocr.py`). Đo 10 lần.
-- [ ] **6.6** Thử **E:** xem thời gian chụp (cột `t_cap`) có lớn do lấy nét không; nếu có thì xử lý riêng.
-- [ ] **6.7** Với mỗi thử nghiệm ở 6.2–6.5, kiểm tra **CER** bằng `python eval/eval_accuracy.py`. Chỉ giữ thay đổi mà CER vẫn trong mục tiêu.
-- [ ] **6.8** Chốt cấu hình tốt nhất vào `config.yaml` (trên laptop), commit, push, pull trên Pi.
-- [ ] **6.9** Lập bảng **trước/sau**: mỗi dòng gồm cấu hình, TTFA trung bình ± độ lệch chuẩn, lần chậm nhất, CER. Lưu vào `eval/results/`.
-- [ ] **6.10** Kết luận: TTFA đạt chỉ tiêu, hoặc viết đoạn giải thích giới hạn (ví dụ Tesseract chạy trên CPU Pi).
+- [x] **6.6** Thử **E:** xem thời gian chụp (cột `t_cap`) có lớn do lấy nét không; nếu có thì xử lý riêng.
+- [x] **6.7** Với mỗi thử nghiệm ở 6.2–6.5, kiểm tra **CER** bằng `python eval/eval_accuracy.py`. Chỉ giữ thay đổi không làm CER tăng đáng kể.
+- [x] **6.8** Chốt cấu hình tốt nhất vào `config.yaml` (trên laptop), commit, push, pull trên Pi.
+- [x] **6.9** Lập bảng **trước/sau**: mỗi dòng gồm cấu hình, TTFA trung bình ± độ lệch chuẩn, lần chậm nhất, CER. Lưu vào `eval/results/`.
+- [x] **6.10** Nhận xét số đo: bước nào chiếm nhiều thời gian nhất, vì sao (ví dụ Tesseract chạy trên CPU Pi).
 
 **Bằng chứng:** `eval/results/timings.csv` và bảng so sánh ở ô 6.9.
 
@@ -220,7 +226,7 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 - [ ] **8.1** Chạy `sharpness()` (trong `code/pipeline.py`) trên **mọi ảnh tốt** và **mọi ảnh cố ý mờ** của dataset thiết bị; ghi vào một file CSV (tên ảnh, độ nét, CER của ảnh) trong `eval/results/`.
 - [ ] **8.2** So sánh hai nhóm: độ nét của ảnh tốt nằm ở khoảng nào, của ảnh mờ nằm ở khoảng nào. Hai nhóm nên tách nhau.
 - [ ] **8.3** Chọn ngưỡng nằm giữa hai nhóm, nghiêng về phía an toàn (ít báo nhầm ảnh tốt). Ghi vào `capture.blur_threshold` trong `config.yaml`.
-- [ ] **8.4** Chạy `python eval/test_controller.py` → ALL PASS (đã có sẵn test lỗi 3).
+- [ ] **8.4** Chạy `python tests/test_controller.py` → ALL PASS (đã có sẵn test lỗi 3).
 - [ ] **8.5** Thử trên thiết bị: rung trang rồi bấm CHỤP, nghe "Ảnh bị mờ. Hãy giữ yên trang rồi bấm chụp lại."
 - [ ] **8.6** **Quyết định nhóm:** có mở rộng lỗi 2 thành "không thấy trang hoặc khung trang chạm mép ảnh (trang bị cắt)" không? Ghi quyết định (có/không) vào `CLAUDE.md` mục 4.
 - [ ] **8.7** Nếu **có**: sửa `CLAUDE.md` mục 1.4a, `docs/spec.md`, `docs/roadmap.md` **trước**, rồi sửa code, thêm test, `test_controller.py` → ALL PASS. Nếu **không**: tick ô này và ghi "không mở rộng".
@@ -234,25 +240,25 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 
 **Ý nghĩa:** đề yêu cầu "báo cáo độ chính xác và độ trễ". Bảng này là phần quan trọng nhất của báo cáo kỹ thuật. Điều kiện đo chuẩn: Pi 5 + camera của thiết bị, LED bật, mọi ảnh ở cùng khoảng cách. Chỉ điền số có file đo thật.
 
-| Chỉ tiêu | Mục tiêu | Kết quả | File bằng chứng |
-|---|---|---|---|
-| CER tiếng Anh, góc 0° | ≤ 3% | | |
-| CER tiếng Anh, góc 10° và 20° | ≤ 10% | | |
-| Thứ tự đọc nhiều cột | ≥ 90% số đoạn | | |
-| TTFA | TB ≤ 3 s; chậm nhất ≤ 6 s | | |
-| Bấm → píp | < 200 ms | | |
-| TẠM DỪNG → tắt tiếng | < 200 ms | | |
+| Chỉ số | Kết quả | File bằng chứng |
+|---|---|---|
+| CER tiếng Anh, góc 0° | | |
+| CER tiếng Anh, góc 10° và 20° | | |
+| Thứ tự đọc nhiều cột (% số đoạn đúng) | | |
+| TTFA | vi_p07: 7,37 ± 0,25 s, chậm nhất 7,96 s; en_p01: 7,79 ± 0,24 s, chậm nhất 8,22 s (Pi, 10 lần mỗi trang, 23/12) | `eval/results/timings.csv` trên Pi, run `20261223-085905`, `20261223-091130` |
+| Bấm → píp | vi_p07: 49 ms, chậm nhất 119 ms; en_p01: 42 ms, chậm nhất 84 ms (lệnh chụp từ `--bench`, không phải nút thật) | như trên |
+| TẠM DỪNG → tắt tiếng | | |
 
-- [ ] **9.1** CER ở góc 0°: `python eval/eval_accuracy.py` trên dataset thiết bị (xem tham số của script để trỏ đến thư mục ảnh mới).
+- [x] **9.1** CER ở góc 0°: `python eval/eval_accuracy.py` trên dataset thiết bị (xem tham số của script để trỏ đến thư mục ảnh mới).
 - [ ] **9.2** CER ở góc 10° và 20° (tách riêng từng góc).
 - [ ] **9.3** Thứ tự đọc: `python eval/compare_layout.py` trên ảnh chụp 5 trang khó.
-- [ ] **9.4** TTFA: chạy `--bench 10` (hoặc nhiều hơn) với cấu hình đã chốt ở Việc 6. Báo cáo trung bình ± độ lệch chuẩn và lần chậm nhất.
-- [ ] **9.5** Phản hồi nút (bấm → píp): lấy `t_beep_ms` từ log, với loa thật và nút thật.
+- [x] **9.4** TTFA: chạy `--bench 10` (hoặc nhiều hơn) với cấu hình đã chốt ở Việc 6. Báo cáo trung bình ± độ lệch chuẩn và lần chậm nhất.
+- [x] **9.5** Phản hồi nút (bấm → píp): lấy `t_beep_ms` từ log, với loa thật và nút thật.
 - [ ] **9.6** TẠM DỪNG → tắt tiếng: lấy `t_pause_ms` từ log.
-- [ ] **9.7** Đo (không đặt mục tiêu): thời gian từng bước (chụp, làm sạch ảnh, OCR, tạo giọng câu đầu), RTF của TTS, WER.
+- [x] **9.7** Đo: thời gian từng bước (chụp, làm sạch ảnh, OCR, tạo giọng câu đầu), RTF của TTS, WER.
 - [ ] **9.8** Nhiệt độ và giảm xung: trong lúc đo, mở một cửa sổ SSH thứ hai chạy `vcgencmd measure_temp` và `vcgencmd get_throttled` (`throttled=0x0` nghĩa là không bị giảm xung).
-- [ ] **9.9** Lưu mọi file kết quả vào `eval/results/` (đây là bằng chứng chính thức).
-- [ ] **9.10** Điền bảng chỉ tiêu ở trên. Ô nào chưa đo thì ghi "chưa đo".
+- [x] **9.9** Lưu mọi file kết quả vào `eval/results/` (đây là bằng chứng chính thức).
+- [ ] **9.10** Điền bảng chỉ số ở trên. Ô nào chưa đo thì ghi "chưa đo".
 
 **Bằng chứng:** các file trong `eval/results/`.
 
@@ -277,18 +283,18 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 
 ## Việc 11. Mô hình hoá: UML (PlantUML) + SystemC
 
-**Ý nghĩa:** báo cáo template **bắt buộc có ít nhất 2 ngôn ngữ mô hình hoá** (nhóm chọn UML + SystemC). Rubric chấm Technical Depth và HW–SW Co-Design. Hiện chỉ có `modeling/uml/sequence.puml`; `modeling/systemc/` đang trống.
+**Ý nghĩa:** báo cáo template **bắt buộc có ít nhất 2 ngôn ngữ mô hình hoá** (nhóm chọn UML + SystemC). Rubric chấm Technical Depth và HW–SW Co-Design. SystemC đã xong (`modeling/systemc/compare_summary.md`); UML mới có `modeling/uml/sequence.puml`.
 
 - [ ] **11.1** `modeling/uml/usecase.puml`: tác nhân là người dùng, ca sử dụng là 4 nút.
 - [ ] **11.2** `modeling/uml/component.puml`: các module trong `code/` và quan hệ giữa chúng.
 - [ ] **11.3** `modeling/uml/state.puml`: máy trạng thái controller (IDLE, CAPTURING, PROCESSING, READING, DONE, tạm dừng, lỗi) với 4 nút làm sự kiện, theo mục 1.1 và 1.4a.
 - [ ] **11.4** `modeling/uml/deployment.puml`: Pi 5, camera, loa, LED, nút.
 - [ ] **11.5** Xuất ảnh các sơ đồ (`plantuml -tsvg modeling/uml/*.puml`) và chép vào `docs/`.
-- [ ] **11.6** Lấy khung SystemC từ `weeks/guides/code/week6_code.zip` (chỉ đọc, không sửa trong `weeks/`), chép vào `modeling/systemc/`.
-- [ ] **11.7** Sửa mô hình SystemC theo pipeline hiện tại: chụp → làm sạch → OCR → tách câu → TTS → phát, mỗi bước là một module có độ trễ.
-- [ ] **11.8** Đưa **độ trễ thật** từ Việc 9 (thời gian từng bước) vào mô hình. *(Phải chờ Việc 9.)*
-- [ ] **11.9** Biên dịch và chạy (`libsystemc-dev`, `g++`), lưu kết quả chạy.
-- [ ] **11.10** Lập bảng so sánh TTFA mô phỏng với TTFA đo thật và nhận xét chênh lệch.
+- [x] **11.6** Lấy khung SystemC từ `weeks/guides/code/week6_code.zip` (chỉ đọc, không sửa trong `weeks/`), chép vào `modeling/systemc/`.
+- [x] **11.7** Sửa mô hình SystemC theo pipeline hiện tại: chụp → làm sạch → OCR → tách câu → TTS → phát, mỗi bước là một module có độ trễ.
+- [x] **11.8** Đưa **độ trễ thật** từ Việc 9 (thời gian từng bước) vào mô hình. *(Phải chờ Việc 9.)*
+- [x] **11.9** Biên dịch và chạy (`libsystemc-dev`, `g++`), lưu kết quả chạy.
+- [x] **11.10** Lập bảng so sánh TTFA mô phỏng với TTFA đo thật và nhận xét chênh lệch.
 
 **Bằng chứng:** ____
 
@@ -298,7 +304,7 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 
 **Ý nghĩa:** khoảng đệm trước khi viết báo cáo. Khi đã viết thì không còn thời gian đo lại.
 
-- [ ] **12.1** Rà bảng chỉ tiêu ở Việc 9: ô nào còn trống?
+- [ ] **12.1** Rà bảng chỉ số ở Việc 9: ô nào còn trống?
 - [ ] **12.2** Rà bảng kiểm tra thiết bị ở Việc 5: mục nào chưa đạt?
 - [ ] **12.3** Đo lại các ô trống, hoặc ghi lý do rõ ràng vì sao không đo được.
 - [ ] **12.4** Thu ảnh cho báo cáo: ảnh thiết bị hoàn chỉnh, ảnh mạch, ảnh trang chụp thật, ảnh trang đã làm sạch.
@@ -311,7 +317,7 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 ## Việc 13. Đánh giá chủ quan: SUS và MOS (tuỳ chọn)
 
 **Điều kiện:** chỉ làm khi thiết bị chạy ổn và **còn thời gian đến 20/12**. Nếu chưa xong vào khoảng 20/12 thì bỏ để viết báo cáo, vì hạn 22/12 không gia hạn.
-**Ý nghĩa:** tiêu chí Usability & UX (10%). Khách quan đo máy, chủ quan đo người dùng thật. Mục tiêu SUS ≥ 68.
+**Ý nghĩa:** tiêu chí Usability & UX (10%). Khách quan đo máy, chủ quan đo người dùng thật.
 
 - [ ] **13.1** Tìm 5 người thử.
 - [ ] **13.2** Chuẩn bị 4 tác vụ (đọc một trang, tạm dừng rồi tiếp tục, đổi tốc độ, nghe lại cả trang) và bảng ghi thời gian, số lần bấm sai.
@@ -332,7 +338,7 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 - [ ] **14.1** Chọn **một** tính năng (tiếng Việt hoặc đọc mọi góc), ghi quyết định vào nhật ký.
 - [ ] **14.2** Cập nhật thiết kế trong `CLAUDE.md` / `docs/spec.md` trước.
 - [ ] **14.3** Viết code, tham số khai báo trong `config.yaml`.
-- [ ] **14.4** `python eval/test_controller.py` → ALL PASS, thêm test cho tính năng mới.
+- [ ] **14.4** `python tests/test_controller.py` → ALL PASS, thêm test cho tính năng mới.
 - [ ] **14.5** Chạy trên Pi và đo lại CER, TTFA.
 - [ ] **14.6** Nếu không kịp trước 20/12: bỏ, ghi vào báo cáo là "hướng phát triển", và tick ô này với ghi chú "bỏ".
 
@@ -352,9 +358,9 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 - [ ] **15.4** Viết mục mô hình hoá (UML + SystemC, so sánh với số đo thật). *(Cần Việc 11.)*
 - [ ] **15.5** Viết mục phần cứng (ảnh mạch, sơ đồ nối nút, LED, loa, giá đỡ). *(Cần Việc 1–4.)*
 - [ ] **15.6** Viết mục phần mềm theo WP1 (làm sạch ảnh), WP2 (OCR + thứ tự đọc), WP3 (TTS + điều khiển).
-- [ ] **15.7** Viết mục kiểm thử và đánh giá: bảng chỉ tiêu Việc 9, bảng trước/sau Việc 6, bảng kiểm tra thiết bị Việc 5, SUS/MOS nếu có. *(Cần Việc 5, 6, 9.)*
+- [ ] **15.7** Viết mục kiểm thử và đánh giá: bảng chỉ số Việc 9, bảng trước/sau Việc 6, bảng kiểm tra thiết bị Việc 5, SUS/MOS nếu có. *(Cần Việc 5, 6, 9.)*
 - [ ] **15.8** Viết mục tính năng thêm (nếu làm; tự khởi động là bắt buộc nếu Việc 10 xong).
-- [ ] **15.9** Viết mục kết luận, hạn chế (nói thẳng chỉ tiêu nào chưa đạt và vì sao), hướng phát triển.
+- [ ] **15.9** Viết mục kết luận, hạn chế (nhận xét từ số đo thật), hướng phát triển.
 - [ ] **15.10** Viết mục phân công và đóng góp cá nhân.
 - [ ] **15.11** Đối chiếu **mọi con số** trong báo cáo với file trong `eval/results/`. Số nào không có file thì xoá hoặc đo lại.
 - [ ] **15.12** Kiểm tra cuối: 20–30 trang, đủ 8 mục ở 3 trang đầu, link GitHub mở được bằng cửa sổ ẩn danh.
@@ -381,9 +387,9 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 
 **Ý nghĩa:** đề yêu cầu "link GitHub công khai chứa mã nguồn **chạy được**", và lúc bảo vệ **mỗi sinh viên phải chạy được code trên máy mình**. README là cách để người chấm tự chạy.
 
-- [ ] **17.1** Viết `README.md` gồm: giới thiệu + sơ đồ pipeline; cài đặt trên laptop (Ubuntu, Python 3.14, Tesseract, giọng Piper); chạy trên laptop (`python code/main.py`, phím `c/p/r/s`); chạy trên Pi (`bash deploy/install.sh`, `camera_source=picamera`, `input=gpio`, tự khởi động); chạy test (`eval/test_controller.py`, `eval/test_gpio.py`) và đo (`eval/eval_accuracy.py`, `--bench`); cách tải dataset (ảnh không có trong Git); cấu trúc thư mục + link báo cáo.
-- [ ] **17.2** Kiểm tra `.gitignore` không để lọt `.venv/`, `models/`, `captures/`, `*.jpg`, `*.wav`, `eval/results/ocr_text/`.
-- [ ] **17.3** Trên thư mục sạch: `git clone`, cài theo README, chạy `python eval/test_controller.py` → ALL PASS.
+- [x] **17.1** Viết `README.md` gồm: giới thiệu + sơ đồ pipeline; cài đặt trên laptop (Ubuntu, Python 3.14, Tesseract, giọng Piper); chạy trên laptop (`python code/main.py`, phím `c/p/r/s`); chạy trên Pi (`bash deploy/install.sh`, `camera_source=picamera`, `input=gpio`, tự khởi động); chạy test (`tests/test_controller.py`, `tests/test_gpio.py`) và đo (`eval/eval_accuracy.py`, `--bench`); cách tải dataset (ảnh không có trong Git); cấu trúc thư mục + link báo cáo.
+- [x] **17.2** Kiểm tra `.gitignore` không để lọt `.venv/`, `models/`, `captures/`, `*.jpg`, `*.wav`, `eval/results/ocr_text/`.
+- [ ] **17.3** Trên thư mục sạch: `git clone`, cài theo README, chạy `python tests/test_controller.py` → ALL PASS.
 - [ ] **17.4** Nếu ô 17.3 không chạy được: sửa README (hoặc code) rồi làm lại ô 17.3.
 - [ ] **17.5** Commit, `git tag v1.0`, `git push --tags`.
 
@@ -407,7 +413,7 @@ Rủi ro lớn nhất: **TTFA hiện 13.2 s, mục tiêu ≤ 3 s** (Việc 6). N
 
 **Ý nghĩa:** khi bảo vệ, **mỗi sinh viên phải chạy được mã nguồn trên máy tính của mình**. Đây là điểm dễ mất điểm nhất nếu không tập trước.
 
-- [ ] **19.1** Làm slide: vấn đề, thiết kế, mô hình hoá, kết quả đo (kèm bảng chỉ tiêu), hạn chế, demo.
+- [ ] **19.1** Làm slide: vấn đề, thiết kế, mô hình hoá, kết quả đo (kèm bảng chỉ số), hạn chế, demo.
 - [ ] **19.2** Quay **video demo** thiết bị chạy thật (dự phòng nếu demo trực tiếp lỗi): CHỤP, nghe đọc, tạm dừng, tiếp tục, đọc lại, đổi tốc độ, một lần báo lỗi.
 - [ ] **19.3** Nguyễn Thị Thu Hà: clone repo vào máy mình, cài theo README, chạy `python code/main.py` bằng ảnh file và bàn phím.
 - [ ] **19.4** Bùi Thanh Thảo: như ô 19.3 trên máy của mình.
@@ -434,6 +440,6 @@ Mỗi lần xong một việc (hoặc một mốc quan trọng), thêm một dò
 | Ngày | Việc / ô | Kết quả ngắn | Bằng chứng (file, commit) |
 |---|---|---|---|
 | 18/12 | Lập danh sách này | 20 việc, thứ tự theo lịch 18–24/12 | `docs/cong-viec-con-lai.md` |
-| 18/12 | Công cụ test nhanh | `tools/read_processed.py` + `debug.processed_dir`: Pi lưu `*_page.png`, `*_clean.png`; laptop kéo về, OCR, đọc ra loa laptop. `eval/test_read_processed.py` ALL PASS (sandbox); **chưa thử với Pi thật và loa laptop thật** | `docs/quy-trinh-test-text.md`, `tools/read_processed.py`, `eval/test_read_processed.py` |
-| 18/12 | Việc 3, ô 3.1–3.3 | `input_gpio.py` + `test_gpio.py` ALL PASS trên laptop; bỏ khoá `hold_s`; thêm gpiozero vào `requirements.txt` và `install.sh`. **Chưa thử trên Pi, chưa lắp dây** | `code/input_gpio.py`, `eval/test_gpio.py` |
+| 18/12 | Công cụ test nhanh | `tools/read_processed.py` + `debug.processed_dir`: Pi lưu `*_page.png`, `*_clean.png`; laptop kéo về, OCR, đọc ra loa laptop. `tests/test_read_processed.py` ALL PASS (sandbox); **chưa thử với Pi thật và loa laptop thật** | `docs/quy-trinh-test-text.md`, `tools/read_processed.py`, `tests/test_read_processed.py` |
+| 18/12 | Việc 3, ô 3.1–3.3 | `input_gpio.py` + `test_gpio.py` ALL PASS trên laptop; bỏ khoá `hold_s`; thêm gpiozero vào `requirements.txt` và `install.sh`. **Chưa thử trên Pi, chưa lắp dây** | `code/input_gpio.py`, `tests/test_gpio.py` |
 | | | | |

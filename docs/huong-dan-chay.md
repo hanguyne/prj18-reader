@@ -1,0 +1,261 @@
+# Hướng dẫn chạy: các lệnh thường dùng
+
+Cập nhật 23/12/2026. Mỗi lệnh đều ghi rõ chạy ở **LAPTOP** hay **PI**.
+
+- Code trên laptop: `~/Documents/prj18/prj18-reader`
+- Trên Pi chỉ có một thư mục: `~/prj18-reader`
+- GitHub: https://github.com/hanguyne/prj18-reader
+
+Mục lục: [1. Vào Pi](#1-vào-pi) · [2. Đưa code lên GitHub và về Pi](#2-đưa-code-lên-github-và-về-pi) · [3. Chạy máy đọc](#3-chạy-máy-đọc) · [4. Ghép 3 ảnh cho giảng viên](#4-lấy-ảnh-về-và-ghép-3-ảnh-cho-giảng-viên-xem) · [5. Xóa ảnh cũ](#5-xóa-ảnh-cũ-để-đo-lại-từ-đầu) · [6. Đo chính thức](#6-đo-độ-trễ-và-độ-chính-xác) · [7. Khi gặp lỗi](#7-khi-gặp-lỗi) · [8. Lệnh khác trên Pi](#8-lệnh-khác-trên-pi)
+
+---
+
+## 1. Vào Pi
+
+**LAPTOP**
+
+```bash
+ssh nam@100.106.20.126
+```
+
+## 2. Đưa code lên GitHub và về Pi
+
+Chỉ sửa code trên laptop. Pi lấy code từ GitHub về, không sửa trực tiếp trên Pi.
+
+**LAPTOP**, sau khi sửa code:
+
+```bash
+cd ~/Documents/prj18/prj18-reader
+```
+
+```bash
+git add -A
+```
+
+```bash
+git commit -m "Mô tả thay đổi"
+```
+
+```bash
+git push origin HEAD:main
+```
+
+**PI**, lấy bản mới về:
+
+```bash
+cd ~/prj18-reader && git pull
+```
+
+Muốn thử code trên Pi mà chưa đưa lên GitHub thì chép thẳng từ **LAPTOP** (sau đó Pi sẽ báo có thay đổi khi `git pull`; gõ `git stash -u` trên Pi rồi pull lại):
+
+```bash
+rsync -av --exclude .venv --exclude models --exclude .git --exclude __pycache__ --exclude captures --exclude processed_out --exclude show --exclude eval/results ~/Documents/prj18/prj18-reader/ nam@100.106.20.126:prj18-reader/
+```
+
+## 3. Chạy máy đọc
+
+**PI**
+
+```bash
+cd ~/prj18-reader
+```
+
+```bash
+bash deploy/run_pi.sh
+```
+
+Chờ dòng `Ready. Buttons: ...` rồi mới bấm nút. Tắt bằng `Ctrl+C` (không dùng `Ctrl+Z`).
+
+| Nút | Chân GPIO | Tác dụng |
+|---|---|---|
+| CHỤP | 17 | Chụp trang mới và đọc |
+| TẠM DỪNG | 27 | Dừng, bấm lần nữa để đọc tiếp |
+| LÙI 10 S | 22 | Nghe lại đoạn vừa đọc |
+| TỐC ĐỘ | 23 | Đổi tốc độ: 1.0 → 1.5 → 0.5 → 1.0 |
+| ĐỌC LẠI | 24 | Đọc lại từ đầu trang |
+
+Mỗi lần chụp, Pi lưu 3 ảnh cùng tên (theo ngày giờ):
+
+| Ảnh | Là gì |
+|---|---|
+| `captures/<tên>.jpg` | Ảnh gốc từ camera |
+| `processed_out/<tên>_page.png` | Đã cắt lấy trang giấy và kéo thẳng |
+| `processed_out/<tên>_clean.png` | Đã làm sạch, là ảnh đưa cho chương trình nhận dạng chữ |
+
+Đổi một cài đặt cho riêng lần chạy đó: thêm `--set`, ví dụ `bash deploy/run_pi.sh --set tts.speed=1.25`.
+
+## 4. Lấy ảnh về và ghép 3 ảnh cho giảng viên xem
+
+Mọi lệnh ở mục này chạy trên **LAPTOP**. Vào thư mục code trước:
+
+```bash
+cd ~/Documents/prj18/prj18-reader
+```
+
+### 4.1. Chỉ lấy 3 ảnh mới nhất rồi ghép (dùng thường xuyên)
+
+```bash
+bash tools/show_latest.sh
+```
+
+Một lệnh này lấy đúng ảnh gốc, `_page` và `_clean` của **lần chụp mới nhất** trên Pi, ghép thành 1 ảnh, mở lên và lưu ở `show/<tên>_3anh.jpg`. Chụp xong, chờ nghe câu đầu thêm vài giây rồi mới chạy, để Pi lưu xong ảnh.
+
+### 4.2. Lấy tất cả ảnh trên Pi về
+
+```bash
+rsync -av nam@100.106.20.126:prj18-reader/captures nam@100.106.20.126:prj18-reader/processed_out ~/Documents/prj18/prj18-reader/
+```
+
+Ảnh nào laptop đã có rồi thì không chép lại.
+
+### 4.3. Ghép ảnh của một lần chụp khác
+
+Dùng khi ảnh đã có trên laptop. Xem danh sách, rồi chọn theo tên:
+
+```bash
+.venv/bin/python tools/show_steps.py --list
+```
+
+```bash
+.venv/bin/python tools/show_steps.py 2026-12-23_07-08-25
+```
+
+Không ghi tên thì chương trình ghép lần chụp mới nhất đang có trên laptop.
+
+## 5. Xóa ảnh cũ để đo lại từ đầu
+
+Chương trình không cần ảnh cũ để chạy. Lần chụp sau nó tự tạo lại hai thư mục ảnh.
+
+**PI:** xóa ảnh cũ (xóa hẳn, không lấy lại được):
+
+```bash
+rm -r ~/prj18-reader/captures ~/prj18-reader/processed_out
+```
+
+**PI:** cất số đo cũ sang tên khác, để lần đo mới bắt đầu từ file trống:
+
+```bash
+mv ~/prj18-reader/eval/results/timings.csv ~/prj18-reader/eval/results/timings_cu.csv
+```
+
+**LAPTOP:** đưa ảnh cũ vào thùng rác (còn lấy lại được cho đến khi dọn thùng rác):
+
+```bash
+gio trash ~/Documents/prj18/prj18-reader/captures ~/Documents/prj18/prj18-reader/processed_out
+```
+
+**Không xóa:** `dataset/` (đáp án), `models/` (giọng đọc), `.venv/` (thư viện).
+
+## 6. Đo độ trễ và độ chính xác
+
+Một lần đo cho ra cả hai loại số:
+
+- **Độ trễ:** thời gian từng bước, và thời gian từ lúc bấm đến khi nghe câu đầu.
+- **Độ chính xác:** CER là tỉ lệ ký tự đọc sai so với đáp án, WER là tỉ lệ từ đọc sai. Càng thấp càng tốt.
+
+### 6.1. Chuẩn bị
+
+- In các trang cần đo trong `dataset/pages/` (tạo lại bằng `.venv/bin/python tools/make_pages.py`; laptop này có sẵn ở `~/prj18-reader/dataset/pages/`). In đúng cỡ 100%, giấy A4.
+- Giữ nguyên vị trí camera, đèn và ánh sáng phòng trong suốt buổi đo.
+- Đã chép code mới (mục 2) và dọn ảnh cũ (mục 5).
+
+Bộ trang đề xuất, mỗi trang chụp 5 lần, tổng cộng 50 lần chụp:
+
+| Tiếng Anh | Tiếng Việt |
+|---|---|
+| `en_p01` (1 cột, chữ 10) | `vi_p01` (1 cột, chữ 10) |
+| `en_p05` (1 cột, chữ 14) | `vi_p04` (1 cột, chữ 14) |
+| `en_p07` (2 cột, chữ 10) | `vi_p06` (2 cột, chữ 12) |
+| `en_p10` (2 cột, chữ 14) | `vi_p07` (2 cột, chữ 12) |
+| `en_p11` (3 cột, chữ 10) | `vi_p08` (2 cột, chữ 14) |
+
+### 6.2. Đo từng trang
+
+**PI.** Đặt trang lên bàn, chạy lệnh, chờ hiện bảng kết quả rồi đổi trang. Không cần bấm nút.
+
+```bash
+cd ~/prj18-reader
+```
+
+```bash
+bash deploy/run_pi.sh --bench 5 --page en_p01
+```
+
+Với trang khác, chỉ đổi tên sau `--page`. **Tên phải đúng với trang đang đặt trên bàn**, vì chương trình dùng tên này để lấy đáp án.
+
+Muốn đo thêm khi trang đặt nghiêng (ví dụ khoảng 10 độ):
+
+```bash
+bash deploy/run_pi.sh --bench 5 --page en_p01 --angle 10
+```
+
+Trong lúc đo không tắt ngang và không xóa `processed_out/`.
+
+### 6.3. Tính kết quả
+
+**PI**, sau khi đo xong mọi trang:
+
+```bash
+bash deploy/eval_pi.sh
+```
+
+Lệnh này in bảng theo ngôn ngữ và theo từng trang, rồi lưu vào `eval/results/device_summary.md` (bảng) và `eval/results/device_captures.csv` (từng ảnh).
+
+Nếu lỡ gõ sai tên trang, đo lại trang đó, rồi chỉ tính từ một giờ nhất định trở đi:
+
+```bash
+bash deploy/eval_pi.sh --since 2026-12-23T14:00
+```
+
+Kiểm tra Pi có bị giảm tốc vì nóng hoặc thiếu điện không (`throttled=0x0` là không):
+
+```bash
+vcgencmd get_throttled
+```
+
+### 6.4. Lấy kết quả về laptop
+
+**LAPTOP**
+
+```bash
+rsync -av nam@100.106.20.126:prj18-reader/eval/results/device_summary.md nam@100.106.20.126:prj18-reader/eval/results/device_captures.csv ~/Documents/prj18/prj18-reader/eval/results/
+```
+
+Hai file này là bản nháp, không lên GitHub. Khi số đo đã chính thức, chép cùng `timings.csv` vào thư mục mới `eval/results/pi_<ngày>/`.
+
+Lấy ảnh của buổi đo: dùng lệnh ở mục 4.2.
+
+## 7. Khi gặp lỗi
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| `GPIO busy` hoặc camera báo đang bận | Một lần chạy trước chưa tắt hẳn. **PI:** chạy `pgrep -af main.py`, xem số ở đầu dòng, rồi `kill <số đó>` |
+| Lỡ bấm `Ctrl+Z` | Gõ `fg` rồi bấm `Ctrl+C` |
+| Đọc ra chữ lạ | Ghép 3 ảnh (mục 4): `_page` bị méo hoặc dính mặt bàn là do tìm góc trang, `_clean` mờ chữ là do làm sạch ảnh |
+| `No such file or directory` khi chạy `rsync` | Xem có đang gõ lệnh của laptop trên Pi không: đầu dòng là `nam@raspberrypi` nghĩa là đang ở Pi |
+| `Missing image` khi chạy `eval_pi.sh` | Ảnh trong `processed_out/` của lần đo đó đã bị xóa. Đo lại, rồi dùng `--since` |
+
+## 8. Lệnh khác trên Pi
+
+| Việc | Lệnh |
+|---|---|
+| Cài đặt lần đầu | `bash deploy/install.sh` |
+| Kiểm tra 5 nút và đèn | `.venv/bin/python tools/hw_test.py` |
+| Kiểm tra Pi có thấy camera | `rpicam-hello --list-cameras` |
+| Chọn Wi-Fi | `sudo nmtui` |
+| Giữ chương trình chạy khi mất kết nối SSH | `tmux new -s doc`, vào lại bằng `tmux a -t doc` |
+| Tắt Pi an toàn | `sudo shutdown now` |
+
+Không có Wi-Fi chung với Pi: cài Tailscale trên cả hai máy (`curl -fsSL https://tailscale.com/install.sh | sh`, rồi `sudo tailscale up`). Không có mạng nào: nối cáp Debug Probe, **LAPTOP** chạy `picocom -b 115200 /dev/ttyACM0` (hoặc `/dev/ttyUSB0`).
+
+**Xem trực tiếp camera** để chỉnh vị trí. LAPTOP, cửa sổ thứ nhất:
+
+```bash
+ssh -t nam@100.106.20.126 'rpicam-vid -t 0 -n --mode 2304:1296:10:P --width 1280 --height 720 --framerate 15 --autofocus-mode continuous --codec libav --libav-format h264 --low-latency --inline -o "tcp://0.0.0.0:8888?listen=1"'
+```
+
+LAPTOP, cửa sổ thứ hai:
+
+```bash
+ffplay -hide_banner -loglevel error -probesize 32 -analyzeduration 0 -fflags nobuffer -flags low_delay -framedrop -f h264 tcp://100.106.20.126:8888
+```

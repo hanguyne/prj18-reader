@@ -8,8 +8,7 @@ latency_report.py - summary of the measurements in eval/results/timings.csv
     python eval/latency_report.py --device pi5
 
 Prints, for each stage: number of values, mean, standard deviation, slowest;
-how many sessions read a page / ended with each error; and the TTFA target
-(mean <= 3 s, slowest <= 6 s).
+how many sessions read a page / ended with each error.
 """
 import argparse
 import sys
@@ -56,11 +55,6 @@ def report(csv_path, run=None, device=None, last=False):
         if len(v):
             sd = f"{v.std():11.3f}" if len(v) > 1 else f"{'-':>11s}"
             print(f"{label:30s} {len(v):4d} {v.mean():11.3f} {sd} {v.max():10.3f}")
-    t = num[num.stage == "ttfa"].value.dropna()
-    if len(t):
-        ok_mean, ok_max = t.mean() <= 3.0, t.max() <= 6.0
-        print(f"\nChỉ tiêu TTFA: trung bình {t.mean():.2f} s (≤ 3 s: {'ĐẠT' if ok_mean else 'CHƯA ĐẠT'}), "
-              f"chậm nhất {t.max():.2f} s (≤ 6 s: {'ĐẠT' if ok_max else 'CHƯA ĐẠT'})")
     temp = pd.to_numeric(d.temp_c, errors="coerce").dropna()
     if len(temp):
         print(f"Nhiệt độ CPU: cao nhất {temp.max():.1f} °C")

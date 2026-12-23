@@ -1,11 +1,11 @@
 @startuml sequence
-title Press CAPTURE -> hear the first sentence (week 2, run_v0.py)
+title Press CAPTURE -> hear the first sentence
 skinparam sequenceMessageAlign center
 skinparam responseMessageBelowArrow true
 
 actor User
 participant "Keyboard /\nButton" as Input
-participant "Reader\n(run_v0)" as Main
+participant "Controller" as Main
 participant Camera
 participant Preprocess
 participant "OCR\n(Tesseract)" as OCR

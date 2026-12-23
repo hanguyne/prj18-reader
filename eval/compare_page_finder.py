@@ -12,7 +12,7 @@ page - the CER of the whole pipeline (page -> clean -> OCR) against dataset/grou
 When both give the same page, the OCR runs once. Photos without ground truth
 (captures/) only get the page columns.
 
-Output: eval/results/page_finder_compare.csv  (evidence for docs/nhat-ky-loi.md, E2/E5).
+Output: eval/results/laptop/page_finder_compare.csv  (evidence for docs/nhat-ky-loi.md, E2/E5).
 Go back to the old finder at any time:  preprocess.page_finder: v1  in config.yaml.
 """
 import argparse
@@ -82,7 +82,7 @@ def main():
     if not files:
         raise SystemExit("no photos found")
 
-    out = config.path(cfg, cfg["log_dir"]) / "page_finder_compare.csv"
+    out = config.path(cfg, cfg["log_dir"]) / "laptop" / "page_finder_compare.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     fields = ["image", "v1_found", "v1_ratio", "v1_ms", "v2_found", "v2_ratio", "v2_ms",
               "same_page", "cer_v1", "cer_v2"]

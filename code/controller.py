@@ -64,6 +64,8 @@ class Session:
         self.cancelled = False
         self.img = self.page = self.clean = None
         self.text, self.sentences = "", []
+        self.pending = []                # processed images, written after the first sentence
+        self.spoken = threading.Event()  # the first sentence is heard (or there is none)
         self.lang = None                 # "en" | "vi": language of this page (voice to use)
 
 
@@ -75,6 +77,7 @@ class Controller:
         self.session = None
         self.proc_paused = False          # TẠM DỪNG while capturing/processing
         self.worker = None
+        self.savers = []                  # threads writing processed images
         self.running = True
         self.n = 0
         self.run_id = time.strftime("%Y%m%d-%H%M%S")
@@ -240,8 +243,9 @@ class Controller:
     def _run(self, s, old_worker):
         if old_worker is not None:
             old_worker.join()                    # never use the camera twice at once
+        reading = False
         try:
-            self._steps(s)
+            reading = self._steps(s)
         except Exception:
             traceback.print_exc()                # a bug, not a user error: log only
             self._system_error(f"session {s.id}: unexpected error")
@@ -250,6 +254,22 @@ class Controller:
                     self.session = None
                     self.set_state(IDLE)
                     self.idle.set()
+
+        if s.pending:
+            if not reading:
+                s.spoken.set()                   # cancelled or an error: no sentence to wait for
+            t = threading.Thread(target=self._write_pending, args=(s,), daemon=True)
+            self.savers = [x for x in self.savers if x.is_alive()] + [t]
+            t.start()
+
+    @staticmethod
+    def _write_pending(s):
+        """Write the processed images when the first sentence is heard, so that saving
+        does not slow down the OCR and the first sentence (5 s at the latest)."""
+        s.spoken.wait(5)
+        for path, img in s.pending:
+            _write_png(path, img)
+        s.pending = []
 
     def _save_debug(self, s, name, img):
         """debug.save_images: keep the photo / page / clean image of each session
@@ -261,12 +281,11 @@ class Controller:
             cv2.imwrite(str(d / f"{s.id}_{name}.jpg"), img)
 
     def _save_processed(self, s, name, img):
-        """debug.processed_dir (development only): keep the straightened page ("page") and
+        """debug.processed_dir: keep the straightened page ("page") and
         the final image Tesseract reads ("clean") as PNG, named like the kept photo:
         processed_out/2026-12-18_10-30-05_clean.png. Pull them to the laptop and read them
-        aloud there with tools/read_processed.py. "" = off (product).
-        The PNG is written in a background thread, so it does not add to the step times
-        (it does use a CPU core: switch it off when measuring TTFA)."""
+        aloud there with tools/read_processed.py, or show them with tools/show_steps.py.
+        "" = off. Only noted here; _write_pending() writes them after the first sentence."""
         d = self.cfg.get("debug", {}).get("processed_dir") or ""
         if img is None or not d:
             return
@@ -274,8 +293,7 @@ class Controller:
         out.mkdir(parents=True, exist_ok=True)
         last = getattr(self.cam, "last_photo", None)
         stem = last.stem if last else s.id
-        threading.Thread(target=_write_png, args=(out / f"{stem}_{name}.png", img.copy()),
-                         daemon=True).start()
+        s.pending.append((out / f"{stem}_{name}.png", img))
 
     def _steps(self, s):
         cfg = self.cfg
@@ -353,6 +371,7 @@ class Controller:
 
         # 6. read aloud
         def on_first():
+            s.spoken.set()
             log("ttfa", time.perf_counter() - s.t0)
             if self.player.stats["first_synth_s"] is not None:
                 log("t_tts1", self.player.stats["first_synth_s"])
@@ -373,12 +392,16 @@ class Controller:
                 return
             self.player.load(s.sentences, on_first, on_done, tts=self.voices[s.lang])
             self.set_state(READING)
+        return True
 
     def close(self):
         with self.cv:
             if self.session:
                 self.session.cancelled = True
+                self.session.spoken.set()
             self.cv.notify_all()
-        self.player.stop()
+        self.player.close()
         self.out.stop()
+        for t in self.savers:                    # finish writing the processed images
+            t.join(10)
         self.cam.close()

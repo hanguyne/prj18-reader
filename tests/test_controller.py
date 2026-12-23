@@ -3,7 +3,7 @@ test_controller.py - check the button / session / error behaviour of
 code/controller.py against CLAUDE.md 1.1 and 1.4a, without a camera,
 a sound card or a Piper voice (a fake voice and a fake sound card are used).
 
-    python eval/test_controller.py
+    python tests/test_controller.py
 
 Every check prints PASS or FAIL. Test images are drawn in a temporary folder;
 measurements go to a temporary timings.csv (not eval/results/).
@@ -107,7 +107,7 @@ def main():
     draw_photo(tmp / "table.jpg", [], with_page=False)
     (tmp / "models").mkdir()
     cfg = config.load(overrides=[f"image_path={tmp / 'page.jpg'}", f"models_dir={tmp / 'models'}",
-                                 f"log_dir={tmp}", "camera_source=file"])
+                                 f"log_dir={tmp}", "debug.processed_dir=", "camera_source=file"])
     for v in (config.lang_info(cfg)["voice"], cfg["errors"]["voice"]):
         (tmp / "models" / f"{v}.onnx").touch()
     controller.Tts = FakeTts

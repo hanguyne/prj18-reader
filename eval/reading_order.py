@@ -1,5 +1,5 @@
 """
-reading_order.py - is the page read in the right order? (roadmap target: >= 90 %)
+reading_order.py - is the page read in the right order?
 
 Idea: every paragraph of the ground truth starts with a few words. Look for
 those first 6 words in the OCR text. If the page is read in the right order,

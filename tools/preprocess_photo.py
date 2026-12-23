@@ -84,7 +84,7 @@ def main():
     steps = [s for s in cfg["preprocess"]["steps"] if s != "page"]
     print(f"  làm sạch   {cinfo['t_total']:.2f} s  -> {clean_png.name}   "
           f"(các bước {', '.join(steps)}; nghiêng {cinfo['skew_deg']} độ)")
-    print(f"Xong. Đọc ảnh này:  python tools/read_processed.py --no-pull")
+    print("Xong. Đọc ảnh này:  python tools/read_processed.py --no-pull")
 
     if args.open:
         open_file(clean_png)

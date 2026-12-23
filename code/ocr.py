@@ -98,7 +98,3 @@ def page_text(img, cfg, lang=None):
     info["t_ocr"] = time.perf_counter() - t
     return text, info
 
-
-def tesseract_threads():
-    """Tesseract may use several CPU threads (OpenMP). OMP_THREAD_LIMIT sets it."""
-    return os.environ.get("OMP_THREAD_LIMIT", "default")

@@ -12,14 +12,13 @@ at the top and bottom of the page), whether it acted, its time, and the CER of b
 against dataset/ground_truth (photos from captures/ have no ground truth: use --truth, or they
 only get the shear columns; the file name 2026-..._13-00-09 is not a dataset name).
 
-Output: eval/results/shear_compare.csv  (evidence for E9).
+Output: eval/results/laptop/shear_compare.csv  (evidence for E9).
 Go back at any time: remove "shear" from preprocess.steps in config.yaml.
 """
 import argparse
 import csv
 import re
 import sys
-import time
 import unicodedata
 from pathlib import Path
 
@@ -74,7 +73,7 @@ def main():
         i = steps_on.index("deskew") + 1 if "deskew" in steps_on else 0
         steps_on = steps_on[:i] + ["shear"] + steps_on[i:]
 
-    out = config.path(cfg, cfg["log_dir"]) / "shear_compare.csv"
+    out = config.path(cfg, cfg["log_dir"]) / "laptop" / "shear_compare.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     fields = ["image", "page_found", "shear_applied", "skip", "angle_top", "angle_bottom",
               "change_deg", "shear_ms", "cer_off", "cer_on"]

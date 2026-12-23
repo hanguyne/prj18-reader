@@ -1,4 +1,4 @@
-# Python packages for ~/prj18-reader/.venv (shared by all weeks)
+# Python packages for .venv
 #   pip install -r requirements.txt
 # On the Pi, OpenCV and Picamera2 come from apt (python3-opencv, python3-picamera2),
 # and the venv is created with --system-site-packages.
@@ -13,4 +13,4 @@ jiwer
 pandas; platform_machine != "aarch64"
 pandas<3; platform_machine == "aarch64"       # pandas 3 needs NumPy 2 (see numpy<2 above)
 pyyaml
-gpiozero                                      # the 4 buttons (code/input_gpio.py); on the Pi the lgpio backend comes from apt
+gpiozero                                      # the 5 buttons and the light (code/input_gpio.py); on the Pi the lgpio backend comes from apt

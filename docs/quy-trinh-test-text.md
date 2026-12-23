@@ -106,5 +106,5 @@ Việc lưu ảnh (`debug.photo_dir` và `debug.processed_dir`) chạy ngầm nh
 
 ## Đã kiểm tra những gì
 
-- **Đã chạy được (sandbox, không có Pi, giọng và loa giả):** `python eval/test_read_processed.py` → ALL PASS: Controller ghi `_page.png` và `_clean.png`, không để lại file ghi dở; không ghi gì khi `processed_dir` rỗng; script đọc PNG, OCR, tính CER, lưu `.txt`, đưa câu vào Player; `pull` khi không có Pi không làm chương trình văng. `python eval/test_controller.py` vẫn ALL PASS sau khi sửa `controller.py`.
+- **Đã chạy được (sandbox, không có Pi, giọng và loa giả):** `python tests/test_read_processed.py` → ALL PASS: Controller ghi `_page.png` và `_clean.png`, không để lại file ghi dở; không ghi gì khi `processed_dir` rỗng; script đọc PNG, OCR, tính CER, lưu `.txt`, đưa câu vào Player; `pull` khi không có Pi không làm chương trình văng. `python tests/test_controller.py` vẫn ALL PASS sau khi sửa `controller.py`.
 - **Chưa kiểm tra (cần máy thật của bạn):** kéo file thật từ Pi bằng rsync/ssh; giọng Piper thật; loa thật của laptop. Hãy chạy `python tools/read_processed.py` lần đầu và báo kết quả.

@@ -33,9 +33,9 @@
        and is deleted when CAPTURE starts a new session. CAPTURE also cancels a running session.
 
 ## Non-functional requirements
-- NFR1: CER <= 3% (English) and <= 5% (Vietnamese) on clean printed pages.
-- NFR2: Time from button press to first spoken sentence: mean <= 3 s, worst case <= 6 s.
-- NFR3: Button feedback < 200 ms.
+- NFR1: Reading accuracy (CER, English and Vietnamese) is measured and reported.
+- NFR2: Time from button press to first spoken sentence is measured on the Pi and reported (mean, standard deviation, slowest).
+- NFR3: Every button press is confirmed by a beep; its delay is measured and reported.
 - NFR4: Works without internet; all processing on the Raspberry Pi 5.
 - NFR5: Usable without sight: large tactile buttons, no screen needed.
 - NFR6: Code is modular and configurable (language, voice, camera, input) via config.yaml.

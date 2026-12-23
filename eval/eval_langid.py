@@ -12,14 +12,14 @@ For every photo (cleaned once with the same steps as the product) it runs Tesser
              language                                    -> two_pass: this text is kept
 
 and prints / saves:
-    * how often the guess is right (target >= 95 %, CLAUDE.md 1.4b1), per language
+    * how often the guess is right (CLAUDE.md 1.4b1), per language
     * vi_ratio of every photo, the largest of the English ones and the smallest of the
       Vietnamese ones, and how many photos would be right at several thresholds.
       Choose lang_detect.vi_threshold from this table (a number between the two groups).
     * mean CER of fixed / one_pass / two_pass, and the mean OCR time:
         one_pass = t_auto,   two_pass = t_auto + t_second   (the TTFA difference)
 
-Output: eval/results/langid_<source>.csv. Numbers for the report come from this file
+Output: eval/results/laptop/langid_<source>.csv. Numbers for the report come from this file
 (measured on the laptop; the TTFA on the Pi must be measured with main.py --bench).
 """
 import argparse
@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "code"))
 sys.path.insert(0, str(ROOT / "eval"))
 import config                                    # noqa: E402
 from eval_accuracy import apply_variant, norm    # noqa: E402
-from langid import detect, vi_ratio              # noqa: E402
+from langid import detect                        # noqa: E402
 from ocr import page_text                        # noqa: E402
 
 THRESHOLDS = [0.02, 0.05, 0.08, 0.10, 0.15, 0.20, 0.30, 0.40]
@@ -68,7 +68,7 @@ def main():
         raise SystemExit("no photos")
     print(f"{len(rows)} photos ({args.source}), threshold {thr}, min_words {min_words}, default {default}")
 
-    out_csv = config.path(cfg, cfg["log_dir"]) / f"langid_{args.source}.csv"
+    out_csv = config.path(cfg, cfg["log_dir"]) / "laptop" / f"langid_{args.source}.csv"
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     fields = ["image", "true_lang", "angle_deg", "vi_ratio", "n_words", "guess", "correct",
               "cer_fixed", "cer_one", "cer_two", "t_fixed_s", "t_one_s", "t_two_s"]
@@ -126,7 +126,7 @@ def report(res, thr):
             print(f"  {lg}: {sum(r['correct'] for r in g)}/{len(g)} pages right "
                   f"({100 * sum(r['correct'] for r in g) / len(g):.0f} %)")
     if res:
-        print(f"  all: {100 * sum(r['correct'] for r in res) / len(res):.1f} %   (target >= 95 %)")
+        print(f"  all: {100 * sum(r['correct'] for r in res) / len(res):.1f} %")
     en = [float(r["vi_ratio"]) for r in res if r["true_lang"] == "en"]
     vi = [float(r["vi_ratio"]) for r in res if r["true_lang"] == "vi"]
     if en and vi:

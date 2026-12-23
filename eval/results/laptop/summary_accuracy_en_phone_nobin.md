@@ -43,7 +43,7 @@
 | v1-clahe | 2.7 | 5.0 | 4.6 |
 | v1-clahe-binarize | 1.1 | 0.2 | 1.1 |
 
-### Targets: clean <= 3 % (en) / 5 % (vi), skewed + uneven <= 10 %
+### CER (%): clean page, and skewed page with uneven light
 
 | variant | clean page (L0, 0 deg) | skewed + uneven light |
 |---|---|---|

@@ -5,13 +5,13 @@ gpiozero has a pretend pin factory (MockFactory): "drive_low()" is a press
 (button to GND), "drive_high()" is a release. So the pin mapping and the rules
 (one press = one event, release = nothing, no long press) are tested on the laptop.
 
-    python eval/test_gpio.py
+    python tests/test_gpio.py
 
 It also checks how code/gpio_chip.py picks the GPIO chip, with a pretend list of
 chips copied from our Pi (gpiochip11-16, the header = gpiochip15 "pinctrl-rp1").
 
 This does NOT prove the wires are right: that is checked on the Pi with
-code/buttons_test.py or tools/hw_test.py (CLAUDE.md: say which part ran on the laptop and which on the Pi).
+tools/hw_test.py (CLAUDE.md: say which part ran on the laptop and which on the Pi).
 """
 import queue
 import sys

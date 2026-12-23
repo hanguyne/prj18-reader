@@ -34,7 +34,6 @@ def vi_ratio(text):
     """(share of words with Vietnamese-only letters or marks, number of words)."""
     words = _WORD.findall(unicodedata.normalize("NFC", text))
     # NFC first so "ê" is one letter; _WORD splits at the combining marks otherwise.
-    words = [w for w in words if len(w) >= 1]
     if not words:
         return 0.0, 0
     n_vi = sum(is_vi_word(w) for w in words)

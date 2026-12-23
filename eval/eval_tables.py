@@ -19,7 +19,7 @@ Measures (one idea each):
              positions / all of them (like reading_order.py)
     bars     "|" characters in the text (ruling lines read as letters)
     t_ocr_s  time of OCR + table finding
-Output: eval/results/tables_compare[_tag].csv and a table on the screen.
+Output: eval/results/laptop/tables_compare[_tag].csv and a table on the screen.
 """
 import argparse
 import copy
@@ -125,7 +125,7 @@ def main():
             print(f"{f.name:22s} {mode:3s} tables {str(info.get('tables', '-')):2s}  cells {100 * s['cells']:5.1f} %"
                   f"  order {100 * s['order']:5.1f} %  '|' {text.count('|'):2d}  OCR {info['t_ocr']:.2f} s")
 
-    out = config.path(cfg, cfg["log_dir"]) / f"tables_compare{'_' + args.tag if args.tag else ''}.csv"
+    out = config.path(cfg, cfg["log_dir"]) / "laptop" / f"tables_compare{'_' + args.tag if args.tag else ''}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))

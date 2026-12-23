@@ -8,7 +8,7 @@
 #   * .venv with --system-site-packages (so Python sees the apt Picamera2/OpenCV)
 #   * Python packages from requirements.txt (opencv/numpy are skipped on the Pi)
 #   * the two Piper voices in models/
-#   * finally the behaviour test (eval/test_controller.py) must print ALL PASS
+#   * finally the behaviour test (tests/test_controller.py) must print ALL PASS
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -32,9 +32,7 @@ mkdir -p models
   done )
 
 echo "== 4/4 behaviour test"
-python eval/test_controller.py
+python tests/test_controller.py
 
 echo
-echo "Done. Try the reader with the camera (no speaker yet):"
-echo "   source .venv/bin/activate"
-echo "   python code/main.py --set camera_source=picamera --set audio.fake=true"
+echo "Done. Start the reader:   bash deploy/run_pi.sh"

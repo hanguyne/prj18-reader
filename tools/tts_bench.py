@@ -1,20 +1,22 @@
 """
 tts_bench.py - T9: how fast is Piper on this computer?
 
-    python code/tts_bench.py               # voice of the current language
-    python code/tts_bench.py --lang vi     # (week 3+)
+    python tools/tts_bench.py               # voice of the current language
+    python tools/tts_bench.py --lang vi     # (week 3+)
 
 For 5 fixed sentences, at speed 1.0x and 1.25x, prints the synthesis time and
 RTF = synthesis time / length of the audio.  RTF < 1 = faster than real time.
-Results are also appended to eval/results/tts_bench.csv.
+Results are also appended to eval/results/laptop/tts_bench.csv.
 """
 import argparse
 import csv
+import sys
 from pathlib import Path
 
-import config
-from metrics import device_name
-from tts import Tts
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
+import config                      # noqa: E402
+from metrics import device_name    # noqa: E402
+from tts import Tts                # noqa: E402
 
 SENTENCES = {
     "en": ["Hello, this is a reader for the visually impaired.",
@@ -41,7 +43,7 @@ def main():
     print(f"voice load: {tts.load_s:.2f} s, voice rate {tts.voice_rate} Hz")
     tts.synth("Warm up.")                      # the first call is slower: not measured
 
-    out = config.path(cfg, cfg["log_dir"]) / "tts_bench.csv"
+    out = config.path(cfg, cfg["log_dir"]) / "laptop" / "tts_bench.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     new = not out.exists()
     with open(out, "a", newline="") as f:

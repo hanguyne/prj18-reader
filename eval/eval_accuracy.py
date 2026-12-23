@@ -22,8 +22,8 @@ Also measured:
     The OCR settings come from config.yaml (ocr.psm, ocr.tessdata, layout.method)
     and can be changed with --set, e.g.  --set layout.method=tesseract
 
-Output: eval/results/accuracy_<lang>_<source>.csv  + OCR text of every photo
-        in eval/results/ocr_text/... ; tables are printed by summarize.py.
+Output: eval/results/laptop/accuracy_<lang>_<source>.csv  + OCR text of every photo
+        in eval/results/laptop/ocr_text/... ; tables are printed by summarize.py.
 """
 import argparse
 import csv
@@ -103,7 +103,7 @@ def main():
         raise SystemExit(f"no {lang}/{args.source} photos in metadata.csv")
 
     name = f"accuracy_{lang}_{args.source}" + (f"_{args.tag}" if args.tag else "")
-    res_dir = config.path(cfg, cfg["log_dir"])
+    res_dir = config.path(cfg, cfg["log_dir"]) / "laptop"
     text_dir = res_dir / "ocr_text" / name
     out_csv = res_dir / f"{name}.csv"
     res_dir.mkdir(parents=True, exist_ok=True)

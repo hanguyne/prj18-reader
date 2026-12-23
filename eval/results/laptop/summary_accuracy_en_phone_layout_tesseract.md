@@ -40,7 +40,7 @@
 |---|---|---|---|
 | v1 | 0.7 | 0.7 | 0.0 |
 
-### Targets: clean <= 3 % (en) / 5 % (vi), skewed + uneven <= 10 %
+### CER (%): clean page, and skewed page with uneven light
 
 | variant | clean page (L0, 0 deg) | skewed + uneven light |
 |---|---|---|

@@ -15,6 +15,8 @@ mounted. The photo is turned right after capture, so the rest of the pipeline
 always sees the page upright. Example: camera turned by 90 degrees so that the
 long side of the A4 page lies along the long side of the 16:9 photo.
 
+The page light (code/led.py) is on only while the photo is taken.
+
 debug.photo_dir in config.yaml (development only): every photo from a real camera
 (webcam / picamera, not "file") is also kept there, after rotation, named by the
 date and time it was taken: 2026-12-17_14-30-05.jpg. Saving runs in a background
@@ -28,6 +30,7 @@ from datetime import datetime
 import cv2
 
 from config import path
+from led import Led
 
 ROTATE = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
 
@@ -60,6 +63,7 @@ class Camera:
         self.photo_dir = path(cfg, d) if d and self.source != "file" else None
         self.last_photo = None                       # path of the last kept photo
         self._saver = None
+        self.led = Led(cfg)                          # page light, off until grab()
 
     def grab(self):
         t = time.perf_counter()
@@ -68,17 +72,22 @@ class Camera:
             if img is None:
                 raise RuntimeError(f"Cannot read image_path: {self.cfg['image_path']}")
         elif self.source == "webcam":
-            for _ in range(3):                       # drop old frames in the buffer
-                self.dev.grab()
-            ok, img = self.dev.read()
+            with self.led:                           # light on only for the photo
+                for _ in range(3):                   # drop old frames in the buffer
+                    self.dev.grab()
+                ok, img = self.dev.read()
             if not ok:
                 raise RuntimeError("Webcam did not return a frame")
         else:
-            if self.cfg["picamera"].get("autofocus", True):
-                from libcamera import controls
-                self.dev.set_controls({"AfMode": controls.AfModeEnum.Auto})
-                self.dev.autofocus_cycle()           # blocks until the lens is focused
-            img = self.dev.capture_array("main")
+            try:                                     # light on before focusing, off after the photo
+                self._light_on()
+                if self.cfg["picamera"].get("autofocus", True):
+                    from libcamera import controls
+                    self.dev.set_controls({"AfMode": controls.AfModeEnum.Auto})
+                    self.dev.autofocus_cycle()       # blocks until the lens is focused
+                img = self.dev.capture_array("main")
+            finally:
+                self.led.off()
         rot = int(self.cfg.get("capture", {}).get("rotate", 0)) % 360
         if rot:
             img = cv2.rotate(img, ROTATE[rot])
@@ -86,6 +95,33 @@ class Camera:
         if self.photo_dir is not None:
             self._keep(img)
         return img, dt
+
+    def _light_on(self):
+        """Light on, then wait until the photo will not be overexposed (led.wait in config.yaml)."""
+        if self.led.dev is None or not self.led.auto_wait:
+            self.led.on()
+            return
+        dark = self._exposure()
+        self.led.on(wait=lambda limit: self._wait_exposure(dark, limit))
+
+    def _exposure(self):
+        """Exposure time x gain of the next frame of the Pi camera."""
+        m = self.dev.capture_metadata()
+        return m["ExposureTime"] * m["AnalogueGain"]
+
+    def _wait_exposure(self, dark, limit):
+        """Wait until the automatic exposure has reacted to the light: it has moved away from
+        the value without light (`dark`) and is the same (+-2 %) in 3 frames. The first frames
+        after switching on still have the old value, so "the same" alone is not enough.
+        Never longer than `limit` seconds (e.g. a bright room, where the value hardly moves)."""
+        t0, last = time.perf_counter(), []
+        while time.perf_counter() - t0 < limit:
+            last = (last + [self._exposure()])[-3:]
+            moved = abs(last[-1] - dark) > 0.1 * dark
+            if moved and len(last) == 3 and max(last) - min(last) <= 0.02 * max(last):
+                break
+        print(f"  light: exposure {dark:.0f} -> {last[-1] if last else dark:.0f}, "
+              f"waited {time.perf_counter() - t0:.2f} s")
 
     def _keep(self, img):
         """Save a copy of the photo as <photo_dir>/YYYY-MM-DD_HH-MM-SS.jpg (background)."""
@@ -111,6 +147,7 @@ class Camera:
         elif self.source == "picamera" and self.dev is not None:
             self.dev.stop()
             self.dev.close()
+        self.led.close()
 
 
 if __name__ == "__main__":

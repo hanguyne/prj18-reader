@@ -14,11 +14,10 @@ Reading the table:
     SHORT / QUIET   the sound is much shorter / quieter than the text suggests: synthesis problem
     everything OK   the sound is made correctly -> if you still do not hear it, the problem is
                     in playing (speaker, sleep between sentences, E11), not in Piper.
-Run from the project root. Log: eval/results/tts_text_check_<lang>.txt
+Run from the project root. Log: eval/results/laptop/tts_text_check_<lang>.txt
 """
 import argparse
 import sys
-import time
 import wave
 from pathlib import Path
 
@@ -60,7 +59,6 @@ def main():
     gap = np.zeros(int(cfg["tts"]["sentence_gap_s"] * sr), np.int16)
     for k, s in enumerate(sents, 1):
         try:
-            t = time.perf_counter()
             audio, dt = tts.synth(s, cfg["tts"]["speed"])
         except Exception as e:            # the Player's producer thread would die here
             note = f"ERROR {type(e).__name__}: {e}"
@@ -86,7 +84,7 @@ def main():
         print(line); lines.append(line)
         allaudio += [audio, gap]
 
-    out = ROOT / "eval" / "results"
+    out = ROOT / "eval" / "results" / "laptop"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"tts_text_check_{a.lang}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     if allaudio:

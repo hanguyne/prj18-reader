@@ -1,7 +1,7 @@
 """
-test_page_finder.py - check the page finder v2 (code/preprocess.py) on drawn scenes.
+test_page_finder.py - check the page finders v2 and v3 (code/preprocess.py) on drawn scenes.
 
-    python eval/test_page_finder.py          # must print ALL PASS
+    python tests/test_page_finder.py          # must print ALL PASS
 
 No camera and no photos are needed: every scene is drawn with OpenCV. The real
 photos are measured by eval/compare_page_finder.py.
@@ -11,6 +11,7 @@ What is checked:
   * v2 finds the page when v1 does (no regression);
   * v2 finds a small page on a 3-level background (grey chair + black floor) where v1 fails;
   * v2 refuses shapes that are not a page (thin strip, slanted parallelogram, only background);
+  * v3 corrects a corner that v2 puts on a bright strip next to the page, and otherwise keeps v2;
   * going back = page_finder "v1" in the settings gives exactly the v1 result.
 """
 import sys
@@ -111,6 +112,24 @@ check("S4 v2 refuses a slanted parallelogram", pp.find_page_quad_v2(s4) is None,
 s5 = noisy(np.full((H, W), 90, np.uint8), 8)
 check("S5 v1 and v2: nothing but the table -> None",
       pp.find_page_quad(s5) is None and pp.find_page_quad_v2(s5) is None)
+
+# ---- S7: v3 = v2 with a wrong corner corrected (E16, Pi, 23/12) ------------------------
+q7 = page_quad(1000, 1700, 1300, 1840, 0)
+tl, tr, br, bl = q7
+wrong = np.float32([tl, tr, br, bl + [-130, 90]])   # bottom-left corner on the table
+old = pp.find_page_quad_v2
+img = np.full((H, W), 70, np.uint8)
+draw_page(img, q7)
+s7 = noisy(img, 3)
+pp.find_page_quad_v2 = lambda *a, **k: wrong
+v3 = pp.find_page_quad_v3(s7)
+pp.find_page_quad_v2 = old
+check("S7 v3 corrects a wrong corner", err(v3, q7, s7.shape) < 0.01 < err(wrong, q7, s7.shape),
+      f"error {100 * err(wrong, q7, s7.shape):.1f} -> {100 * err(v3, q7, s7.shape):.1f} % of the diagonal")
+for name, s, q in (("S1", s1, q1), ("S2", s2, q2)):
+    v3 = pp.find_quad(s, "v3")
+    check(f"S7 v3 on {name}: still the right page", v3 is not None and err(v3, q, s.shape) < 0.03)
+check("S7 v3 also refuses S3, S4, S5", all(pp.find_quad(s, "v3") is None for s in (s3, s4, s5)))
 
 # ---- S6: going back to v1 --------------------------------------------------------------
 for name, s in (("S1", s1), ("S2", s2)):

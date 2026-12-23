@@ -2,7 +2,7 @@
 test_read_processed.py - check the "Pi photo -> processed_out/*.png -> laptop reads it aloud" loop
 without a Pi, a camera, a Piper voice or a sound card.
 
-    python eval/test_read_processed.py
+    python tests/test_read_processed.py
 
 Part 1  Controller with debug.processed_dir: the session writes <name>_page.png and
         <name>_clean.png (no half-written .tmp.png left behind).
@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "eval"))
+sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 import test_controller as tc   # noqa: E402  (also puts code/ on sys.path and fakes piper)
@@ -65,7 +65,14 @@ def main():
     check("có 1 file _page.png và 1 file _clean.png", len(list(out_dir.glob("*_page.png"))) == 1
           and len(list(out_dir.glob("*_clean.png"))) == 1)
     check("không còn file .tmp.png ghi dở", not list(out_dir.glob("*.tmp.png")))
+    ctl.handle("capture")                        # close right after the first sentence (--bench)
+    wait(lambda: ctl.first_audio.is_set())
     ctl.close()
+    check("đóng chương trình ngay sau câu đầu -> vẫn ghi đủ ảnh, không ghi dở",
+          len(list(out_dir.glob("*_page.png"))) == 2 and len(list(out_dir.glob("*_clean.png"))) == 2
+          and not list(out_dir.glob("*.tmp.png")))
+    for f in sorted(out_dir.glob("*-002_*.png")):
+        f.unlink()                               # part 2 works on one page
 
     cfg["debug"]["processed_dir"] = ""
     before = set(out_dir.iterdir())
