@@ -6,7 +6,18 @@ Cập nhật 23/12/2026. Mỗi lệnh đều ghi rõ chạy ở **LAPTOP** hay *
 - Trên Pi chỉ có một thư mục: `~/prj18-reader`
 - GitHub: https://github.com/hanguyne/prj18-reader
 
-Mục lục: [1. Vào Pi](#1-vào-pi) · [2. Đưa code lên GitHub và về Pi](#2-đưa-code-lên-github-và-về-pi) · [3. Chạy máy đọc](#3-chạy-máy-đọc) · [4. Ghép 3 ảnh cho giảng viên](#4-lấy-ảnh-về-và-ghép-3-ảnh-cho-giảng-viên-xem) · [5. Xóa ảnh cũ](#5-xóa-ảnh-cũ-để-đo-lại-từ-đầu) · [6. Đo chính thức](#6-đo-độ-trễ-và-độ-chính-xác) · [7. Khi gặp lỗi](#7-khi-gặp-lỗi) · [8. Lệnh khác trên Pi](#8-lệnh-khác-trên-pi)
+Mọi lệnh đều chạy từ thư mục gốc của code (`cd` ở đầu mỗi mục). Hai máy có cùng cấu trúc thư mục:
+
+| Thư mục | Dùng khi |
+|---|---|
+| `code/`, `config.yaml` | Chương trình và cài đặt |
+| `deploy/` | Chạy và đo trên Pi: `run_pi.sh`, `eval_pi.sh`, `install.sh` |
+| `tools/` | Lấy ảnh về, ghép 3 ảnh, thử nút và đèn |
+| `tests/` | Kiểm tra tự động sau khi sửa code |
+| `eval/results/` | Kết quả: `pi_20261223/` là lần đo chính thức, `laptop/` là thử nghiệm trên laptop |
+| `captures/`, `processed_out/`, `show/` | Ảnh (không lên GitHub) |
+
+Mục lục: [1. Vào Pi](#1-vào-pi) · [2. Đưa code lên GitHub và về Pi](#2-đưa-code-lên-github-và-về-pi) · [3. Chạy máy đọc](#3-chạy-máy-đọc) · [4. Ghép 3 ảnh cho giảng viên](#4-lấy-ảnh-về-và-ghép-3-ảnh-cho-giảng-viên-xem) · [5. Xóa ảnh cũ](#5-xóa-ảnh-cũ-để-đo-lại-từ-đầu) · [6. Đo chính thức](#6-đo-độ-trễ-và-độ-chính-xác) · [7. Khi gặp lỗi](#7-khi-gặp-lỗi) · [8. Lệnh khác trên Pi](#8-lệnh-khác-trên-pi) · [9. Lệnh khác trên laptop](#9-lệnh-khác-trên-laptop)
 
 ---
 
@@ -40,10 +51,16 @@ git commit -m "Mô tả thay đổi"
 git push origin HEAD:main
 ```
 
+Nếu push báo `rejected` là Hà đã đưa code mới lên. Lấy về rồi push lại:
+
+```bash
+git pull --rebase origin main
+```
+
 **PI**, lấy bản mới về:
 
 ```bash
-cd ~/prj18-reader && git pull
+cd ~/prj18-reader && git pull origin main
 ```
 
 Muốn thử code trên Pi mà chưa đưa lên GitHub thì chép thẳng từ **LAPTOP** (sau đó Pi sẽ báo có thay đổi khi `git pull`; gõ `git stash -u` trên Pi rồi pull lại):
@@ -82,7 +99,7 @@ Mỗi lần chụp, Pi lưu 3 ảnh cùng tên (theo ngày giờ):
 | `processed_out/<tên>_page.png` | Đã cắt lấy trang giấy và kéo thẳng |
 | `processed_out/<tên>_clean.png` | Đã làm sạch, là ảnh đưa cho chương trình nhận dạng chữ |
 
-Đổi một cài đặt cho riêng lần chạy đó: thêm `--set`, ví dụ `bash deploy/run_pi.sh --set tts.speed=1.25`.
+Đổi một cài đặt cho riêng lần chạy đó: thêm `--set`, ví dụ `bash deploy/run_pi.sh --set tts.speed=1.5`. Tốc độ phải là một trong các mức 0.5, 1.0, 1.5.
 
 ## 4. Lấy ảnh về và ghép 3 ảnh cho giảng viên xem
 
@@ -132,7 +149,7 @@ Chương trình không cần ảnh cũ để chạy. Lần chụp sau nó tự t
 rm -r ~/prj18-reader/captures ~/prj18-reader/processed_out
 ```
 
-**PI:** cất số đo cũ sang tên khác, để lần đo mới bắt đầu từ file trống:
+**PI:** cất số đo cũ sang tên khác, để lần đo mới bắt đầu từ file trống. Nếu báo `No such file` là chưa có số đo nào, bỏ qua:
 
 ```bash
 mv ~/prj18-reader/eval/results/timings.csv ~/prj18-reader/eval/results/timings_cu.csv
@@ -157,7 +174,7 @@ Một lần đo cho ra cả hai loại số:
 
 - In các trang cần đo trong `dataset/pages/` (tạo lại bằng `.venv/bin/python tools/make_pages.py`; laptop này có sẵn ở `~/prj18-reader/dataset/pages/`). In đúng cỡ 100%, giấy A4.
 - Giữ nguyên vị trí camera, đèn và ánh sáng phòng trong suốt buổi đo.
-- Đã chép code mới (mục 2) và dọn ảnh cũ (mục 5).
+- Pi đã có code mới nhất (mục 2) và dọn ảnh cũ (mục 5).
 
 Bộ trang đề xuất, mỗi trang chụp 5 lần, tổng cộng 50 lần chụp:
 
@@ -215,13 +232,13 @@ vcgencmd get_throttled
 
 ### 6.4. Lấy kết quả về laptop
 
-**LAPTOP**
+**LAPTOP.** Lệnh này tạo thư mục mới theo ngày giờ lúc chạy, ví dụ `eval/results/pi_20261224_1530/`, nên không ghi đè kết quả cũ:
 
 ```bash
-rsync -av nam@100.106.20.126:prj18-reader/eval/results/device_summary.md nam@100.106.20.126:prj18-reader/eval/results/device_captures.csv ~/Documents/prj18/prj18-reader/eval/results/
+rsync -av nam@100.106.20.126:prj18-reader/eval/results/{device_summary.md,device_captures.csv,timings.csv} ~/Documents/prj18/prj18-reader/eval/results/pi_$(date +%Y%m%d_%H%M)/
 ```
 
-Hai file này là bản nháp, không lên GitHub. Khi số đo đã chính thức, chép cùng `timings.csv` vào thư mục mới `eval/results/pi_<ngày>/`.
+Thư mục này được đưa lên GitHub khi commit (mục 2). Các file nằm ngay trong `eval/results/` trên Pi là bản đang đo dở, không lên GitHub.
 
 Lấy ảnh của buổi đo: dùng lệnh ở mục 4.2.
 
@@ -259,3 +276,31 @@ LAPTOP, cửa sổ thứ hai:
 ```bash
 ffplay -hide_banner -loglevel error -probesize 32 -analyzeduration 0 -fflags nobuffer -flags low_delay -framedrop -f h264 tcp://100.106.20.126:8888
 ```
+
+## 9. Lệnh khác trên laptop
+
+Chạy từ thư mục code:
+
+```bash
+cd ~/Documents/prj18/prj18-reader
+```
+
+**Chạy thử chương trình bằng ảnh có sẵn và bàn phím** (`c` chụp, `p` dừng, `b` lùi, `r` đọc lại, `s` tốc độ, `q` thoát). Thay tên ảnh bằng một ảnh trong `captures/`:
+
+```bash
+.venv/bin/python code/main.py --set language=auto --set image_path=captures/2026-12-23_10-39-34.jpg
+```
+
+**Kiểm tra sau khi sửa code**, mọi dòng phải là `ALL PASS`:
+
+```bash
+for t in tests/test_*.py; do echo "$t"; .venv/bin/python "$t" | tail -1; done
+```
+
+**Mô hình SystemC so với số đo trên Pi** (kết quả ở `modeling/systemc/compare_summary.md`):
+
+```bash
+make -C modeling/systemc compare
+```
+
+**Nghe ảnh Pi đã xử lý bằng loa laptop:** xem [quy-trinh-test-text.md](quy-trinh-test-text.md).

@@ -59,7 +59,7 @@
 - Muốn đổi hành vi sản phẩm thì sửa `CLAUDE.md`, `docs/roadmap.md`, `docs/spec.md` **trước**, rồi mới sửa code.
 - Hoàn thành `Bằng chứng` của mỗi việc: file, ảnh, commit, để dùng trong báo cáo.
 - **Test nhanh phần chữ/giọng đọc:** Pi chụp xong, chạy `python tools/read_processed.py` trên laptop để kéo ảnh đã xử lý (`processed_out/*.png`) về và đọc ra loa laptop. Hướng dẫn: `docs/quy-trinh-test-text.md`.
-- Khi **đo chính thức** (Việc 6, 9): tắt việc lưu ảnh bằng `--set debug.processed_dir= --set debug.photo_dir=` (lưu ảnh dùng một nhân CPU). Với đo trước/sau ở Việc 6, giữ cùng một cách bật/tắt cho mọi lần đo.
+- Khi **đo chính thức** (Việc 6, 9): làm theo mục 6 của `docs/huong-dan-chay.md`, để nguyên việc lưu ảnh (ảnh chỉ ghi sau khi câu đầu đã phát, và cần để tính CER).
 
 ## Lịch
 
@@ -86,7 +86,7 @@
 - [ ] **1.1** Gắn camera lên giá đỡ, kính camera nhìn thẳng xuống mặt bàn. Giữ `capture.rotate: 90` trong `config.yaml` (camera gắn xoay 90°, xem `docs/camera_setup.svg`).
 - [ ] **1.2** Chỉnh độ cao sao cho từ kính camera đến mặt giấy khoảng **25 cm**. Đo bằng thước, ghi số thật vào nhật ký.
 - [ ] **1.3** Đánh dấu chỗ đặt giấy trên bàn (băng dính màu ở 4 góc tờ A4) để lần nào đặt cũng đúng chỗ.
-- [ ] **1.4** Đặt A4 thẳng, chụp thử: `python code/main.py --set camera_source=picamera --set audio.fake=true`, bấm `c`. Mở ảnh trong `captures/`: **thấy trọn 4 góc, không chạm mép ảnh**.
+- [ ] **1.4** Đặt A4 thẳng, chụp thử: `bash deploy/run_pi.sh --set audio.fake=true`, bấm CHỤP. Mở ảnh trong `captures/`: **thấy trọn 4 góc, không chạm mép ảnh**.
 - [ ] **1.5** Xoay A4 nghiêng 20°, chụp lại, vẫn thấy trọn trang. Nếu bị cắt thì nâng camera thêm vài cm (thiết kế nói cần ít nhất khoảng 23 cm), rồi làm lại từ ô 1.4.
 - [ ] **1.6** Khoá chặt giá đỡ. Từ lúc này **không chạm vào giá đỡ** cho đến khi chụp xong dataset (Việc 7).
 - [ ] **1.7** Lưu bằng chứng: khoảng cách đo được (cm) và ảnh chụp thử ở ô 1.4, 1.5.
@@ -104,7 +104,7 @@
 - [ ] **2.3** Chạy `speaker-test -t wav -c 2` (dừng bằng Ctrl+C): nghe thấy tiếng.
 - [ ] **2.4** Chạy `python -m sounddevice`, ghi lại số thứ tự hoặc tên của loa.
 - [ ] **2.5** Nếu Pi không tự chọn đúng loa: đặt `audio.device` trong `config.yaml` (sửa trên laptop, push, `git pull` trên Pi). `null` là thiết bị mặc định. Nếu tự chọn đúng thì tick ô này và ghi "không cần".
-- [x] **2.6** Chạy `python code/main.py --set camera_source=picamera` (không có `audio.fake`), bấm `c`: nghe rõ tiếng píp và tiếng đọc qua loa riêng.
+- [x] **2.6** Chạy `bash deploy/run_pi.sh`, bấm CHỤP: nghe rõ tiếng píp và tiếng đọc qua loa riêng.
 - [ ] **2.7** Ghi lại tên loa và giá trị `audio.device` vào nhật ký.
 
 **Bằng chứng:** ____
@@ -130,7 +130,7 @@
 - [ ] **3.7** Trên Pi chạy `bash deploy/install.sh` (cài thêm gói GPIO); bước cuối của script phải in ALL PASS.
 - [x] **3.8** Chạy `python tools/hw_test.py`, bấm từng nút một lần: mỗi lần in **đúng một dòng, đúng tên**. Nếu một lần bấm in hai dòng là nảy nút: tăng `gpio.bounce_s` trong `config.yaml`.
 - [ ] **3.9** Chạy `python tests/test_gpio.py` trên Pi → ALL PASS.
-- [x] **3.10** Chạy `python code/main.py --set camera_source=picamera --set input=gpio`, bấm lần lượt 4 nút và nghe phản hồi (chi tiết kiểm tra đầy đủ nằm ở Việc 5).
+- [x] **3.10** Chạy `bash deploy/run_pi.sh`, bấm lần lượt 4 nút và nghe phản hồi (chi tiết kiểm tra đầy đủ nằm ở Việc 5).
 - [ ] **3.11** Lưu bằng chứng: ảnh mạch (ô 3.5), ảnh chụp màn hình ô 3.8 và 3.9, commit của `input_gpio.py`.
 
 **Bằng chứng:** ____
@@ -181,7 +181,7 @@
 ## Việc 6. Giảm độ trễ (TTFA) và đo trước/sau
 
 **Ý nghĩa:** TTFA là thời gian từ lúc bấm CHỤP đến lúc nghe câu đầu. Lần đo đầu là 13.2 s, trong đó OCR chiếm 9.0 s.
-**Nguyên tắc:** đổi **một thứ mỗi lần**, đo lại, ghi số. Mỗi lần đo chạy `python code/main.py --set camera_source=picamera --bench 10` (10 lần chụp tự động; kết quả ghi vào `eval/results/timings.csv` và tự in bảng bằng `latency_report.py`). Chỉ làm sau khi xong Việc 1 (giá đỡ cố định).
+**Nguyên tắc:** đổi **một thứ mỗi lần**, đo lại, ghi số. Mỗi lần đo chạy `bash deploy/run_pi.sh --bench 10` (10 lần chụp tự động; kết quả ghi vào `eval/results/timings.csv` và tự in bảng bằng `latency_report.py`). Chỉ làm sau khi xong Việc 1 (giá đỡ cố định).
 
 - [x] **6.1** Đo nền với cấu hình hiện tại (10 lần). Đây là dòng **"trước"**.
 - [x] **6.2** Thử **A:** `--set preprocess.long_side=2200` (ảnh nhỏ hơn thì OCR nhanh hơn). Đo 10 lần.
@@ -268,7 +268,7 @@
 
 **Ý nghĩa:** tính năng thêm ưu tiên số 1 (`CLAUDE.md` 1.4c) và làm nhanh. Sản phẩm dành cho người khiếm thị nên phải cắm điện là chạy, không cần gõ lệnh.
 
-- [ ] **10.1** Tạo `deploy/reader.service` (systemd): chạy `python code/main.py --set camera_source=picamera --set input=gpio` bằng Python của `.venv`, thư mục làm việc `~/prj18-reader`, `Restart=on-failure`, người dùng `nam`.
+- [ ] **10.1** Tạo `deploy/reader.service` (systemd): chạy `deploy/run_pi.sh`, thư mục làm việc `~/prj18-reader`, `Restart=on-failure`, người dùng `nam`.
 - [ ] **10.2** Trên Pi: chép vào `/etc/systemd/system/`, rồi `sudo systemctl daemon-reload` và `sudo systemctl enable --now reader`.
 - [ ] **10.3** Kiểm tra `systemctl status reader` và `journalctl -u reader -f` không báo lỗi.
 - [ ] **10.4** `sudo reboot`, **không** đăng nhập SSH, bấm CHỤP bằng nút thật: nghe đọc.

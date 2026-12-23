@@ -251,7 +251,7 @@ Quy ước:
 **Raspberry Pi**
 - SSH: `ssh nam@100.106.20.126`. Pi: Python 3.11, Tesseract 5.3.0.
 - Trên Pi, `~/prj18-reader` là **bản clone từ GitHub**: chỉ cập nhật bằng `git pull`, không sửa code trên Pi (sửa trên laptop, push, rồi pull). Bản cũ trước 16/12 để ở `~/prj18-reader-old` (của người dùng, không xoá).
-- Cài đặt / cài lại trên Pi: `bash deploy/install.sh`. Chạy: `python code/main.py --set camera_source=picamera`; khi chưa có loa thêm `--set audio.fake=true` (vẫn chạy và đo thời gian, chỉ không phát tiếng). Qua SSH vẫn dùng phím `c/p/r/s` thay cho nút.
+- Cài đặt / cài lại trên Pi: `bash deploy/install.sh`. Chạy: `bash deploy/run_pi.sh` (mọi lệnh thường dùng: `docs/huong-dan-chay.md`); khi chưa có loa thêm `--set audio.fake=true` (vẫn chạy và đo thời gian, chỉ không phát tiếng). `run_pi.sh` dùng 5 nút thật; muốn dùng phím thì thêm `--set input=keyboard`.
 - Các thư mục khác trong home của Pi (`dataset`, `docs`, `models`, `week1`...) là của người dùng, không động vào.
 - Phần cứng (camera, nút GPIO, loa, LED) chỉ kiểm tra được trên Pi thật. Nói rõ phần nào mới chạy trên laptop, phần nào đã chạy trên Pi.
 

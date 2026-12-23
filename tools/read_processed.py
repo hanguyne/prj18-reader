@@ -10,7 +10,7 @@ The loop to test the text steps quickly:
                 -> Piper voice -> the LAPTOP speaker (not the Pi speaker)
 
 Run from the project root. The Pi must run with debug.processed_dir set (it is in config.yaml):
-    python code/main.py --set camera_source=picamera --set audio.fake=true
+    bash deploy/run_pi.sh --set audio.fake=true
 
 Language: auto by default - each page is OCR'd with vie+eng, its language is detected
 (code/langid.py) and it is read with the English or the Vietnamese voice. --lang en | vi = fixed.
@@ -27,7 +27,7 @@ Examples
     python tools/read_processed.py a_clean.png b_clean.png   # these files (no pull)
     python tools/read_processed.py --truth dataset/ground_truth/en_p03.txt   # also print the CER
     python tools/read_processed.py --kind page        # the page image (before deskew) instead of clean
-    python tools/read_processed.py --speed 1.25 --set ocr.psm=6 --set layout.method=xycut
+    python tools/read_processed.py --speed 1.5 --set ocr.psm=6 --set layout.method=xycut
 
 For every image it prints the text, the number of sentences and the time of each step, and
 saves the text next to the image (<name>_clean.txt) so it can be compared later.
@@ -212,7 +212,7 @@ def main():
     ap.add_argument("--every", type=float, default=3.0, help="seconds between two pulls in --watch")
     ap.add_argument("--kind", default="clean", choices=["clean", "page"], help="which processed image")
     ap.add_argument("--no-audio", action="store_true", help="OCR only, no sound")
-    ap.add_argument("--speed", type=float, default=None, help="0.8 | 1.0 | 1.25 | 1.5")
+    ap.add_argument("--speed", type=float, default=None, help="0.5 | 1.0 | 1.5")
     ap.add_argument("--lang", default="auto",
                     help="auto (default: detect each page, English voice for English, Vietnamese "
                          "voice for Vietnamese) | en | vi (fixed language)")

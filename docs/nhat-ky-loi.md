@@ -168,7 +168,7 @@ cd ~/prj18-reader && source .venv/bin/activate
 python tests/test_page_finder.py                 # phải ra ALL PASS
 python eval/compare_page_finder.py              # 32 ảnh dataset + captures: v1 so với v2, có CER
 ```
-Kết quả ghi vào `eval/results/page_finder_compare.csv`. **Tiêu chí giữ v2 (đề xuất):** không ảnh dataset nào mà v1 tìm được trang còn v2 thì không; CER trung bình của v2 không cao hơn v1 quá 0,1 điểm phần trăm. Nếu vi phạm: đổi về `v1` rồi gửi mình dòng ảnh bị ảnh hưởng.
+Kết quả ghi vào `eval/results/laptop/page_finder_compare.csv`. **Tiêu chí giữ v2 (đề xuất):** không ảnh dataset nào mà v1 tìm được trang còn v2 thì không; CER trung bình của v2 không cao hơn v1 quá 0,1 điểm phần trăm. Nếu vi phạm: đổi về `v1` rồi gửi mình dòng ảnh bị ảnh hưởng.
 
 ## 8. Chỉnh độ nghiêng theo chiều cao: bước `shear` (hướng A, 18/12/2026)
 **Lỗi E9, chẩn đoán (đo nhanh trên ảnh `13-00-09`, không phải số cho báo cáo):** OCR không sai (CER 2,34%, bỏ đoạn đầu còn 0,39%). Góc của các dòng chữ đổi theo chiều cao trang: −1,1° ở đầu, 0° ở giữa, +1,3° ở cuối (khoảng 1,26° mỗi 1000 px). `deskew` chỉ xoay cả trang một góc chung (−1,6°). Thí nghiệm chỉ kéo thẳng độ nghiêng thay đổi này (góc đo bằng Tesseract) cho CER 0,28% và ba dòng đầu đọc đúng. Nguyên nhân gốc (bốn góc trang tìm lệch, hay ống kính góc rộng méo) **chưa phân biệt được**; bước `shear` chữa triệu chứng nên không cần biết nguyên nhân.
@@ -213,7 +213,7 @@ python eval/compare_shear.py                   # 32 ảnh dataset + captures: kh
 python eval/compare_shear.py --truth dataset/ground_truth/en_p03.txt captures/2026-12-18_13-00-09.jpg
 python tests/test_controller.py                 # phải ra ALL PASS
 ```
-Kết quả ghi vào `eval/results/shear_compare.csv`. Tiêu chí giữ nằm ở đầu mục 8. Nếu vi phạm: bỏ `shear` khỏi `preprocess.steps` rồi gửi mình các dòng ảnh bị ảnh hưởng. Sau đó chạy `python code/main.py --set camera_source=picamera` trên Pi (sau `git pull`) và đo TTFA.
+Kết quả ghi vào `eval/results/laptop/shear_compare.csv`. Tiêu chí giữ nằm ở đầu mục 8. Nếu vi phạm: bỏ `shear` khỏi `preprocess.steps` rồi gửi mình các dòng ảnh bị ảnh hưởng. Sau đó chạy `python code/main.py --set camera_source=picamera` trên Pi (sau `git pull`) và đo TTFA.
 
 ## 9. E10: `read_processed.py` chọn nhầm ảnh "mới nhất" (18/12/2026)
 - **Hiện tượng:** `processed_out/` có `2026-12-18_14-18-47_clean.png` (ảnh camera mới nhất) nhưng lệnh `python tools/read_processed.py` đọc `20261218-141412-007_clean.png` rồi báo "(no text), 0 câu".
@@ -243,7 +243,7 @@ Kết quả ghi vào `eval/results/shear_compare.csv`. Tiêu chí giữ nằm �
 
 ## 11. E12: ảnh tiếng Việt đọc kém và kết quả đo ngôn ngữ (18/12/2026)
 
-Số đo trên laptop, ảnh iPhone (`dataset/vi/`, `dataset/en/`), `python eval/eval_langid.py --source phone`; kết quả ở `eval/results/langid_phone.csv`. Chưa đo trên Pi.
+Số đo trên laptop, ảnh iPhone (`dataset/vi/`, `dataset/en/`), `python eval/eval_langid.py --source phone`; kết quả ở `eval/results/laptop/langid_phone.csv`. Chưa đo trên Pi.
 
 - **Nhận đúng ngôn ngữ:** 111/111 ảnh trước khi loại, 103/103 sau khi loại. Ảnh tiếng Anh có `vi_ratio` cao nhất 0,006; ảnh tiếng Việt thấp nhất 0,736. Hai nhóm không chồng nhau nên `vi_threshold: 0.15` có khoảng đệm cả hai phía.
 - **CER và thời gian OCR (trung bình):**
@@ -339,7 +339,7 @@ Trang không có bảng đọc **y hệt** trước (kiểm tra trong `tests/tes
 - **order**: đoạn văn + ô theo đúng thứ tự (chuỗi tăng dài nhất / tổng, như `reading_order.py`);
 - số ký tự `|`, thời gian OCR.
 
-**Số đo trên laptop (22/12)**, file `eval/results/tables_compare_clahe.csv` (cấu hình hiện tại, có `clahe`) và `eval/results/tables_compare_noclahe.csv` (`preprocess.steps=[page, deskew, shear, light]`):
+**Số đo trên laptop (22/12)**, file `eval/results/laptop/tables_compare_clahe.csv` (cấu hình hiện tại, có `clahe`) và `eval/results/laptop/tables_compare_noclahe.csv` (`preprocess.steps=[page, deskew, shear, light]`):
 
 | Ảnh | Cấu hình | Đọc bảng | cells | order | `\|`/trang | OCR |
 |---|---|---|---|---|---|---|
