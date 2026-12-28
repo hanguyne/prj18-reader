@@ -17,6 +17,10 @@ ABBREV = {"mr", "mrs", "ms", "dr", "prof", "st", "vs", "etc", "e.g", "i.e", "no"
           # Vietnamese (week 3)
           "tp", "ths", "ts", "pgs", "gs", "th.s", "q", "p", "tr"}
 
+# A number or letter that only names what follows: not a sentence of its own.
+ENUM = re.compile(r"\(?(\d{1,2}|[A-Za-z])|(question|exercise|unit|chapter|figure|fig|table|part|"
+                  r"câu|bài|hình|bảng|chương|phần|mục)\s+\d{1,3}(\.\d{1,2})*", re.I)
+
 MAX_CHARS = 220          # longer sentences are cut at ; or ,
 
 
@@ -90,6 +94,8 @@ def split_sentences(text, max_chars=MAX_CHARS, first_chunk=0):
             last = before[-1].lower().rstrip(".") if before else ""
             nxt = para[end:end + 1]
             if last in ABBREV:                       # "Dr. Smith"
+                continue
+            if ENUM.fullmatch(para[start:m.start()].strip()):    # "1. Put", "Question 1. Where"
                 continue
             if nxt and not (nxt.isupper() or nxt.isdigit() or nxt in "\"'("):
                 continue                             # "e.g. this" -> not a new sentence

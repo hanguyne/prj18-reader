@@ -318,7 +318,7 @@ def _body_paragraphs(words, img_shape, cfg):
     if lay.get("method", "tesseract") == "xycut":
         from layout import order_words
         return order_words(words, img_shape, lay)[0]
-    from layout import join_lines                     # Tesseract's own order: block / paragraph / line ids
+    from layout import join_lines, split_items        # Tesseract's own order: block / paragraph / line ids
     paras, order = {}, []
     for w in words:
         key = (w["block"], w["par"])
@@ -326,7 +326,11 @@ def _body_paragraphs(words, img_shape, cfg):
             paras[key] = {}
             order.append(key)
         paras[key].setdefault(w["line"], []).append(w["text"])
-    return [join_lines([" ".join(t) for t in paras[k].values()]) for k in order]
+    out = []
+    for k in order:
+        lines = [" ".join(t) for t in paras[k].values()]
+        out += [join_lines(g) for g in (split_items(lines) if lay.get("lists", True) else [lines])]
+    return out
 
 
 def ocr_table(clean, table, ocr_fn, psm, border=20):

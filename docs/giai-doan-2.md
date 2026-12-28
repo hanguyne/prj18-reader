@@ -17,6 +17,7 @@ Giai đoạn 1 (báo cáo môn học): `docs/tien-do.md`, `docs/cong-viec-con-la
 | B | Đọc trang đặt ở mọi góc 0–360° | 4/7 | 🔶 Code xong, chờ nâng camera và đo trên Pi |
 | C | Cắm nguồn là chạy, hoàn toàn offline | – | ➖ Bỏ khỏi yêu cầu (28/12) |
 | D | Giảm độ trễ | 0/6 | ⬜ Mới thử khả thi |
+| E | Đọc đúng nhiều kiểu trình bày trang (layout) | 3/8 | 🔶 Đang làm |
 
 **Thứ tự làm:** A5 (thêm trang in thật) → B1 (nâng camera) → B → D → đo lại toàn bộ trên Pi.
 B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ảnh, nên mọi số đo sau đó phải lấy ở độ cao mới. D làm sau B vì B thêm một bước xử lý.
@@ -140,6 +141,32 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 - [ ] `tests/test_controller.py` ALL PASS, có test cho chỗ nối.
 
 ---
+
+## E. Đọc đúng nhiều kiểu trình bày trang (thêm 28/12)
+
+Khảo sát 13 kiểu trang phổ biến bằng `eval/eval_layouts.py` (trang vẽ và "chụp" bằng phần mềm, máy thử, **chưa phải ảnh thật**).
+
+| Kiểu trang | Kết quả 28/12 |
+|---|---|
+| Sách 1 cột (đầu trang, số trang, chú thích chân trang) | Đúng |
+| Bài báo 2 cột, báo 3 cột, xen kẽ 1 cột / 2 cột | Đúng |
+| Sách giáo khoa có khung bên cạnh; hình có chú thích; sách mở 2 trang | Đúng |
+| Bảng có kẻ dòng | Đúng (mục A) |
+| Danh sách, gạch đầu dòng; đáp án A B C D; mục lục; biểu mẫu "Tên: ..." | Đúng sau khi sửa 28/12 |
+| Bảng không kẻ dòng | Đủ chữ nhưng đọc liền, không có tên cột |
+| Hai khối ngắn cạnh nhau (đầu công văn, chỗ ký tên) | Đủ chữ nhưng trộn hai bên |
+| Tờ rơi có mảng nền đen ở mép trang | Báo "Không thấy trang" |
+
+- [x] **E1** Khảo sát và script đo `eval/eval_layouts.py`.
+- [x] **E2** Danh sách, đáp án, biểu mẫu đọc từng mục (`layout.split_items()`, `layout.lists`).
+- [x] **E3** Mục lục, thực đơn: xoá hàng chấm, đọc "tên mục, số" (`layout.close_leaders()`).
+- [ ] **E4** Bảng không kẻ dòng: đọc theo ô như bảng có kẻ.
+- [ ] **E5** Hai khối ngắn cạnh nhau (công văn): đọc hết khối trái rồi đến khối phải.
+- [ ] **E6** Mảng nền đen, chữ trắng.
+- [ ] **E7** Thử bằng trang in thật chụp trên Pi, mỗi kiểu ít nhất 1 trang.
+- [ ] **E8** Đo lại thời gian trên Pi.
+
+Kiểm tra không làm hỏng trang cũ: 71 ảnh thật, chữ chỉ đổi ở 1 ảnh (bỏ một dấu gạch thừa), CER 0,318% trước và sau; thêm khoảng 0,02 s (máy thử). `tests/test_layout.py`.
 
 ## Quyết định của nhóm (28/12)
 1. **Báo sẵn sàng:** có, máy píp 1 tiếng khi khởi động xong; vẫn dùng khi mở bằng tay.

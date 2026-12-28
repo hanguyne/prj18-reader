@@ -74,10 +74,15 @@ def tessdata_dir(cfg):
     return str(d)
 
 
-def ocr_text(img, lang="eng", oem=1, psm=3, tdir=None, stop=None):
-    """Whole page -> text. Lines of one paragraph joined, one paragraph per line."""
+def ocr_text(img, lang="eng", oem=1, psm=3, tdir=None, stop=None, lists=True):
+    """Whole page -> text. Lines of one paragraph joined, one paragraph per line.
+    lists: every item of a list, a form or a table of contents on its own line (layout.split_items)."""
+    from layout import close_leaders, split_items
+    n = 0
+    if lists:
+        img, n = close_leaders(img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
     raw = run_tesseract(img, lang, tess_args(oem, psm, tdir), stop).replace("\f", "")
-    paras = [" ".join(p.split()) for p in raw.split("\n\n")]
+    paras = [" ".join(g) for p in raw.split("\n\n") for g in (split_items(p.split("\n"), n > 0) if lists else [p.split()])]
     return "\n".join(p for p in paras if p)
 
 
@@ -115,7 +120,8 @@ def page_text(img, cfg, lang=None, stop=None):
             return "\n".join(paras), tinfo
         t_table = tinfo["t_table_s"]                    # no table: read the page as before
     if method == "tesseract":
-        text = ocr_text(img, tess_lang, oc["oem"], oc["psm"], tdir, stop)
+        text = ocr_text(img, tess_lang, oc["oem"], oc["psm"], tdir, stop,
+                        cfg.get("layout", {}).get("lists", True))
         info = {}
     else:
         words = ocr_words(img, tess_lang, oc["oem"], oc["psm"], tdir, stop)
