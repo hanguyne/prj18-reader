@@ -40,7 +40,9 @@ def main():
     cfg = config.load(overrides=[f"image_path={tmp / 'page.jpg'}", f"models_dir={tmp / 'models'}",
                                  f"log_dir={tmp}", "camera_source=file", "audio.fake=true",
                                  f"debug.processed_dir={out_dir}", "debug.photo_dir=",
-                                 "dev.pi_host=nobody@127.0.0.1", f"dev.local_dir={out_dir}"])
+                                 # a name that never exists: 127.0.0.1 has an SSH server on the Pi
+                                 # and would ask for a password
+                                 "dev.pi_host=nobody@pi.invalid", f"dev.local_dir={out_dir}"])
     for v in (config.lang_info(cfg)["voice"], cfg["errors"]["voice"]):
         (tmp / "models" / f"{v}.onnx").touch()
     controller.Tts = tc.FakeTts
