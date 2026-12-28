@@ -30,10 +30,10 @@
        `language: en` or `vi` fixes the language (no detection). Error messages are always Vietnamese.
 - FR7: Audio feedback: one clear beep when a button press is actually carried out, and one beep
        when the page has been read. One beep also tells that the device is ready after start-up
-       (decided 28/12, planned: docs/giai-doan-2.md C4). Spoken messages are used only for errors
+       (docs/giai-doan-2.md C4). Spoken messages are used only for errors
        (camera error, no page found, image is blurred, no text found, no page to repeat).
 - FR8: The device starts automatically when powered on, without laptop, SSH, screen or network
-       (planned, docs/giai-doan-2.md C).
+       (`deploy/autostart.sh on`, docs/giai-doan-2.md C; not yet tested on the Pi).
 - FR9: Each captured page is a separate session. Its data (photo, processed image, text, audio)
        is kept only temporarily: it stays after the page has been read (so REPEAT and BACK still work)
        and is deleted when CAPTURE starts a new session. CAPTURE also cancels a running session.

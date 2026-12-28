@@ -14,6 +14,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Started at power-on by deploy/autostart.sh? Then the camera is taken: say it clearly.
+if [ -z "${READER_SERVICE:-}" ] && systemctl --user is-active --quiet reader.service 2>/dev/null; then
+    echo "Máy đọc đang tự chạy và giữ camera. Dừng nó trước:  bash deploy/autostart.sh stop"
+    exit 1
+fi
+
 ROTATE=270                      # how the camera is mounted (checked on the Pi, 22/12/2026)
 
 exec .venv/bin/python code/main.py --set camera_source=picamera --set input=gpio \

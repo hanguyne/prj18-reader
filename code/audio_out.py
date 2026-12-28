@@ -94,7 +94,18 @@ class AudioOut:
                 self._loop()
             except Exception as e:
                 print("audio device error, retrying in 2 s:", e)
-                time.sleep(2.0)
+                self._stop.wait(2.0)
+                self._rescan()
+
+    def _rescan(self):
+        """PortAudio lists the sound devices only once, when it starts. After power-on the USB
+        speaker may appear later than the program: start PortAudio again to see it."""
+        try:
+            import sounddevice as sd
+            sd._terminate()
+            sd._initialize()
+        except Exception as e:
+            print("audio: cannot list the devices again:", e)
 
     def _loop(self):
         stream = self._open()

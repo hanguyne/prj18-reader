@@ -41,6 +41,8 @@ bash deploy/install.sh
 bash deploy/run_pi.sh
 ```
 
+Tự chạy mỗi khi cắm điện, không cần mạng: `bash deploy/autostart.sh on` (chờ 1 tiếng píp là dùng được).
+
 ## Cài và chạy trên laptop (Ubuntu, không cần phần cứng)
 
 ```bash

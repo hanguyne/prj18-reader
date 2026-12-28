@@ -23,7 +23,8 @@ Buttons (events from input_keyboard.py or input_gpio.py)
               CAPTURING/PROCESSING: nothing (no beep)
               IDLE: error 5 "Chưa có trang nào"
     speed     always: next speed in tts.speeds (1.0 -> 1.5 -> 0.5 -> 1.0 ...)
-One beep = the action was carried out. The same beep marks the end of the page.
+One beep = the action was carried out. The same beep marks the end of the page, and that the
+device is ready after start-up.
 Spoken messages are only the errors 1-5, always in Vietnamese (prompts.py).
 
 The slow work runs in a worker thread; it stops at the next checkpoint when
@@ -138,6 +139,18 @@ class Controller:
     # ------------------------------------------------------------ sounds
     def beep(self):
         self._t_beep = time.perf_counter()
+        self.out.play_prompt(beep(self.out.sr))
+
+    def ready(self):
+        """Start-up is finished and the buttons work: one beep (CLAUDE.md 1.4a). The time since
+        power-on is logged (docs/giai-doan-2.md C7). Not self.beep(): that measures press -> beep."""
+        try:
+            with open("/proc/uptime") as f:
+                up = float(f.read().split()[0])
+            self.metrics.log(f"{self.run_id}-btn", "ready_uptime_s", up)
+            print(f"ready {up:.0f} s after power-on")
+        except (OSError, ValueError):
+            pass
         self.out.play_prompt(beep(self.out.sr))
 
     def say_error(self, n, rid):

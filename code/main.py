@@ -54,6 +54,7 @@ def main():
             from input_keyboard import keyboard_events
             events = keyboard_events()
             print("Ready. Keys: c = CHỤP, p = TẠM DỪNG, b = LÙI 10 S, r = ĐỌC LẠI, s = TỐC ĐỘ, q = quit")
+        ctl.ready()                              # one beep: the buttons can be used now
         for ev in events:
             ctl.handle(ev)
             if not ctl.running:

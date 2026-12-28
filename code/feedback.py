@@ -3,7 +3,8 @@ feedback.py - the one beep of the reader (CLAUDE.md 1.4a).
 
 The same short beep is used for:
   * a button press whose action is really carried out,
-  * the end of the page.
+  * the end of the page,
+  * the device is ready after start-up.
 It is made with numpy (no TTS), so it is ready instantly (< 200 ms).
 
     out.play_prompt(beep(out.sr))

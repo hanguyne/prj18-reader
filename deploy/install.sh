@@ -35,4 +35,5 @@ echo "== 4/4 behaviour test"
 python tests/test_controller.py
 
 echo
-echo "Done. Start the reader:   bash deploy/run_pi.sh"
+echo "Done. Start the reader:             bash deploy/run_pi.sh"
+echo "Start it at every power-on:   bash deploy/autostart.sh on"

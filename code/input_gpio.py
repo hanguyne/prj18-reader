@@ -68,9 +68,14 @@ class GpioInput:
             self._own_factory = None
 
 
-def gpio_events(cfg):
-    inp = GpioInput(cfg)
-    try:
-        yield from inp.events()
-    finally:
-        inp.close()
+def gpio_events(cfg, pin_factory=None):
+    """The buttons are opened here, at the call (not at the first event), so that main.py can
+    beep "ready" only when they really work."""
+    inp = GpioInput(cfg, pin_factory)
+
+    def stream():
+        try:
+            yield from inp.events()
+        finally:
+            inp.close()
+    return stream()

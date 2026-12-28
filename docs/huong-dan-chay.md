@@ -102,6 +102,26 @@ Mỗi lần chụp, Pi lưu 3 ảnh cùng tên (theo ngày giờ):
 
 Đổi một cài đặt cho riêng lần chạy đó: thêm `--set`, ví dụ `bash deploy/run_pi.sh --set tts.speed=1.5`. Tốc độ phải là một trong các mức 0.5, 1.0, 1.5.
 
+### Tự chạy khi cắm điện
+
+**PI**, bật một lần (hỏi mật khẩu `sudo`):
+
+```bash
+bash deploy/autostart.sh on
+```
+
+Từ đó mỗi lần cắm điện, chờ **1 tiếng píp** là bấm nút được. Không cần laptop hay mạng. Chế độ này không lưu ảnh.
+
+| Việc | Lệnh (chạy trên Pi, trong `~/prj18-reader`) |
+|---|---|
+| Tạm dừng để chạy tay hoặc chụp ảnh từ laptop | `bash deploy/autostart.sh stop` |
+| Chạy lại | `bash deploy/autostart.sh start` |
+| Xem có đang chạy không | `bash deploy/autostart.sh status` |
+| Xem chương trình in ra gì | `bash deploy/autostart.sh log` |
+| Không tự chạy nữa | `bash deploy/autostart.sh off` |
+
+Sau khi `git pull`: chạy `bash deploy/autostart.sh on` lại để dùng code mới. Camera chỉ cho một chương trình dùng, nên phải `stop` trước khi chạy `run_pi.sh` hay `code/capture.py`.
+
 ## 4. Lấy ảnh về và ghép 3 ảnh cho giảng viên xem
 
 Mọi lệnh ở mục này chạy trên **LAPTOP**. Vào thư mục code trước:

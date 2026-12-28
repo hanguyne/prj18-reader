@@ -235,7 +235,7 @@ for style in ("header", "cells"):
 said = split_sentences("Printing. Monday: 08:00 - 19:00. Friday: 08:00 - 16:00.")
 check("T10 timetable row is read", "08:00 - 16:00" in " ".join(said), str(said))
 check("T10 simple equation is read", split_sentences("x = 5") == ["x = 5"], str(split_sentences("x = 5")))
-for junk in ("5 : ? ;", "- 3 -", "- h1 -", "-h2-", "12", "= ) ;", "|"):
+for junk in ("5 : ? ;", "- 3 -", "- h1 -", "-h2-", "12", "= ) ;", "š &", "|"):
     check(f"T10 junk {junk!r} is still dropped", split_sentences(junk) == [], str(split_sentences(junk)))
 
 # --- T11: a separate OCR for every table (E19) ---------------------------------------------------

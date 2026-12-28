@@ -13,9 +13,9 @@ Giai đoạn 1 (báo cáo môn học): `docs/tien-do.md`, `docs/cong-viec-con-la
 
 | Mục | Nội dung | Ô xong | Trạng thái |
 |---|---|---|---|
-| A | Đọc bảng đủ ô, đúng thứ tự | 4/10 | 🔶 Đang làm |
+| A | Đọc bảng đủ ô, đúng thứ tự | 4/11 | 🔶 Đang làm |
 | B | Đọc trang đặt ở mọi góc 0–360° | 0/7 | ⬜ Mới thử khả thi |
-| C | Cắm nguồn là chạy, hoàn toàn offline | 0/7 | ⬜ Chưa làm |
+| C | Cắm nguồn là chạy, hoàn toàn offline | 0/7 | 🔶 Đã viết code, chờ thử trên Pi |
 | D | Giảm độ trễ | 0/6 | ⬜ Mới thử khả thi |
 
 **Thứ tự làm:** A5 (thêm trang in thật) → B1 (nâng camera) → C (tự khởi động) → B → D → đo lại toàn bộ trên Pi.
@@ -43,6 +43,7 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 - [ ] **A8** Đo trên Pi.
 - [ ] **A9** *(mở rộng)* Bảng không kẻ dòng và ô gộp theo chiều dọc.
 - [ ] **A10** Trang tiếng Anh đôi khi bị đọc lẫn chữ có dấu tiếng Việt ("Student" thành "Stuđent") vì OCR bằng `vie+eng`; tên cột sai thì lặp lại ở mọi hàng.
+- [ ] **A11** Số thứ tự đơn lẻ đôi khi đọc sai thành chữ ("4" thành "A").
 
 **Tiêu chí hoàn thành** (không tính A9)
 - [ ] Ít nhất 5 trang bảng in thật × 3 lần chụp trên Pi: `spoken` trung bình ≥ 98%, và không lần nào mất quá 1 ô.
@@ -85,17 +86,17 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 
 **Hiện tại**
 - Phần xử lý đã chạy offline trên Pi, đã đo 50 lần chụp ngày 23/12.
-- Phải mở SSH và gõ `bash deploy/run_pi.sh` mới chạy; **chưa có `deploy/reader.service`**.
+- Đã viết `deploy/reader.service` và `deploy/autostart.sh` (28/12); kiểm tra bằng nút, loa giả lập, **chưa chạy trên Pi**. Trước đó phải mở SSH và gõ `bash deploy/run_pi.sh`.
 - Từ 28/12 đang tạm dùng Pi chỉ để chụp, xử lý và phát loa trên laptop. Cách này chỉ để thử; bản sửa đọc bảng chưa chạy trên Pi.
 
 **Nhiệm vụ**
 - [ ] **C1** Commit, push bản mới; Pi `git pull`; mọi file trong `tests/` ALL PASS trên Pi.
-- [ ] **C2** `deploy/reader.service` (systemd): chạy `run_pi.sh` bằng user `nam`, tự chạy lại khi chương trình chết, **không chờ mạng**.
-- [ ] **C3** Loa USB phải kêu được khi chạy từ service. Service không có phiên đăng nhập nên có thể không thấy thiết bị âm thanh mặc định; khi đó đặt `audio.device`.
-- [ ] **C4** Píp 1 tiếng khi máy khởi động xong và sẵn sàng nhận nút (đã chốt 28/12).
-- [ ] **C5** Chế độ sản phẩm: tắt lưu ảnh (`debug.photo_dir`, `debug.processed_dir`) để không đầy ổ và không giữ nội dung người dùng đọc.
-- [ ] **C6** `deploy/install.sh` cài luôn service; `docs/huong-dan-chay.md` ghi cách bật, tắt, xem log và cách dừng service trước khi chạy tay (camera chỉ cho một chương trình dùng).
-- [ ] **C7** Đo thời gian từ lúc cắm điện đến lúc sẵn sàng.
+- [ ] **C2** `deploy/reader.service` + `deploy/autostart.sh on`: chạy `run_pi.sh` khi có điện, tự chạy lại khi chương trình chết, **không chờ mạng**. Dùng service của user (có "linger") để chạy trong cùng môi trường như khi mở qua SSH. *(Đã viết 28/12, chờ thử trên Pi.)*
+- [ ] **C3** Loa USB phải kêu được khi chạy từ service. Loa hiện ra muộn sau khi cắm điện thì chương trình tự dò lại mỗi 2 s. Nếu vẫn không kêu thì đặt `audio.device`. *(Đã viết 28/12, chờ thử trên Pi.)*
+- [ ] **C4** Píp 1 tiếng khi máy khởi động xong và sẵn sàng nhận nút (đã chốt 28/12). *(Đã viết 28/12, chờ thử trên Pi.)*
+- [ ] **C5** Chế độ sản phẩm: tắt lưu ảnh (`debug.photo_dir`, `debug.processed_dir`) để không đầy ổ và không giữ nội dung người dùng đọc. *(Đã viết 28/12, chờ thử trên Pi.)*
+- [ ] **C6** `docs/huong-dan-chay.md` ghi cách bật, tắt, xem log và cách dừng trước khi chạy tay (camera chỉ cho một chương trình dùng). Bật bằng lệnh riêng `autostart.sh on`; `install.sh` chỉ nhắc lệnh này. *(Đã viết 28/12, chờ thử trên Pi.)*
+- [ ] **C7** Đo thời gian từ lúc cắm điện đến lúc sẵn sàng: chương trình tự ghi `ready_uptime_s` vào `eval/results/timings.csv` (tính từ lúc Linux khởi động, thêm vài giây so với lúc cắm điện).
 
 **Tiêu chí hoàn thành**
 - [ ] Tắt Wi-Fi, rút cáp mạng, không SSH: 5/5 lần cắm điện rồi bấm CHỤP bằng nút thật đều nghe đọc.

@@ -63,7 +63,7 @@ Báo cáo cuối kỳ phải ghi **% yêu cầu kỹ thuật của đề đã đ
 
 **a. Ràng buộc thiết kế (áp dụng ngay từ đầu)**
 - Offline hoàn toàn; không cần màn hình.
-- **Tiếng píp:** 1 tiếng píp rõ ràng khi bấm nút, **chỉ khi chức năng của nút thực sự được thực hiện**. Bấm mà nút không có tác dụng thì không píp. Đọc xong trang cũng píp 1 tiếng giống vậy. **Khi máy khởi động xong và sẵn sàng nhận nút cũng píp 1 tiếng** (chốt 28/12, chưa có code: `docs/giai-doan-2.md` C4).
+- **Tiếng píp:** 1 tiếng píp rõ ràng khi bấm nút, **chỉ khi chức năng của nút thực sự được thực hiện**. Bấm mà nút không có tác dụng thì không píp. Đọc xong trang cũng píp 1 tiếng giống vậy. **Khi máy khởi động xong và sẵn sàng nhận nút cũng píp 1 tiếng** (chốt 28/12; `Controller.ready()`).
 - **Câu nói thành tiếng chỉ dùng để báo lỗi.** Không có câu nhắc kiểu "Đang xử lý", "Hết trang".
 
 **Bảng lỗi** (sơ đồ: `docs/pipeline.svg`). Kiểm tra theo thứ tự pipeline, gặp lỗi đầu tiên thì báo và dừng, nên mỗi phiên báo nhiều nhất 1 lỗi. Mỗi lỗi chỉ được kiểm tra khi các bước trước nó đã qua. Lỗi 1–4 huỷ phiên và chờ bấm CHỤP.
@@ -162,7 +162,7 @@ prj18-reader/                  ← repo GitHub, cũng là thư mục duy nhất 
 │                              # capture, led, pipeline, preprocess, ocr, layout, table, langid, textproc,
 │                              # tts, player, audio_out, feedback, prompts, config, metrics,
 │                              # input_keyboard, input_gpio, gpio_chip
-├── deploy/                    # install.sh (cài), run_pi.sh (chạy, đo), eval_pi.sh (tính kết quả đo)
+├── deploy/                    # install.sh (cài), run_pi.sh (chạy, đo), autostart.sh + reader.service (cắm điện là chạy), eval_pi.sh (tính kết quả đo)
 ├── tests/                     # test_*.py: kiểm tra tự động, không cần phần cứng
 ├── eval/                      # eval_device.py (CER + độ trễ trên thiết bị), latency_report.py, eval_accuracy.py,
 │   │                          # eval_langid, eval_tables, reading_order, summarize, compare_*.py (so trước/sau)

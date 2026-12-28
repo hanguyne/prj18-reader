@@ -130,6 +130,17 @@ def main():
         if not ok:
             failed.append(name)
 
+    played = []
+    play = ctl.out.play_prompt
+    ctl.out.play_prompt = lambda a: (played.append(len(a)), play(a))
+    ctl.ready()
+    ctl.out.play_prompt = play
+    check("khởi động xong -> 1 tiếng píp, vẫn IDLE", len(played) == 1 and ctl.state == "IDLE")
+    time.sleep(0.3)
+    log = (tmp / "timings.csv").read_text()
+    check("ghi thời gian từ lúc cấp điện, không tính là phản hồi nút",
+          "ready_uptime_s" in log and "t_beep_ms" not in log)
+
     ctl.handle("repeat")
     check("ĐỌC LẠI khi chưa có trang -> lỗi 5, không píp", said == [5] and beeps == [])
     ctl.handle("pause")

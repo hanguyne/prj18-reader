@@ -79,6 +79,12 @@ def main():
     inp.close()
     check("close() giải phóng các nút", inp.buttons == [])
 
+    f2 = MockFactory()
+    ev2 = input_gpio.gpio_events(cfg, pin_factory=f2)
+    f2.pin(g["capture"]).drive_low()          # bấm trước khi vòng lặp chính lấy sự kiện đầu tiên
+    check("gpio_events() mở nút ngay khi gọi (trước tiếng píp sẵn sàng)", next(ev2) == "capture")
+    ev2.close()
+
     # --- chọn chip GPIO (code/gpio_chip.py, docs/nhat-ky-loi.md E13) ---------
     info = bytearray(gpio_chip.CHIPINFO_SIZE)
     info[0:10] = b"gpiochip15"

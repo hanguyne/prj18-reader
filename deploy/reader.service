@@ -1,0 +1,24 @@
+# reader.service - start the reader when the Pi gets power (docs/giai-doan-2.md C).
+# Installed by  bash deploy/autostart.sh on  (@DIR@ is replaced by the project folder).
+#
+# It is a USER service (systemctl --user), with "lingering" switched on: it starts at boot,
+# without login, SSH, screen or network, and in the same surroundings as a program started over
+# SSH. So the USB speaker is found the same way; a system service has no access to PipeWire.
+
+[Unit]
+Description=Camera-based reader (5 buttons, camera, speaker)
+After=pipewire.service wireplumber.service pulseaudio.service
+# never give up: the camera or the speaker may need some seconds after power-on
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=@DIR@
+Environment=PYTHONUNBUFFERED=1 READER_SERVICE=1
+# product mode: photos and processed images are not kept (CLAUDE.md 1.1)
+ExecStart=/bin/bash deploy/run_pi.sh --set debug.photo_dir= --set debug.processed_dir=
+Restart=always
+RestartSec=2
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target

@@ -37,9 +37,10 @@ def is_junk(line):
         return True
     # Digits count as content, like letters: a table row such as "Printing. Monday: 08:00 - 19:00."
     # or a line "x = 5" must be read. Until 28/12 only letters counted and such lines were dropped
-    # (docs/nhat-ky-loi.md E18). Lines that are mostly symbols ("5 : ? ;") are still junk.
+    # (docs/nhat-ky-loi.md E18). Lines that are mostly symbols ("5 : ? ;") are still junk, and
+    # so is a single letter or digit with symbols ("š &", read from a creased page edge).
     content = sum(ch.isalnum() for ch in s)
-    return len(s) <= 2 or content < 0.5 * len(s.replace(" ", ""))
+    return len(s) <= 2 or content < 2 or content < 0.5 * len(s.replace(" ", ""))
 
 
 def clean(text):
