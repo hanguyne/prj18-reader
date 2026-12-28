@@ -17,6 +17,8 @@ Measures (one idea each):
              >= 80 % alike). A cell mixed with its neighbour line by line is not found.
     order    paragraphs + cells found in the right order: the longest chain of increasing
              positions / all of them (like reading_order.py)
+    spoken   like cells, but in the sentences the voice really gets (after to_sentences(), which
+             drops junk lines). spoken < cells = cells were recognized but never read aloud (E18)
     bars     "|" characters in the text (ruling lines read as letters)
     t_ocr_s  time of OCR + table finding
 Output: eval/results/laptop/tables_compare[_tag].csv and a table on the screen.
@@ -37,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "code"))
 sys.path.insert(0, str(ROOT / "eval"))
 import config                                    # noqa: E402
-from pipeline import clean_page, find_page       # noqa: E402
+from pipeline import clean_page, find_page, to_sentences   # noqa: E402
 from ocr import page_text                        # noqa: E402
 from reading_order import lis_length             # noqa: E402
 
@@ -118,12 +120,13 @@ def main():
             clean, _ = clean_page(img, c)
             text, info = page_text(clean, c)
             s = score(gt, text)
+            spoken = score(gt, " ".join(to_sentences(text, c)))["cells"]
             rows.append({"image": f.name, "kind": kind, "mode": mode, "page_found": found,
-                         "tables_found": info.get("tables", ""), "cells": round(s["cells"], 3),
+                         "tables_found": info.get("tables", ""), "cells": round(s["cells"], 3), "spoken": round(spoken, 3),
                          "order": round(s["order"], 3), "bars": text.count("|"),
                          "n_cells": s["n_cells"], "t_ocr_s": round(info["t_ocr"], 2)})
             print(f"{f.name:22s} {mode:3s} tables {str(info.get('tables', '-')):2s}  cells {100 * s['cells']:5.1f} %"
-                  f"  order {100 * s['order']:5.1f} %  '|' {text.count('|'):2d}  OCR {info['t_ocr']:.2f} s")
+                  f"  spoken {100 * spoken:5.1f} %  order {100 * s['order']:5.1f} %  '|' {text.count('|'):2d}  OCR {info['t_ocr']:.2f} s")
 
     out = config.path(cfg, cfg["log_dir"]) / "laptop" / f"tables_compare{'_' + args.tag if args.tag else ''}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -131,13 +134,14 @@ def main():
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    print("\nMean (cells found whole / order / '|' per page / OCR time):")
+    print("\nMean (cells found whole / cells spoken / order / '|' per page / OCR time):")
     for kind in ("page", "photo"):
         for mode in ("off", "on"):
             r = [x for x in rows if x["kind"] == kind and x["mode"] == mode]
             if r:
                 n = len(r)
                 print(f"  {kind:5s} {mode:3s} ({n:2d} images)  cells {100 * sum(x['cells'] for x in r) / n:5.1f} %"
+                      f"  spoken {100 * sum(x['spoken'] for x in r) / n:5.1f} %"
                       f"  order {100 * sum(x['order'] for x in r) / n:5.1f} %"
                       f"  '|' {sum(x['bars'] for x in r) / n:4.1f}  OCR {sum(x['t_ocr_s'] for x in r) / n:.2f} s")
     print(f"-> {out}")

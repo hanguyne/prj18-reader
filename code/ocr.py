@@ -81,7 +81,7 @@ def page_text(img, cfg, lang=None):
     if (cfg.get("table") or {}).get("enabled"):        # tables with ruling lines: cell by cell (table.py)
         from table import read_with_tables
         paras, tinfo = read_with_tables(
-            img, cfg, lambda im: ocr_words(im, tess_lang, oc["oem"], oc["psm"], tdir))
+            img, cfg, lambda im, psm=None: ocr_words(im, tess_lang, oc["oem"], psm or oc["psm"], tdir))
         if paras is not None:
             tinfo["t_ocr"] = time.perf_counter() - t
             return "\n".join(paras), tinfo

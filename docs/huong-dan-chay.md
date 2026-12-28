@@ -68,7 +68,8 @@ Muốn thử code trên Pi mà chưa đưa lên GitHub thì chép thẳng từ *
 ```bash
 rsync -av --exclude .venv --exclude models --exclude .git --exclude __pycache__ --exclude captures --exclude processed_out --exclude show --exclude eval/results ~/Documents/prj18/prj18-reader/ nam@100.106.20.126:prj18-reader/
 ```
-
+## Lệnh test cam
+ssh nam@100.106.20.126 "rpicam-vid -t 0 -n --mode 2304:1296:10:P --width 1280 --height 720 --framerate 15 --autofocus-mode continuous --codec libav --libav-format h264 --inline -o -" | ffplay -fflags nobuffer -flags low_delay -framedrop -f h264 tcp://100.106.20.126:8888
 ## 3. Chạy máy đọc
 
 **PI**

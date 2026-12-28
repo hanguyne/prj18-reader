@@ -1,6 +1,9 @@
 # Tiến độ dự án #18 – Camera-Based Reader
 
-**Cập nhật:** 20/12/2026 · **Hạn:** bản mềm báo cáo **22/12/2026**, bản in **24/12/2026**
+**Cập nhật:** 28/12/2026 · **Hạn:** bản mềm báo cáo **22/12/2026**, bản in **24/12/2026**
+
+> **Đang làm giai đoạn 2** (đọc bảng, đọc mọi góc, cắm nguồn là chạy, giảm độ trễ): xem `docs/giai-doan-2.md`. Các bảng ở mục 1–3 dưới đây là của giai đoạn 1.
+
 Kế hoạch gốc: `CLAUDE.md` mục 1.5 · Repo: https://github.com/hanguyne/prj18-reader
 
 Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thiết bị
@@ -103,3 +106,6 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | 23/12 | **Chuẩn bị đo chính thức:** `main.py --bench N --page <trang> [--angle <độ>]` ghi tên trang vào `timings.csv`; `eval/eval_device.py` (Pi: `bash deploy/eval_pi.sh`) tính CER, WER, tỉ lệ nhận đúng ngôn ngữ và độ trễ theo trang. Đã chạy thử trên laptop với ảnh Pi, **chưa chạy trên Pi**. `Player.close()` chờ Piper dừng trước khi thoát (nghi là nguyên nhân dòng `Aborted`, chưa xác nhận trên Pi). Lệnh thường dùng: `docs/huong-dan-chay.md` |
 | 23/12 | **Đo chính thức trên Pi:** 10 trang (5 en, 5 vi), 50 lần chụp, đọc được 50/50, đúng ngôn ngữ 50/50. CER en 0,10%, vi 0,29%; TTFA trung bình 7,31 s, chậm nhất 8,28 s. **SystemC** dự đoán trang chưa biết lệch trung bình 0,19 s (2,5%). Nhận xét: `docs/nhan-xet-ket-qua.md` |
 | 23/12 | **Dọn repo:** test chuyển sang `tests/`; kết quả chia thành `eval/results/pi_20261223/` (chính thức) và `eval/results/laptop/`; bỏ `code/run_v0.py`, `code/buttons_test.py` (thay bằng `tools/hw_test.py`), log đo laptop 16/12 và `docs/note.md` (nội dung còn dùng đã chuyển vào `docs/huong-dan-chay.md`); viết `README.md`. Trên Pi chỉ còn một thư mục `~/prj18-reader` |
+| 28/12 | **Sửa đọc bảng** (E17, E18): `code/table.py` (giới hạn độ dày đường kẻ), `code/textproc.py` (không bỏ hàng toàn số), `eval/eval_tables.py` (thêm cột `spoken`), `tests/test_table.py` (thêm T9, T10). 8 ảnh chụp ở cỡ 2400: ô được đọc ra 79,0% → 97,1%, đo trong môi trường của Claude. Trên laptop: 96,4%. Chưa chạy trên Pi |
+| 28/12 | **Lập yêu cầu giai đoạn 2** (`docs/giai-doan-2.md`): 4 mục A–D, có nhiệm vụ, tiêu chí hoàn thành và tiến độ. Sửa `CLAUDE.md` 1.4c và 4, `docs/spec.md` (FR2, FR4, FR8, NFR2), `docs/roadmap.md`, thêm E19 vào `docs/nhat-ky-loi.md`. Chưa sửa code |
+| 28/12 | **OCR riêng vùng bảng** (giai đoạn 2, A4; E19): `code/table.py`, `code/ocr.py`, `table.psm: 6` trong `config.yaml`, `tests/test_table.py` (T11). Nhóm chốt: píp khi máy sẵn sàng, tắt máy từ laptop, các mức tiêu chí của giai đoạn 2. đã chạy trên laptop, chưa chạy trên Pi |

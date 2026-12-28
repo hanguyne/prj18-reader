@@ -1,0 +1,144 @@
+# Giai đoạn 2: cải tiến máy đọc (đề #18)
+
+**Lập:** 28/12/2026 · Nguồn chính cho yêu cầu, nhiệm vụ, tiêu chí và tiến độ của giai đoạn 2.
+Giai đoạn 1 (báo cáo môn học): `docs/tien-do.md`, `docs/cong-viec-con-lai.md`.
+
+## Cách dùng
+- Xong một ô thì đổi `- [ ]` thành `- [x]`, sửa bảng tiến độ dưới đây và thêm một dòng vào "Lịch sử cập nhật" của `docs/tien-do.md`.
+- Một mục chỉ **hoàn thành** khi đạt mọi tiêu chí của mục đó, có file số đo trong `eval/results/`.
+- Các con số trong phần "Tiêu chí" **đã được nhóm chốt ngày 28/12**. Các con số trong phần "Hiện tại" là số đo thật, có ghi đo ở đâu.
+- "Máy thử" là môi trường thử của Claude, không phải laptop của nhóm hay Pi.
+
+## Bảng tiến độ
+
+| Mục | Nội dung | Ô xong | Trạng thái |
+|---|---|---|---|
+| A | Đọc bảng đủ ô, đúng thứ tự | 4/10 | 🔶 Đang làm |
+| B | Đọc trang đặt ở mọi góc 0–360° | 0/7 | ⬜ Mới thử khả thi |
+| C | Cắm nguồn là chạy, hoàn toàn offline | 0/7 | ⬜ Chưa làm |
+| D | Giảm độ trễ | 0/6 | ⬜ Mới thử khả thi |
+
+**Thứ tự làm:** A5 (thêm trang in thật) → B1 (nâng camera) → C (tự khởi động) → B → D → đo lại toàn bộ trên Pi.
+B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ảnh, nên mọi số đo sau đó phải lấy ở độ cao mới. D làm sau B vì B thêm một bước xử lý.
+
+---
+
+## A. Đọc bảng
+
+**Yêu cầu:** trang có bảng kẻ dòng phải đọc đủ mọi ô, theo từng hàng, mỗi giá trị kèm tên cột; chữ trước và sau bảng đúng thứ tự. Trang không có bảng đọc như cũ.
+
+**Hiện tại**
+- Đã tìm đúng khung bảng, chia ô và đọc kiểu "tên cột: nội dung" (`code/table.py`).
+- 8 ảnh chụp (7 giả lập, 1 thật), laptop: ô được đọc ra 96,4%, đúng thứ tự 96,1%.
+- Trang in thật chụp bằng Pi, cùng một trang, đọc trên laptop: ảnh `19-46-02` đúng 45/45 ô, ảnh `19-28-03` **mất 18/45 ô** mà máy không báo (`docs/nhat-ky-loi.md` E19).
+
+**Nhiệm vụ**
+- [x] **A1** Không bỏ sót bảng ở cỡ trang 2400 (E17).
+- [x] **A2** Không bỏ hàng toàn số (E18).
+- [x] **A3** `eval_tables.py` đo số ô thật sự tới giọng đọc (`spoken`).
+- [x] **A4** OCR riêng vùng bảng (`table.psm: 6`), chữ ngoài bảng OCR như cũ (E19). Đo trên máy thử, đã chạy trên laptop, chưa chạy trên Pi: xem E19.
+- [ ] **A5** Thêm trang in thật vào bộ đo: ảnh `19-28-03`, `19-46-02` và ít nhất 4 trang bảng khác, có đáp án.
+- [ ] **A6** Gạch đầu dòng thành từng câu riêng; không ngắt câu khi đoạn văn bị tách ở cuối dòng.
+- [ ] **A7** Quyết định giữ hay bỏ `clahe`, so CER trên ảnh chụp từ Pi.
+- [ ] **A8** Đo trên Pi.
+- [ ] **A9** *(mở rộng)* Bảng không kẻ dòng và ô gộp theo chiều dọc.
+- [ ] **A10** Trang tiếng Anh đôi khi bị đọc lẫn chữ có dấu tiếng Việt ("Student" thành "Stuđent") vì OCR bằng `vie+eng`; tên cột sai thì lặp lại ở mọi hàng.
+
+**Tiêu chí hoàn thành** (không tính A9)
+- [ ] Ít nhất 5 trang bảng in thật × 3 lần chụp trên Pi: `spoken` trung bình ≥ 98%, và không lần nào mất quá 1 ô.
+- [ ] Đúng thứ tự (`order`) trung bình ≥ 98%.
+- [ ] Không trang thường nào bị nhận nhầm là có bảng (bộ 75 trang đã thử ngày 28/12).
+- [ ] CER trang thường không tăng quá 0,1 điểm phần trăm.
+- [ ] `tests/test_table.py` ALL PASS, có test cho A4 và A6.
+
+---
+
+## B. Đọc trang ở mọi góc 0–360°
+
+**Yêu cầu:** đặt trang quay hướng nào cũng được, kể cả ngược đầu, miễn là **cả 4 góc giấy nằm trong khung hình**. Máy tự đưa trang về đúng chiều rồi đọc.
+
+**Hiện tại**
+- Thử trên máy thử, 3 trang thật xoay bằng phần mềm ở 11 góc: bước tìm trang và nắn phẳng chạy được ở **mọi góc**. Sau khi nắn, trang chỉ còn có thể sai chiều 90°, 180° hoặc 270°; những trang sai chiều phần lớn đọc ra chữ rác (CER trên 80%).
+- Nhận chiều chữ bằng Tesseract OSD: đúng **52/52** lần (13 trang × 4 chiều) khi dùng ảnh nguyên cỡ, 0,66 s mỗi lần. Thu ảnh còn một nửa thì chỉ đúng 29/52, nên **không được thu nhỏ ảnh** cho bước này.
+- **Vướng phần cứng:** camera đang cao khoảng 23–24 cm (ước tính từ ảnh 28/12), cạnh ngắn của khung chỉ thấy khoảng 31 cm. Đường chéo tờ A4 là 36,4 cm, nên trang đặt chéo khoảng 24–86° so với chiều đúng (và các góc đối xứng) sẽ bị cắt góc.
+
+**Nhiệm vụ**
+- [ ] **B1** Nâng camera lên khoảng **29–30 cm** (tối thiểu theo tính toán là 27,5 cm). Chụp thử trang đặt chéo khoảng 55°, thấy đủ 4 góc. Độ nét giảm từ khoảng 210 xuống khoảng 170 DPI, nên phải đo lại CER chữ cỡ 10.
+- [ ] **B2** Bước mới `orient` sau khi nắn trang, trước OCR: nhận chiều chữ rồi xoay 90/180/270°. Bật/tắt trong `config.yaml`.
+- [ ] **B3** Trang đặt đúng chiều không phải trả thêm thời gian: chỉ chạy OSD khi kết quả đọc đầu tiên đáng ngờ.
+- [ ] **B4** OSD không chắc chắn thì thử cách dự phòng: đọc một dải chữ ở hai chiều và chọn chiều có độ tin cậy cao hơn (máy thử: 52/52, 1,04 s).
+- [ ] **B5** Trang bị cắt góc phải báo lỗi 2, không đọc ra chữ rác.
+- [ ] **B6** Test tự động: 12 góc, trang 1 cột, nhiều cột và có bảng.
+- [ ] **B7** Đo trên Pi.
+
+**Tiêu chí hoàn thành**
+- [ ] 3 trang (Anh 1 cột, Việt 2 cột, có bảng) × 12 góc (mỗi 30°), chụp thật trên Pi: 36/36 lần đúng chiều.
+- [ ] CER trung bình của 36 lần ≤ 1%.
+- [ ] Trang thiếu góc: 5/5 lần báo lỗi 2.
+- [ ] Độ trễ tăng thêm trên Pi: trang đúng chiều ≤ 0,2 s, trang sai chiều ≤ 1,5 s.
+
+---
+
+## C. Cắm nguồn là chạy, hoàn toàn offline
+
+**Yêu cầu:** cắm điện, không cần laptop, SSH, màn hình hay mạng; chờ máy sẵn sàng rồi bấm CHỤP là đọc. Mọi bước (chụp, xử lý ảnh, OCR, giọng đọc) chạy trên Pi.
+
+**Hiện tại**
+- Phần xử lý đã chạy offline trên Pi, đã đo 50 lần chụp ngày 23/12.
+- Phải mở SSH và gõ `bash deploy/run_pi.sh` mới chạy; **chưa có `deploy/reader.service`**.
+- Từ 28/12 đang tạm dùng Pi chỉ để chụp, xử lý và phát loa trên laptop. Cách này chỉ để thử; bản sửa đọc bảng chưa chạy trên Pi.
+
+**Nhiệm vụ**
+- [ ] **C1** Commit, push bản mới; Pi `git pull`; mọi file trong `tests/` ALL PASS trên Pi.
+- [ ] **C2** `deploy/reader.service` (systemd): chạy `run_pi.sh` bằng user `nam`, tự chạy lại khi chương trình chết, **không chờ mạng**.
+- [ ] **C3** Loa USB phải kêu được khi chạy từ service. Service không có phiên đăng nhập nên có thể không thấy thiết bị âm thanh mặc định; khi đó đặt `audio.device`.
+- [ ] **C4** Píp 1 tiếng khi máy khởi động xong và sẵn sàng nhận nút (đã chốt 28/12).
+- [ ] **C5** Chế độ sản phẩm: tắt lưu ảnh (`debug.photo_dir`, `debug.processed_dir`) để không đầy ổ và không giữ nội dung người dùng đọc.
+- [ ] **C6** `deploy/install.sh` cài luôn service; `docs/huong-dan-chay.md` ghi cách bật, tắt, xem log và cách dừng service trước khi chạy tay (camera chỉ cho một chương trình dùng).
+- [ ] **C7** Đo thời gian từ lúc cắm điện đến lúc sẵn sàng.
+
+**Tiêu chí hoàn thành**
+- [ ] Tắt Wi-Fi, rút cáp mạng, không SSH: 5/5 lần cắm điện rồi bấm CHỤP bằng nút thật đều nghe đọc.
+- [ ] Từ lúc cắm điện đến lúc sẵn sàng ≤ 60 s.
+- [ ] Tắt đột ngột chương trình (`kill`): máy tự chạy lại trong ≤ 15 s.
+- [ ] Đủ 5 nút, đọc được trang Anh, trang Việt và trang có bảng trong chế độ này.
+
+---
+
+## D. Giảm độ trễ
+
+**Yêu cầu:** giảm thời gian từ lúc bấm CHỤP đến khi nghe câu đầu (TTFA) mà không làm sai chữ nhiều hơn.
+
+**Hiện tại** (Pi, 23/12, 50 lần chụp trang thẳng)
+
+| Bước | Trung bình |
+|---|---|
+| Chụp ảnh (gồm 2 s chờ đèn) | 3,12 s |
+| Làm sạch ảnh | 0,39 s |
+| OCR | 3,43 s |
+| Giọng câu đầu | 0,33 s |
+| **TTFA** | **7,31 s** (chậm nhất 8,28 s) |
+
+**Nhiệm vụ**
+- [ ] **D1** Đo mốc mới sau khi xong A và B, cùng 10 trang, cùng cách đo.
+- [ ] **D2** Đọc trước phần đầu trang: OCR khoảng 25–40% đầu trang để phát câu đầu, OCR cả trang trong lúc loa đang đọc. Máy thử, 9 trang không có bảng: phần đầu chỉ tốn 25–50% thời gian OCR, câu đầu trùng với bản đầy đủ ở 8/9 trang. Ước tính giảm 1,7–2,5 s trên Pi, chưa đo.
+- [ ] **D3** Nối phần đầu với phần còn lại: không đọc lặp, không bỏ câu; LÙI 10 S và ĐỌC LẠI vẫn đúng. Bảng nằm ở đầu trang thì đọc theo cách cũ.
+- [ ] **D4** Lấy nét trong lúc chờ đèn 2 s, thay vì chờ xong mới lấy nét. Kiểm tra ảnh không bị cháy sáng hoặc mờ.
+- [ ] **D5** Thử giảm `led.settle_s` từ 2 s bằng số đo ở độ cao camera mới.
+- [ ] **D6** Đo chính thức trên Pi và cập nhật mô hình SystemC.
+
+**Tiêu chí hoàn thành** (cùng 10 trang × 5 lần như ngày 23/12)
+- [ ] TTFA trung bình ≤ 5,5 s, chậm nhất ≤ 6,5 s.
+- [ ] CER không tăng quá 0,1 điểm phần trăm (mốc: Anh 0,10%, Việt 0,29%).
+- [ ] 50/50 lần không lặp câu và không mất câu ở chỗ nối.
+- [ ] `tests/test_controller.py` ALL PASS, có test cho chỗ nối.
+
+---
+
+## Quyết định của nhóm (28/12)
+1. **Báo sẵn sàng:** có, máy píp 1 tiếng khi khởi động xong (C4).
+2. **Tắt máy:** tắt từ laptop (`sudo shutdown now` qua SSH), không làm thêm cách tắt trên thiết bị. Lúc chạy không có mạng thì laptop không SSH được vào Pi.
+3. **Các mức số trong phần "Tiêu chí":** đồng ý.
+
+## Để sau
+- **Ký hiệu toán học:** Tesseract đọc sai công thức, cần mô hình riêng. Chỉ làm sau khi xong A–D.

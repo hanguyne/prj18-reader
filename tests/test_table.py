@@ -17,7 +17,10 @@ What is checked:
      skipped, a merged title row read first, style "cells";
   T7 the border helper keeps real line positions;
   T8 (Tesseract installed) a drawn table is read cell by cell, and a page without a table
-     gives exactly the same text with the switch on or off.
+     gives exactly the same text with the switch on or off;
+  T9 the table is also found on a 2400 px page (preprocess.long_side) with 6 px lines (E17);
+  T11 every table is cut out and read separately (table.psm), its words land in the right cells (E19);
+  T10 rows made mostly of digits reach the voice, junk lines and page numbers do not (E18).
 """
 import shutil
 import sys
@@ -210,6 +213,53 @@ if shutil.which("tesseract"):
     check("T8 page without a table: tables = 0 in info", i_on.get("tables") == 0, str(i_on))
 else:
     print("SKIP  T8 (tesseract not installed)")
+
+# --- T9: smaller page, normal line thickness (E17) ---------------------------------------------
+W, H = 1720, 2400
+page9 = np.full((H, W), 245, np.uint8)
+draw_table(page9, 180, 700, [380, 560, 420], 180, 3, 4, line=6)
+tables9, _, _ = tb.find_tables(page9)
+check("T9 page of 2400 px, 6 px lines: 4 rows of 3 cells",
+      len(tables9) == 1 and [len(r) for r in tables9[0]["rows"]] == [3, 3, 3, 3], str(len(tables9)))
+filled = page9.copy()
+cv2.rectangle(filled, (180, 700), (180 + 1360, 700 + 180), 40, -1)
+check("T9 dark header row: still at most one table, no error", len(tb.find_tables(filled)[0]) <= 1)
+
+# --- T10: from the table to the sentences (E18) -------------------------------------------------
+from textproc import split_sentences                      # noqa: E402
+
+nums = [["Year", "Q1", "Q2"], ["2023", "120", "135"], ["2024", "140", "155"]]
+for style in ("header", "cells"):
+    said = " ".join(split_sentences("\n".join(tb.table_paragraphs(nums, style))))
+    check(f"T10 rows of numbers are read ({style})", all(c in said for r in nums for c in r), said)
+said = split_sentences("Printing. Monday: 08:00 - 19:00. Friday: 08:00 - 16:00.")
+check("T10 timetable row is read", "08:00 - 16:00" in " ".join(said), str(said))
+check("T10 simple equation is read", split_sentences("x = 5") == ["x = 5"], str(split_sentences("x = 5")))
+for junk in ("5 : ? ;", "- 3 -", "- h1 -", "-h2-", "12", "= ) ;", "|"):
+    check(f"T10 junk {junk!r} is still dropped", split_sentences(junk) == [], str(split_sentences(junk)))
+
+# --- T11: a separate OCR for every table (E19) ---------------------------------------------------
+calls = []
+
+
+def fake_ocr(im, psm=None):
+    """Stands in for Tesseract: one word in the middle of the first cell of the cut-out table,
+    one word above the table for the rest of the page."""
+    calls.append((im.shape, psm, int(im.min())))
+    return [word("cell", 60, 60)] if psm else [word("body", 300, 300)]
+
+
+conf11 = {"table": {"enabled": True, "style": "cells"}, "layout": {"method": "tesseract"}}
+paras11, info11 = tb.read_with_tables(page9, conf11, fake_ocr)
+check("T11 two OCR calls: the table with psm 6, the rest with the normal psm",
+      [c[1] for c in calls] == [6, None], str(calls))
+check("T11 the table is cut out", calls[0][0][0] < H / 2 and calls[1][0] == (H, W), str(calls))
+check("T11 the page is read without the table", calls[1][2] > 200, str(calls[1]))
+check("T11 words of the table go to its cells, body text before it", paras11 == ["body", "cell."], str(paras11))
+calls.clear()
+conf11["table"]["psm"] = 0
+tb.read_with_tables(page9, conf11, fake_ocr)
+check("T11 table.psm: 0 -> one OCR of the whole page, as before", [c[1] for c in calls] == [None], str(calls))
 
 print()
 print("ALL PASS" if not fails else f"FAILED: {fails}")

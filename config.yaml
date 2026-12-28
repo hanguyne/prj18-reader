@@ -62,6 +62,8 @@ table:                            # tables with ruling lines, read cell by cell 
   enabled: true                   # false = read tables line by line as before (cells get mixed)
   style: header                   # header = header row once, then "column name: cell" in every row
                                   # cells  = only the cells of each row, one after another
+  psm: 6                          # every table is cut out and read separately as one block of text (E19);
+                                  # 0 = one OCR of the whole page, as before 28/12
                                   # (a page without a table is read exactly as before; finding tables ~0.05 s)
 
 textproc:

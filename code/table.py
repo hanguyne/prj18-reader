@@ -16,8 +16,11 @@ Idea (one step each)
     and at least one row cut into 2 or more cells.
  3. Rows: the horizontal lines inside the table. Cells: inside each row, the
     vertical lines that cross that row (so a merged cell in one row is fine).
- 4. Erase the lines (paint them white) and run Tesseract ONCE on the whole page
-    (image_to_data: every word with its box). Without the lines there is no "|".
+ 4. Erase the lines (paint them white; without them there is no "|"). Run Tesseract on the
+    page with the tables painted white, and separately on every table, cut out, as ONE block
+    of text (table.psm: 6). On the whole page Tesseract skips short words that stand alone in
+    a cell ("4", "Yes"): a real page lost 18 of 45 cells (docs/nhat-ky-loi.md E19).
+    table.psm: 0 = one OCR of the whole page, as before 28/12.
  5. A word whose centre is inside a cell belongs to that cell. Words outside the
     tables are ordered as before (Tesseract's order, or layout.py), in pieces
     above / between / below the tables.
@@ -45,6 +48,7 @@ END = ".!?:;"
 DEFAULTS = {
     "enabled": False,
     "style": "header",        # header | cells
+    "psm": 6,                 # Tesseract page mode for a table cut out of the page; 0 = whole page once
     "scale": 0.5,             # find the lines on a smaller image (faster); 1.0 = full size
     "h_len": 0.06,            # shortest horizontal line, as a part of the page width
     "v_len": 0.02,            # shortest vertical line piece, as a part of the page height
@@ -53,7 +57,7 @@ DEFAULTS = {
     "min_cell": 0.02,         # narrowest cell, as a part of the page width
     "min_width": 0.15,        # narrowest table, as a part of the page width
     "min_rows": 2,            # fewest rows of a table
-    "max_thick": 0.0045,      # thickest line, as a part of the (small) image size; thicker = filled area
+    "max_thick": 0.0045,      # thickest line, as a part of the (small) image size, at least 7 px; thicker = filled area
 }
 
 
@@ -85,7 +89,9 @@ def line_masks(gray, o=None):
     ver = cv2.morphologyEx(ver, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, vl)))
     # A ruling line is THIN. A wide dark area (a filled header cell, the dark background next to the
     # page edge, a photo) also survives the opening: remove whatever is thicker than t pixels.
-    t = max(5, round(o.get("max_thick", 0.0045) * max(h, w)))
+    # The 3 px thickening above adds 2 px at every image size, so t must not shrink with a smaller
+    # page: at long_side 2400 it was 5, and normal lines of a photo were removed (E17). Never below 7.
+    t = max(7, round(o.get("max_thick", 0.0045) * max(h, w)))
     thick_h = cv2.dilate(cv2.erode(hor, np.ones((t, 1), np.uint8)), np.ones((t + 4, 3), np.uint8))
     thick_v = cv2.dilate(cv2.erode(ver, np.ones((1, t), np.uint8)), np.ones((3, t + 4), np.uint8))
     hor[thick_h > 0] = 0
@@ -323,9 +329,19 @@ def _body_paragraphs(words, img_shape, cfg):
     return [join_lines([" ".join(t) for t in paras[k].values()]) for k in order]
 
 
+def ocr_table(clean, table, ocr_fn, psm, border=20):
+    """OCR of one table, cut out of the page (lines already erased), with a white border.
+    Returns its words with the boxes in page coordinates."""
+    x0, y0, x1, y1 = table["box"]
+    crop = cv2.copyMakeBorder(clean[y0:y1, x0:x1], border, border, border, border,
+                              cv2.BORDER_CONSTANT, value=255)
+    return [{**w, "x": w["x"] + x0 - border, "y": w["y"] + y0 - border} for w in ocr_fn(crop, psm)]
+
+
 # --------------------------------------------------------------------------- main
 def read_with_tables(img, cfg, ocr_fn):
-    """img: clean page. ocr_fn(image) -> words (ocr.ocr_words with the language already set).
+    """img: clean page. ocr_fn(image, psm=None) -> words (ocr.ocr_words with the language already
+    set; psm None = ocr.psm of config.yaml).
     Returns (None, info) when the page has no table, else (paragraphs, info)."""
     o = options(cfg)
     gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -334,8 +350,18 @@ def read_with_tables(img, cfg, ocr_fn):
     t_find = time.perf_counter() - t
     if not tables:
         return None, {"tables": 0, "t_table_s": round(t_find, 3)}
-    words = ocr_fn(erase_lines(gray, hor, ver, tables))
-    cells, rest = assign(words, tables)
+    clean = erase_lines(gray, hor, ver, tables)
+    if o["psm"]:
+        in_tables = [w for tb in tables for w in ocr_table(clean, tb, ocr_fn, o["psm"])]
+        cells, _ = assign(in_tables, tables)
+        for tb in tables:                              # the page without its tables
+            x0, y0, x1, y1 = tb["box"]
+            clean[y0:y1, x0:x1] = 255
+        rest = ocr_fn(clean)
+        words = in_tables + rest
+    else:
+        words = ocr_fn(clean)
+        cells, rest = assign(words, tables)
 
     pieces = [[] for _ in range(len(tables) + 1)]      # body text before table 1, between, after
     for w in rest:
@@ -370,7 +396,8 @@ if __name__ == "__main__":
         img, _ = clean_page(page if page is not None else img, cfg)
     lang = config.lang_info(cfg)["ocr"]
     oc = cfg["ocr"]
-    paras, info = read_with_tables(img, cfg, lambda im: ocr_words(im, lang, oc["oem"], oc["psm"], tessdata_dir(cfg)))
+    paras, info = read_with_tables(img, cfg, lambda im, psm=None: ocr_words(
+        im, lang, oc["oem"], psm or oc["psm"], tessdata_dir(cfg)))
     print(info)
     for p in paras or []:
         print("-", p)

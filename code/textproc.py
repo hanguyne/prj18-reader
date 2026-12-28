@@ -33,8 +33,13 @@ def is_junk(line):
         return True
     if re.fullmatch(r"[-–—\s]*\d{1,4}[-–—\s]*", s):         # page number
         return True
-    letters = sum(ch.isalpha() for ch in s)
-    return len(s) <= 2 or letters < 0.5 * len(s.replace(" ", ""))
+    if re.fullmatch(r"[-–—]\s*[A-Za-z]\d{1,3}\s*[-–—]", s):    # page label "- h1 -"
+        return True
+    # Digits count as content, like letters: a table row such as "Printing. Monday: 08:00 - 19:00."
+    # or a line "x = 5" must be read. Until 28/12 only letters counted and such lines were dropped
+    # (docs/nhat-ky-loi.md E18). Lines that are mostly symbols ("5 : ? ;") are still junk.
+    content = sum(ch.isalnum() for ch in s)
+    return len(s) <= 2 or content < 0.5 * len(s.replace(" ", ""))
 
 
 def clean(text):

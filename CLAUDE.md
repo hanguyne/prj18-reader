@@ -63,7 +63,7 @@ Báo cáo cuối kỳ phải ghi **% yêu cầu kỹ thuật của đề đã đ
 
 **a. Ràng buộc thiết kế (áp dụng ngay từ đầu)**
 - Offline hoàn toàn; không cần màn hình.
-- **Tiếng píp:** 1 tiếng píp rõ ràng khi bấm nút, **chỉ khi chức năng của nút thực sự được thực hiện**. Bấm mà nút không có tác dụng thì không píp. Đọc xong trang cũng píp 1 tiếng giống vậy.
+- **Tiếng píp:** 1 tiếng píp rõ ràng khi bấm nút, **chỉ khi chức năng của nút thực sự được thực hiện**. Bấm mà nút không có tác dụng thì không píp. Đọc xong trang cũng píp 1 tiếng giống vậy. **Khi máy khởi động xong và sẵn sàng nhận nút cũng píp 1 tiếng** (chốt 28/12, chưa có code: `docs/giai-doan-2.md` C4).
 - **Câu nói thành tiếng chỉ dùng để báo lỗi.** Không có câu nhắc kiểu "Đang xử lý", "Hết trang".
 
 **Bảng lỗi** (sơ đồ: `docs/pipeline.svg`). Kiểm tra theo thứ tự pipeline, gặp lỗi đầu tiên thì báo và dừng, nên mỗi phiên báo nhiều nhất 1 lỗi. Mỗi lỗi chỉ được kiểm tra khi các bước trước nó đã qua. Lỗi 1–4 huỷ phiên và chờ bấm CHỤP.
@@ -108,10 +108,13 @@ Không đặt mức phải đạt (quyết định 23/12/2026): đo khi chạy t
 - **Chấm giọng đọc (MOS):** người nghe chấm độ dễ hiểu và độ tự nhiên của giọng đọc theo thang 1–5; báo cáo điểm trung bình.
 
 **c. Tính năng thêm** (chỉ làm khi phần 1.2 đã chạy trên Pi; làm theo thứ tự ưu tiên dưới đây)
-1. Tự khởi động khi cấp nguồn.
+
+**Giai đoạn 2 (từ 28/12):** yêu cầu, nhiệm vụ, tiêu chí và tiến độ của mục 1 (tự khởi động), mục 3 (mọi góc), mục 4 (đọc bảng) và phần giảm độ trễ nằm ở `docs/giai-doan-2.md`. Khi khác với phần dưới đây thì `docs/giai-doan-2.md` là bản đúng.
+
+1. **Tự khởi động khi cấp nguồn:** cắm điện là chạy, không cần laptop, SSH hay mạng (`docs/giai-doan-2.md` mục C).
 2. **Tiếng Việt, tự nhận diện ngôn ngữ theo từng trang** (không cần nút đổi ngôn ngữ): trang tiếng nào đọc bằng giọng tiếng đó. OCR với `vie+eng`, đoán ngôn ngữ theo tỉ lệ từ có chữ/dấu riêng của tiếng Việt (ngưỡng chọn bằng số đo trên dataset), nạp sẵn cả hai giọng Piper. Mỗi trang một ngôn ngữ. Cần đo so sánh: OCR 1 lần bằng `vie+eng` với OCR 2 lần (đoán ngôn ngữ rồi OCR lại bằng đúng ngôn ngữ) về CER và TTFA. Câu báo lỗi vẫn luôn bằng tiếng Việt.
    - **Thiết kế (18/12):** `language: auto` trong `config.yaml` (`en` hoặc `vi` = cố định, không đoán, như trước). `lang_detect.mode: one_pass` (OCR một lần bằng `vie+eng`, đoán ngôn ngữ từ chính văn bản đó) hoặc `two_pass` (đoán xong OCR lại bằng đúng ngôn ngữ). Đoán bằng `code/langid.py`: **tỉ lệ từ có chữ/dấu riêng của tiếng Việt** (ă â ê ô ơ ư đ và năm dấu thanh) trên tổng số từ; từ `vi_threshold` trở lên là tiếng Việt. Ít hơn `min_words` từ thì không chắc chắn và dùng `lang_detect.default`. Không chắc chắn không phải lỗi mới. Controller nạp sẵn cả hai giọng Piper, mỗi phiên chọn giọng theo ngôn ngữ đoán được (`Player.load(..., tts=)`). Đo bằng `eval/eval_langid.py` (độ đúng của việc đoán, CER và thời gian OCR của từng chế độ, ngưỡng); `tests/test_langid.py` kiểm tra logic. `vi_threshold` hiện là **giá trị tạm**, chọn lại bằng số đo trên dataset.
-3. **Đọc được trang đặt quay ở mọi góc (0–360°).** Đề chỉ yêu cầu deskew, nên đây là phần mở rộng. Cần: thêm bước nhận biết chiều chữ bằng Tesseract OSD (0/90/180/270°) giữa bước làm sạch ảnh và OCR; mở rộng deskew lên ±45°; sắp 4 góc trang theo hướng quanh tâm thay vì theo tổng x + y; chụp thêm ảnh quay 90/180/270° và vài góc lẻ để đo. OSD không chắc chắn thì giữ 0° và chạy tiếp (không có lỗi mới; trang không chữ vẫn rơi vào Lỗi 4). Phải đo lại TTFA vì OSD làm tăng thời gian.
+3. **Đọc được trang đặt quay ở mọi góc (0–360°).** Đề chỉ yêu cầu deskew, nên đây là phần mở rộng. Cần: thêm bước nhận biết chiều chữ bằng Tesseract OSD (0/90/180/270°) giữa bước làm sạch ảnh và OCR; mở rộng deskew lên ±45°; sắp 4 góc trang theo hướng quanh tâm thay vì theo tổng x + y; chụp thêm ảnh quay 90/180/270° và vài góc lẻ để đo. OSD không chắc chắn thì giữ 0° và chạy tiếp (không có lỗi mới; trang không chữ vẫn rơi vào Lỗi 4). Phải đo lại TTFA vì OSD làm tăng thời gian. **Cập nhật 28/12:** nắn trang hiện đã chạy ở mọi góc (thử bằng ảnh xoay), chỉ còn phải nhận chiều 90/180/270°; OSD phải dùng ảnh nguyên cỡ; camera cần nâng lên khoảng 29–30 cm để trang đặt chéo không bị cắt góc (`docs/giai-doan-2.md` mục B).
 
 4. **Đọc bảng có đường kẻ theo từng ô** (thêm 22/12; mở rộng của WP2). Trước đây bảng bị đọc theo dòng ảnh, chữ hai ô cạnh nhau trộn vào nhau và đường kẻ bị đọc thành `|` (`docs/nhat-ky-loi.md` E15).
    - **Thiết kế (22/12):** `code/table.py`, bật/tắt bằng `table.enabled` trong `config.yaml`. Tìm đường kẻ ngang/dọc bằng phép mở hình thái (đường kẻ dài và mảnh, chữ thì ngắn); một nhóm đường kẻ là bảng khi có ≥ 2 hàng, số ô mỗi hàng đều đặn (≥ 2) và trong ô là giấy sáng; hàng = giữa hai đường kẻ ngang, ô = giữa các đường kẻ dọc cắt qua hàng đó (ô gộp trong một hàng vẫn đúng). Xoá đường kẻ rồi OCR **một lần** cả trang (`image_to_data`), gán từng từ vào ô theo tâm của từ; chữ ngoài bảng giữ thứ tự cũ (Tesseract hoặc `layout.py`), xếp trước/giữa/sau các bảng theo chiều dọc.
@@ -168,7 +171,7 @@ prj18-reader/                  ← repo GitHub, cũng là thư mục duy nhất 
 ├── tools/                     # make_*_pages.py (trang in), build_metadata, rename_photos, hw_test (nút, đèn),
 │                              # show_latest.sh, show_steps.py (ghép 3 ảnh), pull_latest.sh, preprocess_photo,
 │                              # read_processed, tts_bench, tts_check, tts_text_check, progress
-├── docs/                      # spec, roadmap, tien-do, cong-viec-con-lai, nhat-ky-loi, nhan-xet-ket-qua,
+├── docs/                      # spec, roadmap, giai-doan-2, tien-do, cong-viec-con-lai, nhat-ky-loi, nhan-xet-ket-qua,
 │                              # huong-dan-chay (các lệnh thường dùng), quy-trinh-test-text, *.svg
 ├── dataset/                   # source_*.txt, ground_truth/, *.csv, tables/*.json (ảnh, PDF không lên GitHub)
 │
@@ -269,4 +272,4 @@ Ghi chú:
 - **Chờ quyết định:** trang bị cắt mép (khung trang chạm mép ảnh) và trang sai chiều (khi chưa đặt `capture.rotate`) vẫn có thể ra chữ rác mà không báo lỗi; có mở rộng lỗi 2 cho hai trường hợp này không?
 - **Số đo hiện có** (laptop, ảnh điện thoại): CER tiếng Anh khoảng 0.7% với cấu hình hiện tại, không nhị phân hoá (bật nhị phân hoá làm CER tăng lên khoảng 30%); TTFA khoảng 2.3 s.
 - **Dataset điện thoại:** trang thẳng chụp ở 20–25 cm, trang nghiêng ở 30–35 cm, nên ảnh hưởng của góc nghiêng và của khoảng cách đang bị trộn. Báo cáo phải ghi rõ; dataset camera thiết bị phải chụp mọi góc ở cùng một khoảng cách.
-- Còn 6 ngày tới hạn nộp bản mềm (22/12): làm theo thứ tự ở mục 1.5.
+- **Đang làm giai đoạn 2** (từ 28/12/2026): `docs/giai-doan-2.md`.
