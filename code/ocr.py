@@ -19,6 +19,7 @@ import csv
 import io
 import os
 import subprocess
+import tempfile
 import time
 
 import cv2
@@ -34,19 +35,22 @@ class Stopped(Exception):
 def run_tesseract(img, lang, args, stop=None):
     """Run Tesseract on an image and return its output. Same result as pytesseract, but it can be
     given up: stop = threading.Event, checked every 20 ms -> Tesseract is killed, Stopped raised.
-    (The image goes through a pipe as PGM/PPM, no temporary PNG file.)"""
+    The image is Tesseract's stdin as an open file, NOT communicate(input=...): with a timeout,
+    Python 3.11 (the Pi) stops sending the rest of the image after the first timeout and both
+    programs wait for each other for ever (docs/nhat-ky-loi.md E22)."""
     if stop is not None and stop.is_set():
         raise Stopped
     ok, buf = cv2.imencode(".pgm" if img.ndim == 2 else ".ppm", img)
-    p = subprocess.Popen([pytesseract.pytesseract.tesseract_cmd, "stdin", "stdout", "-l", lang, *args],
-                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    data = buf.tobytes()
+    with tempfile.TemporaryFile() as f:
+        f.write(buf)
+        f.seek(0)
+        p = subprocess.Popen([pytesseract.pytesseract.tesseract_cmd, "stdin", "stdout", "-l", lang, *args],
+                             stdin=f, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     while True:
         try:
-            out, err = p.communicate(data, timeout=None if stop is None else 0.02)
+            out, err = p.communicate(timeout=None if stop is None else 0.02)
             break
         except subprocess.TimeoutExpired:
-            data = None                                  # already handed over, sent on by the next call
             if stop.is_set():
                 p.kill()
                 p.communicate()

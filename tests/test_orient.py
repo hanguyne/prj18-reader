@@ -14,6 +14,7 @@ No camera and no photos are needed: pages are drawn, put on a dark table at 12 a
   O6 a blank page: no turn, no error (the device then says error 4)
 """
 import sys
+import tempfile
 import threading
 from pathlib import Path
 
@@ -28,6 +29,7 @@ import orient                                             # noqa: E402
 import pipeline                                           # noqa: E402
 import preprocess as pp                                   # noqa: E402
 
+sys.stdout.reconfigure(line_buffering=True)               # show every line at once, also through a pipe
 fails = []
 
 
@@ -176,6 +178,22 @@ try:
     check("O5 a running Tesseract can be stopped", False)
 except ocr.Stopped:
     check("O5 a running Tesseract can be stopped", True)
+
+# A Tesseract that is slow to take the image, as on the Pi: Python 3.11 used to wait for ever (E22)
+with tempfile.TemporaryDirectory() as d:
+    slow, real = Path(d) / "slow", ocr.pytesseract.pytesseract.tesseract_cmd
+    slow.write_text(f'#!/bin/sh\nsleep 0.3\nexec {real} "$@"\n')
+    slow.chmod(0o755)
+    ocr.pytesseract.pytesseract.tesseract_cmd = str(slow)
+    got = []
+    try:
+        th = threading.Thread(target=lambda: got.append(ocr.run_tesseract(flat, "eng", ocr.tess_args(), threading.Event())),
+                              daemon=True)
+        th.start()
+        th.join(60)
+    finally:
+        ocr.pytesseract.pytesseract.tesseract_cmd = real
+check("O5 a slow Tesseract does not hang", bool(got) and len(got[0]) > 50)
 
 # --- O6 -------------------------------------------------------------------------------------
 t, info = read(photo(draw("blank"), 0), cfg)
