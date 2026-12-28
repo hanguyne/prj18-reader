@@ -45,6 +45,10 @@ preprocess:
   page_angle_tol: 15              # v2: allowed difference of each corner from 90 degrees; 0 = off
   shear_min_change: 0.3           # shear: only act when the line angle changes by >= this many degrees from top to bottom
   shear_bands: 8                  # shear: number of horizontal bands in which the line angle is measured
+orient:                           # which way up is the page: 0 / 90 / 180 / 270 (code/orient.py)
+  enabled: true                   # false = the page must lie the right way up, as before 28/12
+  min_conf: 2.0                   # Tesseract OSD below this confidence: read a strip both ways instead
+  min_ratio: 1.5                  # one way must be read this much better than the other, else keep the page
 ocr:
   oem: 1                          # 1 = LSTM neural network engine
   psm: 3                          # page segmentation mode: 3 auto, 4 one column, 6 one block

@@ -18,7 +18,7 @@
 >
 > **Cập nhật 16/12/2026:** chốt thiết kế 4 nút, không có thao tác giữ lâu; ĐỌC LẠI đọc lại cả trang; TẠM DỪNG có tác dụng ở mọi bước; mỗi ảnh là một phiên riêng (mục 3.3, 3.4).
 >
-> **Cập nhật 28/12/2026:** bắt đầu **giai đoạn 2**: đọc bảng đủ ô, đọc trang ở mọi góc 0–360°, cắm nguồn là chạy offline, giảm độ trễ. Yêu cầu, nhiệm vụ, tiêu chí, tiến độ: `docs/giai-doan-2.md`.
+> **Cập nhật 28/12/2026:** bắt đầu **giai đoạn 2**: đọc bảng đủ ô, đọc trang ở mọi góc 0–360°, giảm độ trễ (phần cắm nguồn là chạy offline đã bỏ cùng ngày). Yêu cầu, nhiệm vụ, tiêu chí, tiến độ: `docs/giai-doan-2.md`.
 
 ---
 

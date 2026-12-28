@@ -63,10 +63,13 @@ def _is_frame(quad, shape, margin=0.01):
 
 
 def order_corners(q):
-    """Sort the 4 corners: top-left, top-right, bottom-right, bottom-left."""
-    s = q.sum(axis=1)
-    d = np.diff(q, axis=1).ravel()
-    return np.float32([q[s.argmin()], q[d.argmin()], q[s.argmax()], q[d.argmax()]])
+    """Sort the 4 corners: top-left, top-right, bottom-right, bottom-left.
+    Clockwise around the centre, starting at the corner nearest to the top left. (Until 28/12 each
+    corner was picked by x + y and y - x: a page lying at exactly 45 degrees gave the same corner twice.)"""
+    q = np.asarray(q, np.float32)
+    c = q - q.mean(axis=0)
+    q = q[np.argsort(np.arctan2(c[:, 1], c[:, 0]))]         # y points down: this is clockwise
+    return np.float32(np.roll(q, -int(q.sum(axis=1).argmin()), axis=0))
 
 
 # ----------------------------------------------- 1b. page finder v2 (trial)

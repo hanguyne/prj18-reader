@@ -2,7 +2,7 @@
 
 **Cập nhật:** 28/12/2026 · **Hạn:** bản mềm báo cáo **22/12/2026**, bản in **24/12/2026**
 
-> **Đang làm giai đoạn 2** (đọc bảng, đọc mọi góc, cắm nguồn là chạy, giảm độ trễ): xem `docs/giai-doan-2.md`. Các bảng ở mục 1–3 dưới đây là của giai đoạn 1.
+> **Đang làm giai đoạn 2** (đọc bảng, đọc mọi góc, giảm độ trễ): xem `docs/giai-doan-2.md`. Các bảng ở mục 1–3 dưới đây là của giai đoạn 1.
 
 Kế hoạch gốc: `CLAUDE.md` mục 1.5 · Repo: https://github.com/hanguyne/prj18-reader
 
@@ -110,3 +110,5 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | 28/12 | **Lập yêu cầu giai đoạn 2** (`docs/giai-doan-2.md`): 4 mục A–D, có nhiệm vụ, tiêu chí hoàn thành và tiến độ. Sửa `CLAUDE.md` 1.4c và 4, `docs/spec.md` (FR2, FR4, FR8, NFR2), `docs/roadmap.md`, thêm E19 vào `docs/nhat-ky-loi.md`. Chưa sửa code |
 | 28/12 | **OCR riêng vùng bảng** (giai đoạn 2, A4; E19): `code/table.py`, `code/ocr.py`, `table.psm: 6` trong `config.yaml`, `tests/test_table.py` (T11). Nhóm chốt: píp khi máy sẵn sàng, tắt máy từ laptop, các mức tiêu chí của giai đoạn 2. đã chạy trên laptop, chưa chạy trên Pi |
 | 28/12 | **Cắm điện là chạy** (giai đoạn 2, C): `deploy/reader.service`, `deploy/autostart.sh`, píp khi sẵn sàng (`Controller.ready()`), nút mở trước khi píp (`input_gpio.py`), loa hiện muộn thì dò lại (`audio_out.py`), `run_pi.sh` báo khi camera đang bận. Bỏ dòng rác chỉ có 1 chữ hoặc số (`textproc.py`). Test ALL PASS với phần cứng giả lập; **chưa chạy trên Pi** |
+| 28/12 | **Bỏ yêu cầu "cắm nguồn là chạy, offline"** (giai đoạn 2, C), quay lại mở chương trình bằng tay. Trước khi dừng: tự chạy được trên Pi, sẵn sàng sau 13 s; chưa nghe được tiếng vì Pi chưa thấy loa USB lúc khởi động. Code giữ lại, không bật |
+| 28/12 | **Đọc trang ở mọi góc** (giai đoạn 2, B2–B4, B6): `code/orient.py`, `pipeline.read_upright()`, `ocr.run_tesseract()` (dừng được giữa chừng, chữ đọc ra giống hệt trước), `order_corners()` (E20), `tests/test_orient.py`. Log thêm `t_read`, `turn_deg`. Chốt: Pi làm hết là cách chạy chính thức. Chưa chạy trên Pi |

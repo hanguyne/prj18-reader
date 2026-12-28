@@ -150,8 +150,9 @@ def test_controller():
     check("giọng tiếng Việt cũng là giọng báo lỗi (nạp một lần)", ctl.prompts.tts is ctl.voices["vi"])
 
     for lang, text in (("vi", VI), ("en", EN), ("vi", VI)):
-        controller.read_text = lambda img, c, lang_=lang, text_=text: (
-            text_, {"t_ocr": 0.01, "lang": lang_, "vi_ratio": 0.5, "n_words": 14, "sure": True})
+        controller.read_upright = lambda page, clean, c, turn, lang_=lang, text_=text: (
+            text_, {"t_ocr": 0.01, "lang": lang_, "vi_ratio": 0.5, "n_words": 14, "sure": True, "turn_deg": 0},
+            page, clean)
         ctl.handle("capture")
         t = time.time()
         while not ctl.first_audio.is_set() and time.time() - t < 30:

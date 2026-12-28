@@ -15,7 +15,10 @@ Which trained model ("tessdata") is used  (ocr.tessdata in config.yaml):
     fast  models/tessdata_fast/  (downloaded from github.com/tesseract-ocr/tessdata_fast)
     best  models/tessdata_best/  (more accurate, slower)
 """
+import csv
+import io
 import os
+import subprocess
 import time
 
 import cv2
@@ -24,11 +27,37 @@ import pytesseract
 import config
 
 
-def tess_config(oem=1, psm=3, tessdata_dir=None):
-    cfg = f"--oem {oem} --psm {psm}"
-    if tessdata_dir:
-        cfg += f' --tessdata-dir "{tessdata_dir}"'
-    return cfg
+class Stopped(Exception):
+    """OCR was given up because its result is no longer needed."""
+
+
+def run_tesseract(img, lang, args, stop=None):
+    """Run Tesseract on an image and return its output. Same result as pytesseract, but it can be
+    given up: stop = threading.Event, checked every 20 ms -> Tesseract is killed, Stopped raised.
+    (The image goes through a pipe as PGM/PPM, no temporary PNG file.)"""
+    if stop is not None and stop.is_set():
+        raise Stopped
+    ok, buf = cv2.imencode(".pgm" if img.ndim == 2 else ".ppm", img)
+    p = subprocess.Popen([pytesseract.pytesseract.tesseract_cmd, "stdin", "stdout", "-l", lang, *args],
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    data = buf.tobytes()
+    while True:
+        try:
+            out, err = p.communicate(data, timeout=None if stop is None else 0.02)
+            break
+        except subprocess.TimeoutExpired:
+            data = None                                  # already handed over, sent on by the next call
+            if stop.is_set():
+                p.kill()
+                p.communicate()
+                raise Stopped from None
+    if p.returncode:
+        raise RuntimeError(f"tesseract: {err.decode(errors='replace').strip()[-300:]}")
+    return out.decode("utf-8", errors="replace")
+
+
+def tess_args(oem=1, psm=3, tdir=None):
+    return ["--oem", str(oem), "--psm", str(psm)] + (["--tessdata-dir", str(tdir)] if tdir else [])
 
 
 def tessdata_dir(cfg):
@@ -41,34 +70,29 @@ def tessdata_dir(cfg):
     return str(d)
 
 
-def to_rgb(img):
-    return img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-
-
-def ocr_text(img, lang="eng", oem=1, psm=3, tdir=None):
+def ocr_text(img, lang="eng", oem=1, psm=3, tdir=None, stop=None):
     """Whole page -> text. Lines of one paragraph joined, one paragraph per line."""
-    raw = pytesseract.image_to_string(to_rgb(img), lang=lang, config=tess_config(oem, psm, tdir))
+    raw = run_tesseract(img, lang, tess_args(oem, psm, tdir), stop).replace("\f", "")
     paras = [" ".join(p.split()) for p in raw.split("\n\n")]
     return "\n".join(p for p in paras if p)
 
 
-def ocr_words(img, lang="eng", oem=1, psm=3, tdir=None):
+def ocr_words(img, lang="eng", oem=1, psm=3, tdir=None, stop=None):
     """Every recognized word: text, conf (0-100), box (x, y, w, h), Tesseract ids."""
-    d = pytesseract.image_to_data(to_rgb(img), lang=lang, config=tess_config(oem, psm, tdir),
-                                  output_type=pytesseract.Output.DICT)
+    raw = run_tesseract(img, lang, tess_args(oem, psm, tdir) + ["tsv"], stop)
     words = []
-    for k in range(len(d["text"])):
-        t = d["text"][k].strip()
+    for d in csv.DictReader(io.StringIO(raw), delimiter="\t", quoting=csv.QUOTE_NONE):
+        t = (d["text"] or "").strip()
         if not t:
             continue
-        words.append({"text": t, "conf": float(d["conf"][k]),
-                      "x": d["left"][k], "y": d["top"][k], "w": d["width"][k], "h": d["height"][k],
-                      "block": d["block_num"][k], "par": d["par_num"][k], "line": d["line_num"][k]})
+        words.append({"text": t, "conf": float(d["conf"]),
+                      "x": int(d["left"]), "y": int(d["top"]), "w": int(d["width"]), "h": int(d["height"]),
+                      "block": int(d["block_num"]), "par": int(d["par_num"]), "line": int(d["line_num"])})
     return words
 
 
-def page_text(img, cfg, lang=None):
-    """OCR + reading order. Returns (text with one paragraph per line, info)."""
+def page_text(img, cfg, lang=None, stop=None):
+    """OCR + reading order (stop: see run_tesseract). Returns (text with one paragraph per line, info)."""
     from layout import order_words
     tess_lang = config.lang_info(cfg, lang)["ocr"]
     oc = cfg["ocr"]
@@ -81,16 +105,16 @@ def page_text(img, cfg, lang=None):
     if (cfg.get("table") or {}).get("enabled"):        # tables with ruling lines: cell by cell (table.py)
         from table import read_with_tables
         paras, tinfo = read_with_tables(
-            img, cfg, lambda im, psm=None: ocr_words(im, tess_lang, oc["oem"], psm or oc["psm"], tdir))
+            img, cfg, lambda im, psm=None: ocr_words(im, tess_lang, oc["oem"], psm or oc["psm"], tdir, stop))
         if paras is not None:
             tinfo["t_ocr"] = time.perf_counter() - t
             return "\n".join(paras), tinfo
         t_table = tinfo["t_table_s"]                    # no table: read the page as before
     if method == "tesseract":
-        text = ocr_text(img, tess_lang, oc["oem"], oc["psm"], tdir)
+        text = ocr_text(img, tess_lang, oc["oem"], oc["psm"], tdir, stop)
         info = {}
     else:
-        words = ocr_words(img, tess_lang, oc["oem"], oc["psm"], tdir)
+        words = ocr_words(img, tess_lang, oc["oem"], oc["psm"], tdir, stop)
         paras, info = order_words(words, img.shape, cfg.get("layout", {}))
         text = "\n".join(paras)
     if t_table is not None:

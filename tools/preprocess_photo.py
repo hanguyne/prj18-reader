@@ -54,6 +54,7 @@ def main():
         raise SystemExit("Không có ảnh nào trong captures/. Kéo ảnh về trước: bash tools/pull_latest.sh")
 
     import cv2
+    import orient
     from pipeline import clean_page, find_page, sharpness
 
     img = cv2.imread(str(photo))
@@ -70,6 +71,11 @@ def main():
         raise SystemExit("Không tìm thấy trang (lỗi 2 trên thiết bị: 'Không thấy trang sách').\n"
                          "Kiểm tra ảnh: trang có nằm trọn trong khung không? "
                          "Có thể thử --set preprocess.page_finder=v1")
+    turn = orient.start(page, cfg)                  # trang ngược đầu hoặc nằm ngang -> xoay lại
+    if turn is not None:
+        deg, how = turn.result()
+        page = orient.rotate(page, deg)
+        print(f"  chiều trang: xoay {deg} độ ({how['how']})")
     page_png = out_dir / f"{photo.stem}_page.png"
     cv2.imwrite(str(page_png), page)
     sharp = sharpness(page)

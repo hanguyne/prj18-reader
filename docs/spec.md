@@ -7,7 +7,7 @@
        corners 90 +-15 degrees, at least 10 % of the photo) is accepted, otherwise error 2.
        Text lines whose angle changes along the page (fan-shaped skew) are straightened by the `shear`
        step; when its measurement is not reliable the step does nothing (no new error).
-       Phase 2 (planned, docs/giai-doan-2.md B): the page may lie at any angle (0-360 degrees) as long as
+       Phase 2 (code/orient.py, docs/giai-doan-2.md B; not yet measured on the Pi): the page may lie at any angle (0-360 degrees) as long as
        its 4 corners are inside the photo; it is turned upright before OCR. A page with a corner outside
        the photo gives error 2.
 - FR3: The system recognizes English and Vietnamese text fully offline (Tesseract `eng`, `vie`, `vie+eng`).
@@ -32,8 +32,8 @@
        when the page has been read. One beep also tells that the device is ready after start-up
        (docs/giai-doan-2.md C4). Spoken messages are used only for errors
        (camera error, no page found, image is blurred, no text found, no page to repeat).
-- FR8: The device starts automatically when powered on, without laptop, SSH, screen or network
-       (`deploy/autostart.sh on`, docs/giai-doan-2.md C; not yet tested on the Pi).
+- FR8: Dropped on 28/12 (was: start automatically when powered on, without network). The program is started by
+       hand; `deploy/autostart.sh` stays as an option (docs/giai-doan-2.md C).
 - FR9: Each captured page is a separate session. Its data (photo, processed image, text, audio)
        is kept only temporarily: it stays after the page has been read (so REPEAT and BACK still work)
        and is deleted when CAPTURE starts a new session. CAPTURE also cancels a running session.

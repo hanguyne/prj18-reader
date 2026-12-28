@@ -14,11 +14,11 @@ Giai đoạn 1 (báo cáo môn học): `docs/tien-do.md`, `docs/cong-viec-con-la
 | Mục | Nội dung | Ô xong | Trạng thái |
 |---|---|---|---|
 | A | Đọc bảng đủ ô, đúng thứ tự | 4/11 | 🔶 Đang làm |
-| B | Đọc trang đặt ở mọi góc 0–360° | 0/7 | ⬜ Mới thử khả thi |
-| C | Cắm nguồn là chạy, hoàn toàn offline | 0/7 | 🔶 Đã viết code, chờ thử trên Pi |
+| B | Đọc trang đặt ở mọi góc 0–360° | 4/7 | 🔶 Code xong, chờ nâng camera và đo trên Pi |
+| C | Cắm nguồn là chạy, hoàn toàn offline | – | ➖ Bỏ khỏi yêu cầu (28/12) |
 | D | Giảm độ trễ | 0/6 | ⬜ Mới thử khả thi |
 
-**Thứ tự làm:** A5 (thêm trang in thật) → B1 (nâng camera) → C (tự khởi động) → B → D → đo lại toàn bộ trên Pi.
+**Thứ tự làm:** A5 (thêm trang in thật) → B1 (nâng camera) → B → D → đo lại toàn bộ trên Pi.
 B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ảnh, nên mọi số đo sau đó phải lấy ở độ cao mới. D làm sau B vì B thêm một bước xử lý.
 
 ---
@@ -59,17 +59,18 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 **Yêu cầu:** đặt trang quay hướng nào cũng được, kể cả ngược đầu, miễn là **cả 4 góc giấy nằm trong khung hình**. Máy tự đưa trang về đúng chiều rồi đọc.
 
 **Hiện tại**
+- **28/12, `code/orient.py`:** 4 trang thật (1, 2, 3 cột và đề thi có bảng) xoay bằng phần mềm ở 12 góc, máy thử: 48/48 lần đúng chiều, CER trung bình 0,3%. 47 ảnh đặt đúng chiều: chữ đọc ra không đổi, chậm thêm 0,11 s. Trang sai chiều chậm thêm khoảng 0,7 s. **Chưa chạy trên Pi, chưa thử bằng ảnh chụp thật ở góc lớn.**
 - Thử trên máy thử, 3 trang thật xoay bằng phần mềm ở 11 góc: bước tìm trang và nắn phẳng chạy được ở **mọi góc**. Sau khi nắn, trang chỉ còn có thể sai chiều 90°, 180° hoặc 270°; những trang sai chiều phần lớn đọc ra chữ rác (CER trên 80%).
 - Nhận chiều chữ bằng Tesseract OSD: đúng **52/52** lần (13 trang × 4 chiều) khi dùng ảnh nguyên cỡ, 0,66 s mỗi lần. Thu ảnh còn một nửa thì chỉ đúng 29/52, nên **không được thu nhỏ ảnh** cho bước này.
 - **Vướng phần cứng:** camera đang cao khoảng 23–24 cm (ước tính từ ảnh 28/12), cạnh ngắn của khung chỉ thấy khoảng 31 cm. Đường chéo tờ A4 là 36,4 cm, nên trang đặt chéo khoảng 24–86° so với chiều đúng (và các góc đối xứng) sẽ bị cắt góc.
 
 **Nhiệm vụ**
 - [ ] **B1** Nâng camera lên khoảng **29–30 cm** (tối thiểu theo tính toán là 27,5 cm). Chụp thử trang đặt chéo khoảng 55°, thấy đủ 4 góc. Độ nét giảm từ khoảng 210 xuống khoảng 170 DPI, nên phải đo lại CER chữ cỡ 10.
-- [ ] **B2** Bước mới `orient` sau khi nắn trang, trước OCR: nhận chiều chữ rồi xoay 90/180/270°. Bật/tắt trong `config.yaml`.
-- [ ] **B3** Trang đặt đúng chiều không phải trả thêm thời gian: chỉ chạy OSD khi kết quả đọc đầu tiên đáng ngờ.
-- [ ] **B4** OSD không chắc chắn thì thử cách dự phòng: đọc một dải chữ ở hai chiều và chọn chiều có độ tin cậy cao hơn (máy thử: 52/52, 1,04 s).
-- [ ] **B5** Trang bị cắt góc phải báo lỗi 2, không đọc ra chữ rác.
-- [ ] **B6** Test tự động: 12 góc, trang 1 cột, nhiều cột và có bảng.
+- [x] **B2** Nhận chiều chữ rồi xoay 90/180/270° (`code/orient.py`, `orient.enabled` trong `config.yaml`).
+- [x] **B3** Trang đúng chiều gần như không mất thêm thời gian: nhận chiều chạy song song với OCR; nếu trang sai chiều thì bỏ lượt OCR đang chạy, xoay rồi đọc lại.
+- [x] **B4** OSD không chắc chắn thì đọc một dải chữ ở hai chiều và chọn chiều đọc rõ hơn; vẫn không chắc thì giữ nguyên trang.
+- [ ] **B5** Trang bị cắt góc phải báo lỗi 2, không đọc ra chữ rác. Trang bị cắt nhiều đã báo lỗi 2; trang chỉ mất một góc nhỏ vẫn có thể bị đọc thiếu chữ. Đã thử (28/12) hai cách và bỏ: "góc trang chạm mép ảnh" loại nhầm khoảng 30 ảnh đọc tốt, "chữ chạm mép ảnh" báo nhầm trên nền chiếu tre.
+- [x] **B6** Test tự động `tests/test_orient.py`: 16 góc, trang 1 cột, 2 cột và có bảng.
 - [ ] **B7** Đo trên Pi.
 
 **Tiêu chí hoàn thành**
@@ -80,7 +81,11 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 
 ---
 
-## C. Cắm nguồn là chạy, hoàn toàn offline
+## C. Cắm nguồn là chạy, hoàn toàn offline (đã bỏ khỏi yêu cầu)
+
+> **28/12:** nhóm quyết định không cần phần này nữa. Quay lại cách chạy cũ: mở chương trình bằng tay. Nhiệm vụ và tiêu chí dưới đây chỉ để tham khảo, không tính vào tiến độ.
+>
+> Kết quả thử trên Pi trước khi dừng: sau khi khởi động lại, không SSH, chương trình tự chạy, sẵn sàng sau 13 s, nút CHỤP và nhận chữ hoạt động. Chưa nghe được tiếng vì lúc đó Pi chưa thấy loa USB (loa chỉ được nhận ở giây 263). Code vẫn giữ trong repo, tắt bằng `bash deploy/autostart.sh off`.
 
 **Yêu cầu:** cắm điện, không cần laptop, SSH, màn hình hay mạng; chờ máy sẵn sàng rồi bấm CHỤP là đọc. Mọi bước (chụp, xử lý ảnh, OCR, giọng đọc) chạy trên Pi.
 
@@ -137,9 +142,10 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 ---
 
 ## Quyết định của nhóm (28/12)
-1. **Báo sẵn sàng:** có, máy píp 1 tiếng khi khởi động xong (C4).
+1. **Báo sẵn sàng:** có, máy píp 1 tiếng khi khởi động xong; vẫn dùng khi mở bằng tay.
 2. **Tắt máy:** tắt từ laptop (`sudo shutdown now` qua SSH), không làm thêm cách tắt trên thiết bị. Lúc chạy không có mạng thì laptop không SSH được vào Pi.
 3. **Các mức số trong phần "Tiêu chí":** đồng ý.
+4. **Cắm nguồn là chạy, offline (mục C):** bỏ khỏi yêu cầu.
 
 ## Để sau
 - **Ký hiệu toán học:** Tesseract đọc sai công thức, cần mô hình riêng. Chỉ làm sau khi xong A–D.

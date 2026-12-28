@@ -40,7 +40,8 @@ from audio_out import AudioOut
 from capture import Camera
 from feedback import beep
 from metrics import Metrics
-from pipeline import clean_page, find_page, read_text, sharpness, to_sentences
+import orient
+from pipeline import clean_page, find_page, read_upright, sharpness, to_sentences
 from player import Player
 from prompts import Prompts
 from tts import Tts
@@ -349,7 +350,8 @@ class Controller:
         if not self._checkpoint(s):
             return
 
-        # 3. clean the page (deskew, light, clahe)
+        # 3. clean the page (deskew, light, clahe); which way up it is, is found at the same time
+        turn = orient.start(s.page, cfg)
         s.clean, cinfo = clean_page(s.page, cfg)
         log("t_pre", time.perf_counter() - t)
         log("skew_deg", cinfo["skew_deg"])
@@ -358,9 +360,17 @@ class Controller:
         if not self._checkpoint(s):
             return
 
-        # 4. OCR + reading order (columns)
-        s.text, oinfo = read_text(s.clean, cfg)
+        # 4. turn the page the right way up if needed, OCR + reading order (columns)
+        t = time.perf_counter()
+        s.text, oinfo, s.page, s.clean = read_upright(s.page, s.clean, cfg, turn)
         log("t_ocr", oinfo["t_ocr"])
+        log("t_read", time.perf_counter() - t)       # t_ocr + time lost for turning the page
+        log("turn_deg", oinfo["turn_deg"])
+        if oinfo["turn_deg"]:
+            print(f"  page turned by {oinfo['turn_deg']} deg ({oinfo['turn']})")
+            s.pending = []                           # keep the images the right way up
+            self._save_processed(s, "page", s.page)
+            self._save_processed(s, "clean", s.clean)
         s.lang = oinfo.get("lang") or config.default_lang(cfg)
         if cfg["language"] == "auto":
             log("lang_" + s.lang, oinfo.get("vi_ratio", ""))      # logged value = vi_ratio
