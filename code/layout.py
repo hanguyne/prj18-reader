@@ -1003,7 +1003,7 @@ def read_with_tables(img, cfg, ocr_fn):
 # 5. THE TOP OF THE PAGE, read early so that the voice starts sooner (docs/giai-doan-2.md D2)
 # ============================================================================================
 def read_top(gray, cfg, ocr_fn, part=0.35):
-    """Read only the top of the clean page -> (text, words), or (None, words) when the top must
+    """Read only the top of the clean page -> (text, its words), or (None, words) when the top must
     not be spoken before the whole page is known:
       * layout.method: xycut, or the top holds a table / aligned text (its end is not visible yet)
       * no text there
@@ -1013,6 +1013,9 @@ def read_top(gray, cfg, ocr_fn, part=0.35):
     if lay.get("method", "tesseract") == "xycut":
         return None, []
     h = gray.shape[0]
+    w = gray.shape[1]
+    if w > h:                                        # printed landscape: lower page, as much text as always
+        part = min(0.6, part * w / h)
     top = gray[:int(part * h)]
     o = table_options(cfg)
     if o["enabled"]:
@@ -1041,7 +1044,7 @@ def read_top(gray, cfg, ocr_fn, part=0.35):
     if not keep:
         return None, words
     paras = paragraphs(keep, cfg, n > 0)
-    return "\n".join(paras), words
+    return "\n".join(paras), keep
 
 
 if __name__ == "__main__":

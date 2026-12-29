@@ -17,7 +17,7 @@ Giai đoạn 1 (báo cáo môn học): `docs/tien-do.md`, `docs/cong-viec-con-la
 | B | Đọc trang đặt xuôi, ngược, hơi chéo (camera giữ nguyên độ cao, chốt 29/12) | 4/6 | 🔶 Code xong, chờ đo trên Pi |
 | C | Cắm nguồn là chạy, hoàn toàn offline | – | ➖ Bỏ khỏi yêu cầu (28/12) |
 | D | Giảm độ trễ | 5/6 | ✅ Đo chính thức trên Pi đã đạt mức chốt; còn cập nhật mô hình SystemC |
-| E | Đọc đúng nhiều kiểu trình bày trang (layout), nhiều loại giấy | 6/9 | 🔶 Đang làm |
+| E | Đọc đúng nhiều kiểu trình bày trang (layout), nhiều loại giấy | 7/11 | 🔶 Đang làm |
 
 **Thứ tự làm (chốt 29/12):** D trước; A5, E7 (chụp giấy thật) và các phép đo khác làm sau.
 Camera **giữ cố định ở độ cao hiện tại**. Vì vậy không yêu cầu đọc trang đặt chéo nhiều (dễ bị cắt góc); chỉ cần xuôi, ngược và hơi chéo.
@@ -174,6 +174,8 @@ Khảo sát 20 kiểu trang phổ biến bằng `eval/eval_layouts.py` (trang v�
 - [ ] **E7** Thử bằng trang in thật chụp trên Pi, mỗi kiểu ít nhất 1 trang.
 - [ ] **E8** Đo lại thời gian trên Pi.
 - [x] **E9** Giấy khổ khác A4 (`preprocess.find_other_paper()`, `preprocess.page_other_sizes`): chỉ tìm khi không thấy trang A4; phải thấy đủ 4 góc và giấy sáng hơn nền rõ ở cả 4 cạnh.
+- [x] **E10** A5 (dọc, ngang) và A4 in ngang: đọc đúng và nói sớm như trang A4 dọc, đặt hướng nào cũng được (`orient.lines_across()` nhận dòng chữ chạy ngang hay dọc trong 0,02 s, đúng 81/81 ảnh và cả khi xoay chúng 90°). Mô phỏng ở độ cao camera hiện tại, máy thử (29/12): 13/15 lần đọc đúng (CER ≤ 0,13%), 2 lần còn lại là trường hợp dưới đây. **Giới hạn:** A4 in ngang đặt xuôi chữ rộng 29,7 cm, khung hình chỉ rộng khoảng 28,7 cm nên bị cắt mép; phải đặt tờ giấy **dọc như trang A4 thường** (chữ nằm ngang sang một bên), máy tự xoay.
+- [ ] **E11** Chụp thử A5 và A4 in ngang trên Pi.
 
 Kiểm tra không làm hỏng trang cũ: 71 ảnh thật (máy thử), CER 0,318 % trước và sau; bước đọc bảng không kẻ chỉ đổi chữ ở 4 ảnh vốn đã đọc ra chữ rác. Phần tìm bảng không kẻ thêm khoảng 0,03 s mỗi trang; trang có bảng loại này phải OCR thêm một lượt nhỏ. `tests/test_layout.py`, `tests/test_aligned.py`.
 

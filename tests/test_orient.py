@@ -195,6 +195,11 @@ with tempfile.TemporaryDirectory() as d:
         ocr.pytesseract.pytesseract.tesseract_cmd = real
 check("O5 a slow Tesseract does not hang", bool(got) and len(got[0]) > 50)
 
+# --- O7: do the lines run across or down? (letters, no OCR)
+a, b = orient.lines_across(flat), orient.lines_across(orient.rotate(flat, 90))
+check("O7 lines across / down", a > 0.7 and b < 0.3, (a, b))
+check("O7 empty page: cannot tell, stays as it is", not orient.on_its_side(np.full((2400, 1700), 245, np.uint8)))
+
 # --- O6 -------------------------------------------------------------------------------------
 t, info = read(photo(draw("blank"), 0), cfg)
 check("O6 blank page: no turn, no sentences", info["turn_deg"] == 0 and pipeline.to_sentences(t, cfg) == [], str(info))

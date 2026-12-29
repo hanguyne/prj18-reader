@@ -50,7 +50,7 @@ def read_upright(page, clean, cfg, turn):
         text, info = read_text(clean, cfg)
         return text, {**info, "turn_deg": 0}, page, clean
     text = info = None
-    if page.shape[1] <= page.shape[0]:                 # a page on its side: do not even try
+    if not orient.on_its_side(page):                   # a page on its side: do not even try
         stop = threading.Event()
         turn.when_done(lambda: turn.result()[0] and stop.set())
         try:
@@ -111,7 +111,7 @@ def read_head(clean, cfg, stop=None):
     e = cfg.get("early") or {}
     t = time.perf_counter()
     info = {}
-    if not e.get("enabled") or clean.shape[1] > clean.shape[0]:
+    if not e.get("enabled"):
         return None, info
     auto = cfg["language"] == "auto"
     if auto and cfg.get("lang_detect", {}).get("mode", "one_pass") != "one_pass":

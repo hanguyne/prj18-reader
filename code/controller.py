@@ -353,6 +353,9 @@ class Controller:
         self._save_debug(s, "2page", s.page)
         if s.page is None:
             return self._fail(s, 2)
+        turned = 0                                   # clockwise, degrees
+        if (cfg.get("orient") or {}).get("enabled") and orient.on_its_side(s.page):
+            s.page, turned = orient.rotate(s.page, 90), 90       # now the lines run across (maybe upside down)
         self._save_processed(s, "page", s.page)
         sharp = sharpness(s.page)
         log("sharpness", sharp)
@@ -381,8 +384,7 @@ class Controller:
             if head:
                 hinfo = hinfo2
                 s.page, s.clean = orient.rotate(s.page, 180), clean2
-                log("turn_deg", 180)
-                print("  page turned by 180 deg")
+                turned += 180
                 s.pending = []
                 self._save_processed(s, "page", s.page)
                 self._save_processed(s, "clean", s.clean)
@@ -391,6 +393,9 @@ class Controller:
         if not self._checkpoint(s):
             return
         if head:
+            log("turn_deg", turned)
+            if turned:
+                print(f"  page turned by {turned} deg")
             return self._read_early(s, head, hinfo, log)
 
         # 4b. nothing to speak early: turn the page the right way up if needed, OCR + reading order (columns)
@@ -399,9 +404,11 @@ class Controller:
         s.text, oinfo, s.page, s.clean = read_upright(s.page, s.clean, cfg, turn)
         log("t_ocr", oinfo["t_ocr"])
         log("t_read", time.perf_counter() - t)       # t_ocr + time lost for turning the page
-        log("turn_deg", oinfo["turn_deg"])
+        turned = (turned + oinfo["turn_deg"]) % 360
+        log("turn_deg", turned)
+        if turned:
+            print(f"  page turned by {turned} deg ({oinfo.get('turn')})")
         if oinfo["turn_deg"]:
-            print(f"  page turned by {oinfo['turn_deg']} deg ({oinfo['turn']})")
             s.pending = []                           # keep the images the right way up
             self._save_processed(s, "page", s.page)
             self._save_processed(s, "clean", s.clean)

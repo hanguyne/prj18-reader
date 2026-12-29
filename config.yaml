@@ -57,8 +57,8 @@ early:                            # speak the top of the page while the rest is 
   part: 0.35                      # how much of the page is read first
   min_chars: 60                   # fewer letters than this = nothing is spoken early (it would be followed by silence)
   min_words: 15
-  min_conf: 85                    # Tesseract's mean confidence needed to speak early. Measured 29/12, 32 photos:
-                                  # right way up 86.9-96.5, upside down at most 61
+  min_conf: 85                    # Tesseract's mean confidence needed to speak early. Measured 29/12, 47 photos:
+                                  # right way up 94-97, upside down at most 63
   flip_conf: 70                   # below this: try the page the other way round
 ocr:
   oem: 1                          # 1 = LSTM neural network engine

@@ -42,18 +42,40 @@ def osd(page):
     return (int(deg[1]) % 360, float(conf[1])) if deg and conf else (None, 0.0)
 
 
-def _lines_run_across(page):
-    """True when the text lines are horizontal: the ink per row then changes quickly
-    (line, space, line ...), the ink per column does not."""
-    s = 800.0 / max(page.shape)
-    small = cv2.resize(page, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-    bw = cv2.adaptiveThreshold(small, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 15, 10)
-    m = max(4, int(0.05 * min(bw.shape)))
-    bw = bw[m:-m, m:-m] / 255.0
+def lines_across(page, n=500):
+    """0 ... 1: do the text lines run across the page (1) or down (0)? 0.5 = cannot tell.
+    Inside a line the next letter is nearer than the line below. So look from every letter to its
+    nearest letter and count how often that one lies beside it and not above or below.
+    29/12, 81 photos, each also turned by 90 deg: across 0.64-1.00, down 0.00-0.36; about 0.02 s."""
+    s = 1600.0 / max(page.shape)
+    im = cv2.resize(page, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else page
+    bw = cv2.adaptiveThreshold(cv2.GaussianBlur(im, (3, 3), 0), 255, cv2.ADAPTIVE_THRESH_MEAN_C,
+                               cv2.THRESH_BINARY_INV, 31, 12)
+    H, W = bw.shape
+    bw = bw[int(0.05 * H):int(0.95 * H), int(0.05 * W):int(0.95 * W)]        # not the page edge
+    _, _, st, at = cv2.connectedComponentsWithStats(bw)
+    st, at = st[1:], at[1:].astype(np.float32)
+    size = np.maximum(st[:, 2], st[:, 3])
+    ok = (size >= 7) & (size <= 60) & (st[:, 4] >= 12)
+    size, at = size[ok], at[ok]
+    if len(at) < 40:
+        return 0.5
+    m = float(np.median(size))
+    at = at[(size > 0.6 * m) & (size < 2.2 * m)]             # letters, no dots and accents
+    if len(at) < 40:
+        return 0.5
+    some = at[np.linspace(0, len(at) - 1, min(n, len(at))).astype(int)]
+    d = some[:, None] - at[None]
+    dist = (d ** 2).sum(axis=2)
+    dist[dist < 1] = 1e9                                     # the letter itself
+    j = dist.argmin(axis=1)
+    v = np.abs(d[np.arange(len(some)), j])[dist.min(axis=1) < (3 * m) ** 2]
+    return float((v[:, 0] > v[:, 1]).mean()) if len(v) >= 30 else 0.5
 
-    def spiky(p, n):
-        return float(np.var(p - np.convolve(p, np.ones(9) / 9, "same"))) / n ** 2
-    return spiky(bw.sum(axis=1), bw.shape[1]) >= spiky(bw.sum(axis=0), bw.shape[0])
+
+def on_its_side(page):
+    """True when the text surely runs down the page: turn it by 90 deg before cleaning it."""
+    return lines_across(page) < 0.4
 
 
 def _strip(page, part=0.14):
@@ -70,7 +92,7 @@ def _strip(page, part=0.14):
 def by_reading(page, lang):
     """(degrees, how sure: 1 = both ways the same) by reading a strip both ways."""
     from ocr import ocr_words
-    base = 0 if _lines_run_across(page) else 90
+    base = 0 if lines_across(page) >= 0.5 else 90
     up = rotate(page, base)
 
     def score(img):

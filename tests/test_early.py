@@ -70,6 +70,13 @@ for y in range(200, 1000, 160):
 for x in (100, 800, 1600):
     cv2.line(table, (x, 200), (x, 840), 20, 4)
 check("H6 a table at the top: wait for the whole page", read_head(table, cfg)[0] is None)
+wide = np.full((1700, 2400), 245, np.uint8)               # printed landscape (A4 or A5, the same shape)
+for k in range(20):
+    cv2.putText(wide, f"{LINES[k % 8][:-1]} and is ready for the next page {k + 1}.", (120, 150 + 70 * k),
+                cv2.FONT_HERSHEY_SIMPLEX, 1.4, 20, 3, cv2.LINE_AA)
+check("H8 landscape page: speaks early too", bool(read_head(wide, cfg)[0]))
+cut = sheet()[60:]                                      # another place of the cut: through a line
+check("H9 the cut goes through a line: that line does not count", bool(read_head(cut, cfg)[0]), read_head(cut, cfg)[1])
 cfg["early"]["enabled"] = False
 check("H7 early.enabled: false", read_head(page, cfg)[0] is None)
 
@@ -147,6 +154,16 @@ cfg["image_path"] = down
 ctl.handle("capture")
 check("C7 upside-down page: turned, read from its top", wait(lambda: ctl.state == "DONE" and ctl.session.sentences)
       and lines_once(), ctl.session and ctl.session.sentences[:4])
+for name, img in (("lies on its left side", cv2.rotate(page, cv2.ROTATE_90_COUNTERCLOCKWISE)),
+                  ("lies on its right side", cv2.rotate(page, cv2.ROTATE_90_CLOCKWISE))):
+    f = np.full((3000, 3000), 60, np.uint8)
+    f[300:300 + img.shape[0], 300:300 + img.shape[1]] = img
+    cv2.imwrite(str(tmp / "side.png"), f)
+    cfg["image_path"] = str(tmp / "side.png")
+    langs.clear()
+    ctl.handle("capture")
+    check(f"C7 page {name}: turned, read from its top", wait(lambda: ctl.state == "DONE" and ctl.session.sentences)
+          and lines_once() and langs == ["en"], (langs, ctl.session and ctl.session.sentences[:4]))
 slow.clear()
 cfg["image_path"] = up
 ctl.handle("capture")
