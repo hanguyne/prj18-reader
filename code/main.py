@@ -39,6 +39,8 @@ def main():
                     sid = f"{ctl.run_id}-{ctl.n:03d}"
                     ctl.metrics.log(sid, "page", args.page)
                     ctl.metrics.log(sid, "angle", args.angle)
+                if ctl.worker is not None:       # speaks the top of the page: let it read the rest too
+                    ctl.worker.join(60)
                 time.sleep(1.5)                  # hear a little; the next capture stops it
             print("timings ->", ctl.metrics.path)
             time.sleep(0.5)                      # let the last values be written

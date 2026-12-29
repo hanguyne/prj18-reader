@@ -290,6 +290,10 @@ class Controller:
         s.spoken.wait(5)
         for path, img in s.pending:
             _write_png(path, img)
+        if s.sentences and s.pending:            # what was really spoken (eval/eval_device.py)
+            path = s.pending[0][0]
+            path.with_name(path.name.rsplit("_", 1)[0] + "_spoken.txt").write_text(
+                "\n".join(s.sentences) + "\n", encoding="utf-8")
         s.pending = []
 
     def _save_debug(self, s, name, img):
@@ -473,6 +477,7 @@ class Controller:
             log("t_ocr", oinfo["t_ocr"])
             full = to_sentences(s.text, self.cfg)
             rest, share = rest_after(head, full)
+            log("t_spare", self.player.spare())  # how much speech was left when the rest was ready
             log("n_sentences", len(head) + len(rest))
             print(f"  whole page read in {time.perf_counter() - t:.1f} s: {len(rest)} more sentences"
                   f" (top found again: {100 * share:.0f} %)")

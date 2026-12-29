@@ -94,6 +94,12 @@ class Player:
             return len(audio) / self.out.sr * made_at / self.speed
         return len(self.sentences[j]) / 14.0 / self.speed + len(self.gap) / self.out.sr   # ~14 letters/s
 
+    def spare(self):
+        """Seconds of speech left in the sentences known so far (0 = the voice is waiting)."""
+        with self.cv:
+            left = sum(self._duration(j) for j in range(self.i, len(self.sentences)))
+            return max(0.0, left - self.pos / self.out.sr)
+
     def rewind(self, seconds):
         """Go back about `seconds`: to the start of the sentence that was playing then.
         Less than `seconds` into the page -> back to the first sentence. Un-pauses."""

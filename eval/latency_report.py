@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "code"))
 from metrics import device_name   # noqa: E402
 
 STAGES = [("t_cap", "chụp ảnh (s)"), ("t_pre", "làm sạch ảnh (s)"), ("t_head", "OCR đầu trang (s)"), ("t_ocr", "OCR cả trang (s)"),
-          ("t_tts1", "giọng câu đầu (s)"), ("ttfa", "TTFA (s)"), ("t_gap", "loa phải chờ giữa trang (s)"), ("rtf", "RTF của TTS"),
+          ("t_tts1", "giọng câu đầu (s)"), ("ttfa", "TTFA (s)"), ("t_spare", "loa còn nói được khi đọc xong (s)"), ("t_gap", "loa phải chờ giữa trang (s)"), ("rtf", "RTF của TTS"),
           ("sharpness", "độ nét"), ("skew_deg", "góc nghiêng (độ)"),
           ("n_sentences", "số câu"), ("t_beep_ms", "bấm -> píp (ms)"),
           ("t_pause_ms", "tạm dừng -> tắt tiếng (ms)")]

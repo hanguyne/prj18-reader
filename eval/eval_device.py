@@ -7,9 +7,9 @@ eval_device.py - accuracy AND latency of the real device (Pi camera, light, whol
 2. When all pages are done, still on the Pi:
        bash deploy/eval_pi.sh
 
-Only captures made with --page are used (eval/results/timings.csv). The text is read again
-from processed_out/<name>_clean.png, the image Tesseract read during the session, with the
-same settings, and compared with dataset/ground_truth/<page>.txt. CER / WER: see eval_accuracy.py.
+Only captures made with --page are used (eval/results/timings.csv). The text is what was really
+spoken, processed_out/<name>_spoken.txt (since 29/12; without that file the text is read again from
+<name>_clean.png, the image Tesseract read during the session), compared with dataset/ground_truth/<page>.txt. CER / WER: see eval_accuracy.py.
 A capture that ended with an error (e.g. "page not found") has no text: it is counted in
 the column "đọc được", not in the CER.
 
@@ -29,7 +29,7 @@ import config                                    # noqa: E402
 from eval_accuracy import norm                   # noqa: E402
 from pipeline import read_text                   # noqa: E402
 
-TIMES = ["t_cap", "t_pre", "t_ocr", "t_tts1", "ttfa"]
+TIMES = ["t_cap", "t_pre", "t_head", "t_tts1", "ttfa", "t_ocr", "t_spare"]
 
 
 def sessions(csv_path, since=None):
@@ -54,8 +54,8 @@ def sessions(csv_path, since=None):
 def table(d, by):
     """Markdown table: one line per group."""
     head = ["số lần chụp", "đọc được", "đúng ngôn ngữ", "CER %", "CER cao nhất %", "WER %",
-            "chụp (s)", "làm sạch (s)", "OCR (s)", "giọng câu đầu (s)",
-            "bấm đến khi nghe (s)", "lệch chuẩn", "chậm nhất (s)"]
+            "chụp (s)", "làm sạch (s)", "OCR đầu trang (s)", "giọng câu đầu (s)",
+            "bấm đến khi nghe (s)", "OCR cả trang (s)", "loa còn nói được (s)", "lệch chuẩn", "chậm nhất (s)"]
     lines = [f"| {' | '.join(by + head)} |", "|" + "---|" * (len(by) + len(head))]
     num = lambda x, n=2: "-" if pd.isna(x) else f"{x:.{n}f}"  # noqa: E731
     for key, g in d.groupby(by):
@@ -93,7 +93,8 @@ def main():
                 raise SystemExit(f"Missing image: {f}  (do not delete processed_out/ before this step)")
             gt = norm((config.path(cfg, cfg["dataset_dir"]) / "ground_truth" / f"{r['page']}.txt")
                       .read_text(encoding="utf-8"))
-            text = norm(read_text(img, cfg)[0])
+            spoken = f.with_name(f.name.replace("_clean.png", "_spoken.txt"))
+            text = norm(spoken.read_text(encoding="utf-8") if spoken.exists() else read_text(img, cfg)[0])
             r["cer"] = jiwer.cer(gt, text) if text else 1.0
             r["wer"] = jiwer.wer(gt, text) if text else 1.0
             r["lang_ok"] = r["lang"] == r["page"][:2]
