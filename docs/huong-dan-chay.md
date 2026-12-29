@@ -17,7 +17,7 @@ Mọi lệnh đều chạy từ thư mục gốc của code (`cd` ở đầu m�
 | `eval/results/` | Kết quả: `pi_20261223/` là lần đo chính thức, `laptop/` là thử nghiệm trên laptop |
 | `captures/`, `processed_out/`, `show/` | Ảnh (không lên GitHub) |
 
-Mục lục: [1. Vào Pi](#1-vào-pi) · [2. Đưa code lên GitHub và về Pi](#2-đưa-code-lên-github-và-về-pi) · [3. Chạy máy đọc](#3-chạy-máy-đọc) · [4. Ghép 3 ảnh cho giảng viên](#4-lấy-ảnh-về-và-ghép-3-ảnh-cho-giảng-viên-xem) · [5. Xóa ảnh cũ](#5-xóa-ảnh-cũ-để-đo-lại-từ-đầu) · [6. Đo chính thức](#6-đo-độ-trễ-và-độ-chính-xác) · [7. Khi gặp lỗi](#7-khi-gặp-lỗi) · [8. Lệnh khác trên Pi](#8-lệnh-khác-trên-pi) · [9. Lệnh khác trên laptop](#9-lệnh-khác-trên-laptop)
+Mục lục: [1. Vào Pi](#1-vào-pi) · [2. Đưa code lên GitHub và về Pi](#2-đưa-code-lên-github-và-về-pi) · [3. Chạy máy đọc](#3-chạy-máy-đọc) · [4. Ghép 3 ảnh cho giảng viên](#4-lấy-ảnh-về-và-ghép-3-ảnh-cho-giảng-viên-xem) · [5. Xóa ảnh cũ](#5-xóa-ảnh-cũ-để-đo-lại-từ-đầu) · [6. Đo chính thức](#6-đo-độ-trễ-và-độ-chính-xác) · [7. Khi gặp lỗi](#7-khi-gặp-lỗi) · [8. Lệnh khác trên Pi](#8-lệnh-khác-trên-pi) · [9. Lệnh khác trên laptop](#9-lệnh-khác-trên-laptop) · [10. Kiểm tra loa USB](#10-kiểm-tra-loa-usb)
 
 ---
 
@@ -325,3 +325,57 @@ make -C modeling/systemc compare
 ```
 
 **Nghe ảnh Pi đã xử lý bằng loa laptop:** xem [quy-trinh-test-text.md](quy-trinh-test-text.md).
+
+## 10. Kiểm tra loa USB
+
+Chạy trên **PI**, lần lượt từ trên xuống. Bước nào sai thì sửa bước đó trước rồi mới đi tiếp.
+
+**1. Pi có thấy loa cắm vào cổng USB không.** Phải có một dòng nhắc đến loa (loa của nhóm hiện chữ `USB AUDIO`):
+
+```bash
+lsusb
+```
+
+**2. Pi có nhận đó là thiết bị phát âm thanh không.** Phải có một dòng `USB`. Nếu chỉ có `vc4-hdmi` là chưa nhận loa: rút ra cắm lại, đổi cổng USB khác, kiểm tra nguồn và công tắc của loa:
+
+```bash
+cat /proc/asound/cards
+```
+
+**3. Loa USB có đang là loa mặc định không.** Tìm mục `Sinks`: dòng có dấu `*` là loa đang dùng, số ở đầu dòng là số của loa. Nếu chỉ thấy `Dummy Output` thì quay lại bước 2:
+
+```bash
+wpctl status
+```
+
+Nếu dấu `*` nằm ở dòng khác, chọn loa USB (thay `57` bằng số của loa USB trên màn hình):
+
+```bash
+wpctl set-default 57
+```
+
+**4. Âm lượng.** Có chữ `[MUTED]` là đang bị tắt tiếng:
+
+```bash
+wpctl get-volume @DEFAULT_AUDIO_SINK@
+```
+
+Bật tiếng và đặt âm lượng 80%:
+
+```bash
+wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 && wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.8
+```
+
+**5. Phát thử.** Phải nghe giọng nói tiếng Anh từ loa ("Front Left", "Front Right"):
+
+```bash
+speaker-test -t wav -c 2 -l 1
+```
+
+Nghe được ở bước 5 mà máy đọc vẫn im: tắt máy đọc bằng `Ctrl+C` rồi chạy lại `bash deploy/run_pi.sh`, để chương trình nhận loa mới cắm.
+
+Loa đã cắm nhưng bước 3 vẫn không thấy: khởi động lại phần âm thanh của Pi, rồi làm lại từ bước 3:
+
+```bash
+systemctl --user restart wireplumber pipewire pipewire-pulse
+```
