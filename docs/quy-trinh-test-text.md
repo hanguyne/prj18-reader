@@ -3,6 +3,8 @@
 Dùng khi muốn kiểm tra **từng bước sau khi ảnh đã làm sạch**: OCR → thứ tự đọc → tách câu → giọng đọc, mà không cần loa của Pi.
 Đây là công cụ phát triển, không phải một phần của sản phẩm (sản phẩm vẫn đọc ra loa của Pi).
 
+Từ 29/12 Pi còn lưu `processed_out/<giờ>_spoken.txt`: chữ máy đã nói ra, theo đúng thứ tự. Với trang nằm ngang, `_clean.png` là một dải dài vì các cột đã được xếp nối tiếp.
+
 ## Quy trình một nhìn
 
 ```

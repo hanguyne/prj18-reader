@@ -1,85 +1,76 @@
 # Tiến độ dự án #18 – Camera-Based Reader
 
-**Cập nhật:** 28/12/2026 · **Hạn:** bản mềm báo cáo **22/12/2026**, bản in **24/12/2026**
+**Cập nhật:** 29/12/2026 · Repo: https://github.com/hanguyne/prj18-reader
 
-> **Đang làm giai đoạn 2** (đọc bảng, đọc mọi góc, giảm độ trễ): xem `docs/giai-doan-2.md`. Các bảng ở mục 1–3 dưới đây là của giai đoạn 1.
+Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ➖ bỏ
 
-Kế hoạch gốc: `CLAUDE.md` mục 1.5 · Repo: https://github.com/hanguyne/prj18-reader
+## 1. Tóm tắt hiện trạng
 
-Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thiết bị
+Sản phẩm theo đề #18 đã chạy trọn vẹn trên Raspberry Pi 5: bấm nút, chụp, đọc ra loa, không cần mạng. Từ 28/12 nhóm làm **giai đoạn 2 (nâng cấp)**: yêu cầu và tiến độ từng mục ở `docs/giai-doan-2.md`.
 
----
+**Số đo chính thức trên Pi**, 10 trang A4 in, đặt thẳng (chi tiết: `docs/nhan-xet-ket-qua.md`):
 
-## 1. Tiến độ 12 việc
+| | 23/12 (50 lần chụp) | 29/12 (60 lần chụp) |
+|---|---|---|
+| Đọc được, nhận đúng ngôn ngữ | 50/50 | 60/60 |
+| Ký tự sai (CER), tiếng Anh / tiếng Việt | 0,10 % / 0,29 % | 0,07 % / 0,14 % |
+| Bấm đến khi nghe, trung bình | 7,31 s | **4,04 s** |
+| Bấm đến khi nghe, chậm nhất | 8,28 s | 5,85 s |
+
+**Máy đọc được những gì**
+
+| Loại trang | Đã kiểm tra ở đâu |
+|---|---|
+| A4 dọc: 1, 2, 3 cột, tiếng Anh và tiếng Việt | Đo chính thức trên Pi |
+| Trang đặt ngược đầu, nằm ngang | Nhóm thử trên Pi, đọc được; chưa có số đo |
+| A5, A4 in ngang | Nhóm thử trên Pi, đọc được; chưa có số đo |
+| Sách mở 2 trang, mỗi trang nhiều cột | Nhóm thử trên Pi, đọc đúng thứ tự; chưa có số đo |
+| Bảng có kẻ dòng | 8 ảnh chụp (7 giả lập, 1 thật), đo trên laptop và máy thử; chưa có số đo chính thức trên Pi |
+| Danh sách, đáp án A B C D, mục lục, biểu mẫu, bảng không kẻ, hoá đơn, thực đơn, công văn, danh thiếp | Mới thử bằng trang vẽ trên máy thử |
+
+"Máy thử" là môi trường thử của Claude, không phải laptop của nhóm hay Pi.
+
+## 2. Tiến độ 12 việc (kế hoạch gốc, `CLAUDE.md` mục 1.5)
 
 | # | Việc | Loại | Trạng thái | Kết quả / bằng chứng | Còn thiếu |
 |---|---|---|---|---|---|
-| 1 | Repo Git + GitHub công khai | Bắt buộc | ✅ Xong 16/12 | github.com/hanguyne/prj18-reader | – |
-| 2 | Code theo thiết kế (laptop) | Bắt buộc | ✅ Xong 16/12 | `code/main.py`, `controller.py`: 4 nút, phiên, píp, lỗi 1–5. `tests/test_controller.py` 19/19 đạt; đã nghe thử bằng loa laptop | Lỗi 3 tắt cho tới khi có ngưỡng (việc 5) |
-| 3 | Sắp thứ tự đọc nhiều cột | Bắt buộc | ✅ Xong 16/12 | Tesseract mặc định: đúng thứ tự 100%, CER 0.70% (32 ảnh điện thoại, laptop). 5 trang khó (`tools/make_hard_pages.py`): 100% trên ảnh xuất thẳng | Chưa đo trên ảnh chụp 5 trang khó |
-| 4 | Lên Pi | Bắt buộc | 🔶 Đang làm | Phần mềm chạy trên Pi (`deploy/install.sh`, test 19/19 đạt, chụp và đọc bằng camera thật). Camera xoay 90° (`capture.rotate=90`, `docs/camera_setup.svg`). **20/12:** 4 nút (GPIO 17/27/22/23), LED trạng thái (GPIO24), đèn chiếu sáng qua MOSFET MKE-M06 (GPIO25, PWM) đã lắp và chạy trên Pi bằng `tools/hw_test.py`; sửa lỗi mở chip GPIO (`docs/nhat-ky-loi.md` E13, `code/gpio_chip.py`). **22/12:** đổi thành 5 nút, bỏ LED trạng thái (xem bảng thiết bị) | Chạy `main.py --set input=gpio` trên Pi; đèn chưa bật trong bước chụp; ⛔ loa riêng, giá đỡ |
-| 5 | Dataset camera thiết bị, ngưỡng ảnh mờ | Bắt buộc | ⬜ Chưa | – | ⛔ giá đỡ (cùng khoảng cách), LED |
-| 6 | Đánh giá khách quan trên Pi | Bắt buộc | 🔶 Đang làm | `eval/latency_report.py` (tự in sau `--bench`). Lần đo đầu (camera kê tạm, trang bị cắt mép): TTFA 13.2 s, OCR 9.0 s, bấm → píp 82 ms | 23/12: TTFA trung bình 7,37 s (vi_p07) và 7,79 s (en_p01), 10 lần mỗi trang; còn đo CER trên ảnh thiết bị |
-| 7 | Mô hình hoá UML + SystemC | Bắt buộc | 🔶 Đang làm | SystemC: `modeling/systemc/`, đã so với số đo trên Pi. UML: `modeling/uml/sequence.puml` | UML: use case, component, state machine, deployment |
-| 8 | Đánh giá chủ quan (SUS, MOS) | Nhóm tự đặt | ⬜ Chưa | – | ⛔ thiết bị hoàn chỉnh |
-| 9 | Tính năng thêm (tự khởi động → tiếng Việt → đọc mọi góc) | Nhóm tự đặt | 🟡 Đang làm | Tiếng Việt: nhận ngôn ngữ đúng 103/103 ảnh, CER vi 1,72% (đã loại 8 ảnh đọc kém, xem nhật ký E12); chưa đo trên Pi | 18/12 |
-| 10 | Báo cáo cuối kỳ, trang web dự án, README | Bắt buộc | 🔶 Đang làm | `README.md`, `docs/nhan-xet-ket-qua.md` | Báo cáo, trang web |
-| 11 | Slide, tập demo, chạy thử trên máy mỗi người | Bắt buộc | ⬜ Chưa đến lượt | – | ⛔ thiết bị hoàn chỉnh (video demo) |
-| 12 | In và nộp bản cứng | Bắt buộc | ⬜ Chưa đến lượt | – | Hạn 24/12 |
+| 1 | Repo Git + GitHub công khai | Bắt buộc | ✅ | github.com/hanguyne/prj18-reader | – |
+| 2 | Code theo thiết kế: 5 nút, phiên, píp, bảng lỗi | Bắt buộc | ✅ | `code/controller.py`, `tests/test_controller.py` | Lỗi 3 "Ảnh bị mờ" đang tắt (`capture.blur_threshold: 0`) vì chưa chọn ngưỡng |
+| 3 | Sắp thứ tự đọc nhiều cột | Bắt buộc | ✅ | `code/layout.py`; trang 2 và 3 cột đã đo trên Pi | – |
+| 4 | Lên Pi: camera, nút, đèn, loa | Bắt buộc | ✅ | Chạy bằng `bash deploy/run_pi.sh`; camera cố định ở độ cao hiện tại (chốt 29/12) | – |
+| 5 | Ảnh chụp bằng camera thiết bị; ngưỡng ảnh mờ | Bắt buộc | 🔶 | 110 lần chụp có đáp án trong hai lần đo chính thức | Ngưỡng ảnh mờ; trang nghiêng; đèn bật / tắt |
+| 6 | Đánh giá khách quan trên Pi | Bắt buộc | ✅ | `eval/results/pi_20261223/`, `eval/results/pi_20261229/` | – |
+| 7 | Mô hình hoá UML + SystemC | Bắt buộc | 🔶 | SystemC khớp số đo 23/12 (lệch trung bình 0,19 s); trong repo có `modeling/uml/sequence.puml` | SystemC chưa theo cách "nói sớm" từ 29/12; trong repo chưa có file nguồn các sơ đồ UML khác |
+| 8 | Đánh giá chủ quan (SUS, MOS) | Nhóm tự đặt | ⬜ | – | Chưa có số liệu trong repo |
+| 9 | Tính năng thêm | Nhóm tự đặt | 🔶 | Tiếng Việt và tự nhận ngôn ngữ: xong. Đọc bảng, mọi hướng đặt trang, nhiều loại giấy, giảm độ trễ: `docs/giai-doan-2.md` | ➖ Tự khởi động: bỏ 28/12 |
+| 10 | Báo cáo cuối kỳ, README | Bắt buộc | ✅ | Báo cáo chốt bản cuối 24/12, **không sửa nữa**; README cập nhật 29/12 | – |
+| 11 | Bảo vệ: demo, chạy code trên máy mỗi người | Bắt buộc | – | Nhóm tự cập nhật | – |
+| 12 | In và nộp bản cứng | Bắt buộc | – | Nhóm tự cập nhật | – |
+
+## 3. Thiết bị
+
+| Thiết bị | Ghi chú |
+|---|---|
+| Raspberry Pi 5 + SSD | `ssh nam@100.106.20.126`, Python 3.11, Tesseract 5.3.0 |
+| Camera Module 3 Wide (bản thường) | Cố định; khung hình rộng khoảng 28,7 cm ở mặt bàn (ước tính từ ảnh 24/12) |
+| 5 nút | GPIO 17 CHỤP, 27 TẠM DỪNG, 22 LÙI 10 S, 23 TỐC ĐỘ, 24 ĐỌC LẠI |
+| Đèn LED + MOSFET MKE-M06 | GPIO25, chỉ sáng lúc chụp |
+| Loa USB | Kiểm tra: `docs/huong-dan-chay.md` mục 10 |
+
+## 4. Việc còn lại, theo thứ tự đề xuất
+
+| # | Việc | Ai làm | Xong khi |
+|---|---|---|---|
+| 1 | Chụp giấy thật mỗi loại ít nhất 1 tờ (bảng, hoá đơn, tờ thuốc, công văn, thực đơn...) | Nhóm chụp, Claude xem và sửa | `giai-doan-2.md` A5, A8, E7 |
+| 2 | Đo CER và độ trễ cho trang ngược đầu, A5, A4 in ngang, sách mở | Nhóm | `giai-doan-2.md` B7, E8 |
+| 3 | Cập nhật mô hình SystemC theo cách nói sớm | Claude | `giai-doan-2.md` D6 |
+| 4 | Chọn ngưỡng ảnh mờ, bật lỗi 3 | Nhóm chụp ảnh mờ, Claude chọn ngưỡng | Có số đo độ nét của ảnh nét và ảnh mờ |
+| 5 | Chữ trắng trong mảng nền đen sát mép giấy | Claude | `giai-doan-2.md` E6 |
+| 6 | SUS, MOS với người dùng thử | Nhóm | Có điểm SUS, MOS |
 
 ---
 
-## 2. Thiết bị
-
-| Thiết bị | Tình trạng | Ghi chú |
-|---|---|---|
-| Raspberry Pi 5 + SSD, SSH | ✅ Có | `ssh nam@<IP>`, Python 3.11, Tesseract 5.3.0 |
-| Camera Module 3 Wide (bản thường) | ✅ Có | Gắn xoay 90°, chụp được |
-| Tai nghe Bluetooth | ✅ Có (tạm) | Dùng tạm để nghe; sẽ thay bằng loa riêng |
-| Loa riêng | ✅ Có | Loa USB, dùng từ 22/12 |
-| 5 nút nhấn + dây dupont + breadboard | ✅ Đã lắp (22/12: thêm nút thứ 5) | GPIO 17 (CHỤP), 27 (TẠM DỪNG), 22 (LÙI 10 S), 23 (TỐC ĐỘ), 24 (ĐỌC LẠI) + GND (dùng pull-up nội). 4 nút đầu chạy đúng trên Pi ngày 20/12; bộ 5 nút chưa chạy lại trên Pi |
-| LED trạng thái (xanh) | ➖ Bỏ (22/12) | Từng ở GPIO24 (chạy đúng 20/12); GPIO24 giờ là nút ĐỌC LẠI |
-| LED trắng + MOSFET (hoặc đèn LED USB) | ✅ Đã lắp (20/12) | Module MOSFET MKE-M06, chân S = GPIO25 (`gpio.light`), chỉnh độ sáng bằng PWM (thử 3 mức 0.25/0.5/1.0 đạt). Thiết kế có LED nên không có lỗi "Ảnh quá tối"; chưa nối vào bước chụp |
-| Giá đỡ camera khoảng 25 cm | ⛔ Chưa có | Đang kê tạm bằng chồng sách |
-
----
-
-## 3. Việc tiếp theo
-
-**Hiện thiếu thiết bị:** giá đỡ, loa riêng (5 nút và đèn đã lắp). Bảng 3A là những việc **làm được ngay** với thiết bị đang có; bảng 3B là những việc **phải chờ thiết bị**. Khi có thêm thiết bị thì cập nhật hai bảng này.
-
-### 3A. Làm được ngay (không cần thiết bị mới)
-
-| # | Việc | Thuộc việc | Làm ở đâu | Xong khi | Hạn đề xuất | Trạng thái |
-|---|---|---|---|---|---|---|
-| A1 | Đo lại TTFA với camera xoay 90°, so sánh 2 cấu hình: hiện tại và `preprocess.long_side=2200` + `textproc.first_chunk=80` | 6 | Pi | Có 2 bảng đánh giá để so sánh | 17/12 | ⬜ |
-| A2 | Tối ưu độ trễ theo số đo (kích thước ảnh, câu đầu ngắn, số luồng Tesseract, tessdata fast, lấy nét) | 6 | Laptop + Pi | Có bảng trước/sau và nhận xét | 17–18/12 | ⬜ |
-| A3 | Nghe thật trên Pi bằng tai nghe Bluetooth: kiểm tra píp, đọc, tạm dừng; đo bấm → píp và tạm dừng → tắt tiếng | 4, 6 | Pi | Có số `t_beep_ms`, `t_pause_ms` với âm thanh thật | 17/12 | ⬜ |
-| A4 | Quyết định và code: mở rộng lỗi 2 cho trường hợp trang bị cắt mép | 2 (1.4a) | Laptop | Thiết kế chốt trong `CLAUDE.md`; test đạt | 17/12 | ⬜ chờ quyết định |
-| A5 | Mô hình hoá: UML use case, component, state machine (4 nút), deployment; SystemC (sửa từ code mẫu tuần 6) | 7 | Laptop | Có sơ đồ và mô phỏng chạy được | 17–18/12 | ⬜ |
-| A6 | Viết sẵn code nút GPIO (`input_gpio.py`) và LED (`led.py`) theo thiết kế 4 nút, test bằng chân GPIO giả lập | 4 | Laptop | Test đạt; chỉ chờ lắp phần cứng | 18/12 | 🔶 `input_gpio.py` + `gpio_chip.py`: `tests/test_gpio.py` 16/16 đạt (laptop, 20/12); chưa có code đèn trong sản phẩm |
-| A7 | Tự khởi động khi cấp nguồn (`deploy/reader.service`) | 9 | Pi | Cắm điện là chương trình tự chạy | 18/12 | ⬜ |
-| A8 | Chụp tạm 5 trang khó bằng camera Pi (kê tạm), đo thứ tự đọc bằng `eval/compare_layout.py` | 3 | Pi | Có số trên ảnh chụp thật | 18/12 | ⬜ |
-| A9 | README, khung báo cáo cuối kỳ (3 trang đầu theo yêu cầu), trang web dự án | 10 | Laptop | Có bản nháp | 18–20/12 | ⬜ |
-
-### 3B. Chờ thiết bị
-
-| # | Việc | Thuộc việc | Cần thiết bị | Xong khi | Trạng thái |
-|---|---|---|---|---|---|
-| B1 | Lắp 5 nút, chạy với `input: gpio` | 4 | 5 nút + dây + breadboard | Bấm nút trên thiết bị là nghe đọc | 🔶 Nút đã lắp, chạy đúng (`tools/hw_test.py`, 20/12); chạy được trong chương trình chính trên Pi (22/12): `bash deploy/run_pi.sh` |
-| B2 | Lắp LED, bật khi chụp | 4 | LED + MOSFET (hoặc đèn USB) | Ảnh chụp đều sáng | 🔶 Đèn đã lắp, chỉnh được độ sáng (20/12); đã có code bật đèn khi chụp (`code/led.py`, 22/12, đèn sáng khi chụp trên Pi); còn chụp thêm nhiều trang để xác nhận `led.settle_s: 2` |
-| B3 | Giá đỡ cố định khoảng 25 cm, đánh dấu chỗ đặt giấy | 4 | Giá đỡ | Mọi ảnh chụp cùng khoảng cách, thấy trọn trang | ⛔ |
-| B4 | Chụp dataset camera thiết bị (mọi góc cùng khoảng cách, LED bật/tắt); chọn ngưỡng ảnh mờ, bật lỗi 3 | 5 | Giá đỡ + LED | Đủ ảnh; có ngưỡng độ nét | ⛔ |
-| B5 | Đánh giá khách quan chính thức (CER, TTFA, thứ tự đọc) trên dataset thiết bị | 6 | Như B4 | Đủ số cho bảng chỉ số (`CLAUDE.md` 1.4b1) | ⛔ |
-| B6 | Thay tai nghe Bluetooth bằng loa riêng | 4 | Loa | Nghe rõ, đo lại bấm → píp | ⛔ |
-| B7 | Đánh giá chủ quan: SUS (5 người bịt mắt), MOS | 8 | Thiết bị hoàn chỉnh | Có điểm SUS, MOS | ⛔ |
-| B8 | Quay video demo | 11 | Thiết bị hoàn chỉnh | Có video | ⛔ |
-
-**Mốc cần giữ:** linh kiện có muộn nhất **18/12** để kịp chụp dataset và đo chính thức trước **20/12**, còn 21–22/12 để hoàn thiện báo cáo.
-
----
-
-## 4. Lịch sử cập nhật
+## 5. Lịch sử cập nhật
 
 | Ngày | Thay đổi |
 |---|---|
@@ -122,3 +113,4 @@ Ký hiệu: ✅ xong · 🔶 đang làm · ⬜ chưa làm · ⛔ đang chờ thi
 | 29/12 | **Đo chính thức sau khi giảm độ trễ** (Pi, 60 lần chụp): bấm đến khi nghe trung bình 4,04 s, chậm nhất 5,85 s; CER Anh 0,07 %, Việt 0,14 %. Trên 9 trang chung với lần 23/12: 7,21 → 4,06 s. Bộ trang đo đổi `vi_p01` thành `vi_p03` |
 | 29/12 | **A5 và A4 in ngang** (giai đoạn 2, E10): nói sớm cả với trang ngang và trang nằm nghiêng 90°; `orient.lines_across()`; phần đầu trang không còn bị loại nhầm khi đường cắt đi qua giữa một dòng. A4 in ngang phải đặt tờ giấy dọc vì khung hình không đủ rộng. Chưa chạy trên Pi |
 | 29/12 | **Sách mở 2 trang nhiều cột** (giai đoạn 2, E12; lỗi E24): cắt cột trên ảnh trước khi OCR (`layout.unroll()`), bảng có tiêu đề nền đậm và bảng trên giấy cong. Thêm test trong `tests/test_layout.py`. Chưa chạy trên Pi |
+| 29/12 | **Tổng hợp tài liệu:** viết lại mục 1–4 của file này theo hiện trạng; cập nhật `giai-doan-2.md`, `spec.md`, `nhan-xet-ket-qua.md`, `huong-dan-chay.md`, `nhat-ky-loi.md`, `roadmap.md`, `README.md`, `CLAUDE.md`. Nhóm thử trên Pi: A5, A4 in ngang và sách mở 2 trang đều đọc ổn |

@@ -8,11 +8,13 @@ Hướng dẫn cho Claude khi làm việc trong thư mục này. Đọc file nà
 **Đề #18 – Camera-Based Reader for the Visually Impaired**, môn Multimedia Embedded Systems (Hệ thống nhúng đa phương tiện), HUST, học kỳ 20261.
 Nhóm: **Nguyễn Thị Thu Hà (20233848)**, **Bùi Thanh Thảo (20233876)**.
 
-Máy đọc trang in cho người khiếm thị: đặt trang dưới camera, bấm nút, nghe đọc to. Mọi xử lý chạy ngay trên thiết bị (Raspberry Pi 5 của nhóm). Thiết bị có **đèn LED chiếu sáng**. Camera: **Raspberry Pi Camera Module 3 Wide, bản thường (có lọc hồng ngoại, không phải NoIR)** (12 MP, tự lấy nét, góc nhìn 120° chéo, 102° × 67°); đã cắm vào Pi và chụp thử được. Khoảng cách camera → trang hiện đo tạm **20–25 cm**. Với camera này, tờ A4 nghiêng 20° cần cách ít nhất khoảng 23 cm mới thấy trọn trang, nên đề xuất cố định giá đỡ ở khoảng **25 cm** (khoảng 190 DPI trên trang). Cần chụp thử trên thiết bị để chốt.
+Máy đọc trang in cho người khiếm thị: đặt trang dưới camera, bấm nút, nghe đọc to. Mọi xử lý chạy ngay trên thiết bị (Raspberry Pi 5 của nhóm). Thiết bị có **đèn LED chiếu sáng**. Camera: **Raspberry Pi Camera Module 3 Wide, bản thường (có lọc hồng ngoại, không phải NoIR)** (12 MP, tự lấy nét, góc nhìn 120° chéo, 102° × 67°); đã cắm vào Pi và chụp thử được. **Camera đã cố định ở độ cao hiện tại** (chốt 29/12, không đổi nữa): khung hình rộng khoảng 28,7 cm, nên tờ A4 phải đặt dọc.
 
 Pipeline:
 
-**Bấm nút → chụp ảnh trang → làm sạch ảnh (WP1) → nhận dạng chữ (WP2) → sắp thứ tự đọc, tách câu (WP2) → đọc to từng câu (WP3) → loa**
+**Bấm nút → chụp ảnh trang → tìm trang, xoay đúng chiều, làm sạch ảnh (WP1) → nhận dạng chữ (WP2) → sắp thứ tự đọc, tách câu (WP2) → đọc to từng câu (WP3) → loa**
+
+Từ 29/12 máy **nói sớm**: nhận chữ 35% đầu trang rồi nói ngay, nhận chữ cả trang trong lúc loa đang nói.
 
 Mỗi bước là một module riêng trong `code/`.
 
@@ -113,14 +115,16 @@ Không đặt mức phải đạt (quyết định 23/12/2026): đo khi chạy t
 
 1. ~~Tự khởi động khi cấp nguồn~~: **bỏ khỏi yêu cầu ngày 28/12**. Code còn trong `deploy/autostart.sh`, mặc định không bật (`docs/giai-doan-2.md` mục C).
 2. **Tiếng Việt, tự nhận diện ngôn ngữ theo từng trang** (không cần nút đổi ngôn ngữ): trang tiếng nào đọc bằng giọng tiếng đó. OCR với `vie+eng`, đoán ngôn ngữ theo tỉ lệ từ có chữ/dấu riêng của tiếng Việt (ngưỡng chọn bằng số đo trên dataset), nạp sẵn cả hai giọng Piper. Mỗi trang một ngôn ngữ. Cần đo so sánh: OCR 1 lần bằng `vie+eng` với OCR 2 lần (đoán ngôn ngữ rồi OCR lại bằng đúng ngôn ngữ) về CER và TTFA. Câu báo lỗi vẫn luôn bằng tiếng Việt.
-   - **Thiết kế (18/12):** `language: auto` trong `config.yaml` (`en` hoặc `vi` = cố định, không đoán, như trước). `lang_detect.mode: one_pass` (OCR một lần bằng `vie+eng`, đoán ngôn ngữ từ chính văn bản đó) hoặc `two_pass` (đoán xong OCR lại bằng đúng ngôn ngữ). Đoán bằng `code/langid.py`: **tỉ lệ từ có chữ/dấu riêng của tiếng Việt** (ă â ê ô ơ ư đ và năm dấu thanh) trên tổng số từ; từ `vi_threshold` trở lên là tiếng Việt. Ít hơn `min_words` từ thì không chắc chắn và dùng `lang_detect.default`. Không chắc chắn không phải lỗi mới. Controller nạp sẵn cả hai giọng Piper, mỗi phiên chọn giọng theo ngôn ngữ đoán được (`Player.load(..., tts=)`). Đo bằng `eval/eval_langid.py` (độ đúng của việc đoán, CER và thời gian OCR của từng chế độ, ngưỡng); `tests/test_langid.py` kiểm tra logic. `vi_threshold` hiện là **giá trị tạm**, chọn lại bằng số đo trên dataset.
-3. **Đọc được trang đặt quay ở mọi góc (0–360°).** Đề chỉ yêu cầu deskew, nên đây là phần mở rộng. Cần: thêm bước nhận biết chiều chữ bằng Tesseract OSD (0/90/180/270°) giữa bước làm sạch ảnh và OCR; mở rộng deskew lên ±45°; sắp 4 góc trang theo hướng quanh tâm thay vì theo tổng x + y; chụp thêm ảnh quay 90/180/270° và vài góc lẻ để đo. OSD không chắc chắn thì giữ 0° và chạy tiếp (không có lỗi mới; trang không chữ vẫn rơi vào Lỗi 4). Phải đo lại TTFA vì OSD làm tăng thời gian. **Cập nhật 28/12:** nắn trang hiện đã chạy ở mọi góc (thử bằng ảnh xoay), chỉ còn phải nhận chiều 90/180/270°; OSD phải dùng ảnh nguyên cỡ; camera cần nâng lên khoảng 29–30 cm để trang đặt chéo không bị cắt góc (`docs/giai-doan-2.md` mục B). **Đã có code (28/12):** `code/orient.py`, `pipeline.read_upright()`.
+   - **Thiết kế (18/12):** `language: auto` trong `config.yaml` (`en` hoặc `vi` = cố định, không đoán, như trước). `lang_detect.mode: one_pass` (OCR một lần bằng `vie+eng`, đoán ngôn ngữ từ chính văn bản đó) hoặc `two_pass` (đoán xong OCR lại bằng đúng ngôn ngữ). Đoán bằng `code/langid.py`: **tỉ lệ từ có chữ/dấu riêng của tiếng Việt** (ă â ê ô ơ ư đ và năm dấu thanh) trên tổng số từ; từ `vi_threshold` trở lên là tiếng Việt. Ít hơn `min_words` từ thì không chắc chắn và dùng `lang_detect.default`. Không chắc chắn không phải lỗi mới. Controller nạp sẵn cả hai giọng Piper, mỗi phiên chọn giọng theo ngôn ngữ đoán được (`Player.load(..., tts=)`). Đo bằng `eval/eval_langid.py` (độ đúng của việc đoán, CER và thời gian OCR của từng chế độ, ngưỡng); `tests/test_langid.py` kiểm tra logic. `vi_threshold: 0.15`, chọn bằng số đo trên 103 ảnh (18/12). Từ 29/12, khi nói sớm được, ngôn ngữ đoán từ phần đầu trang và phần còn lại OCR bằng đúng ngôn ngữ đó.
+3. **Đọc được trang đặt xuôi, ngược, nằm ngang, hơi chéo** (trước 29/12: mọi góc 0–360°). Đã có và nhóm đã thử trên Pi: `code/orient.py`, `pipeline.read_upright()`. Không chắc chắn thì giữ nguyên chiều và chạy tiếp (không có lỗi mới). Chi tiết: `docs/giai-doan-2.md` mục B.
 
 4. **Đọc bảng có đường kẻ theo từng ô** (thêm 22/12; mở rộng của WP2). Trước đây bảng bị đọc theo dòng ảnh, chữ hai ô cạnh nhau trộn vào nhau và đường kẻ bị đọc thành `|` (`docs/nhat-ky-loi.md` E15).
-   - **Thiết kế (22/12):** `code/layout.py` phần 4, bật/tắt bằng `table.enabled` trong `config.yaml`. Tìm đường kẻ ngang/dọc bằng phép mở hình thái (đường kẻ dài và mảnh, chữ thì ngắn); một nhóm đường kẻ là bảng khi có ≥ 2 hàng, số ô mỗi hàng đều đặn (≥ 2) và trong ô là giấy sáng; hàng = giữa hai đường kẻ ngang, ô = giữa các đường kẻ dọc cắt qua hàng đó (ô gộp trong một hàng vẫn đúng). Xoá đường kẻ rồi OCR **một lần** cả trang (`image_to_data`), gán từng từ vào ô theo tâm của từ; chữ ngoài bảng giữ thứ tự cũ (Tesseract hoặc `layout.py`), xếp trước/giữa/sau các bảng theo chiều dọc.
+   - **Thiết kế (22/12):** `code/layout.py` phần 4, bật/tắt bằng `table.enabled` trong `config.yaml`. Tìm đường kẻ ngang/dọc bằng phép mở hình thái (đường kẻ dài và mảnh, chữ thì ngắn); một nhóm đường kẻ là bảng khi có ≥ 2 hàng, số ô mỗi hàng đều đặn (≥ 2) và trong ô là giấy sáng; hàng = giữa hai đường kẻ ngang, ô = giữa các đường kẻ dọc cắt qua hàng đó (ô gộp trong một hàng vẫn đúng). Xoá đường kẻ, OCR riêng vùng bảng (`table.psm: 6`, từ 28/12), gán từng từ vào ô theo tâm của từ; chữ ngoài bảng giữ thứ tự cũ (Tesseract hoặc `layout.py`), xếp trước/giữa/sau các bảng theo chiều dọc.
    - **Cách đọc** (`table.style`): `header` (mặc định) đọc hàng tiêu đề một lần, rồi mỗi hàng đọc ô đầu, sau đó "tên cột: nội dung ô" ("Network type. IPTV: Managed network. OTT: Public Internet."); hàng gộp nằm trên hàng tiêu đề được đọc trước. `cells` chỉ đọc lần lượt các ô.
-   - **Trang không có bảng đọc y hệt trước** (không có lỗi mới). Bảng không kẻ dòng chưa hỗ trợ: vẫn đọc theo dòng như cũ.
+   - **Trang không có bảng đọc y hệt trước** (không có lỗi mới). Bảng không kẻ dòng, hoá đơn, thực đơn: `layout.py` phần 3 (từ 28/12).
    - **Đo:** `tools/make_table_pages.py` tạo 7 trang bảng có đáp án (bản sạch và bản giả ảnh chụp) trong `dataset/tables/`; `eval/eval_tables.py` so bật/tắt (tỉ lệ ô đọc nguyên vẹn, thứ tự, số `|`, thời gian); `tests/test_table.py` kiểm tra logic.
+
+5. **Nhiều loại giấy và kiểu trình bày** (từ 28/12): danh sách, đáp án, mục lục, biểu mẫu, bảng không kẻ, công văn, khổ khác A4, A5, A4 in ngang, sách mở 2 trang nhiều cột. Nhóm ưu tiên **đa dạng loại giấy** hơn là tối ưu cho một loại. Danh sách và mức kiểm tra: `docs/giai-doan-2.md` mục E.
 
 Không có mục innovation riêng: trong báo cáo, trình bày mục 2 (tự nhận diện ngôn ngữ), mục 3 (đọc mọi góc) và/hoặc mục 4 (đọc bảng theo ô) làm tính năng innovation.
 
@@ -165,12 +169,12 @@ prj18-reader/                  ← repo GitHub, cũng là thư mục duy nhất 
 ├── deploy/                    # install.sh (cài), run_pi.sh (chạy, đo), autostart.sh + reader.service (cắm điện là chạy), eval_pi.sh (tính kết quả đo)
 ├── tests/                     # test_*.py: kiểm tra tự động, không cần phần cứng
 ├── eval/                      # eval_device.py (CER + độ trễ trên thiết bị), latency_report.py, eval_accuracy.py,
-│   │                          # eval_langid, eval_tables, reading_order, summarize, compare_*.py (so trước/sau)
-│   └── results/               # README.md; pi_20261223/ (chính thức, trên Pi); laptop/ (thử nghiệm trên laptop)
+│   │                          # eval_langid, eval_tables, eval_layouts (20 kiểu trang), reading_order, summarize, compare_*.py (so trước/sau)
+│   └── results/               # README.md; pi_20261223/, pi_20261229/ (chính thức, trên Pi); laptop/ (thử nghiệm trên laptop)
 ├── modeling/                  # uml/ (PlantUML), systemc/ (pipeline.cpp, compare.py, compare_summary.md)
 ├── tools/                     # make_*_pages.py (trang in), build_metadata, rename_photos, hw_test (nút, đèn),
 │                              # show_latest.sh, show_steps.py (ghép 3 ảnh), pull_latest.sh, preprocess_photo,
-│                              # read_processed, tts_bench, tts_check, tts_text_check, progress
+│                              # read_processed, bench_head (đo OCR đầu trang), tts_bench, tts_check, tts_text_check, progress
 ├── docs/                      # spec, roadmap, giai-doan-2, tien-do, cong-viec-con-lai, nhat-ky-loi, nhan-xet-ket-qua,
 │                              # huong-dan-chay (các lệnh thường dùng), quy-trinh-test-text, *.svg
 ├── dataset/                   # source_*.txt, ground_truth/, *.csv, tables/*.json (ảnh, PDF không lên GitHub)
@@ -189,7 +193,7 @@ prj18-reader/                  ← repo GitHub, cũng là thư mục duy nhất 
 | `requirements.txt` | Danh sách thư viện Python cần cài vào `.venv` (`pip install -r requirements.txt`) | Có |
 | `config.yaml` | Mọi tham số chương trình đọc khi chạy: nguồn ảnh, kiểu nút, giọng, tốc độ, các bước tiền xử lý, chân GPIO | Có |
 | `captures/` | Bản lưu mọi ảnh chụp từ camera thật (tên `YYYY-MM-DD_HH-MM-SS.jpg`), để kéo về laptop: chỉ ảnh mới nhất `bash tools/pull_latest.sh` (N ảnh: `bash tools/pull_latest.sh N`); tất cả ảnh chưa có: `rsync -av nam@100.106.20.126:~/prj18-reader/captures/ captures/` | Không |
-| `processed_out/` | Ảnh đã qua xử lý (`*_page.png` trang đã cắt, `*_clean.png` ảnh đưa cho OCR) do Pi lưu khi `debug.processed_dir` bật; laptop kéo về và đọc ra loa bằng `python tools/read_processed.py` (xem `docs/quy-trinh-test-text.md`) | Không |
+| `processed_out/` | Ảnh đã qua xử lý (`*_page.png` trang đã cắt, `*_clean.png` ảnh đưa cho OCR, `*_spoken.txt` chữ đã nói) do Pi lưu khi `debug.processed_dir` bật; laptop kéo về và đọc ra loa bằng `python tools/read_processed.py` (xem `docs/quy-trinh-test-text.md`) | Không |
 | `show/` | Ảnh ghép 3 bước (ảnh gốc, `_page`, `_clean`) để trình bày, tạo trên laptop bằng `python tools/show_steps.py` | Không |
 | `code/` | Code sản phẩm: chụp, làm sạch ảnh, OCR, tách câu, đọc to, xử lý nút. Chạy cả laptop lẫn Pi | Có |
 | `deploy/` | Cài sản phẩm lên Pi: script cài đặt, service tự khởi động | Có |
@@ -232,7 +236,9 @@ Quy ước:
 - **Code chỉ sửa ở bản ngoài** (`code/`, `tests/`, `eval/`, `tools/`, `modeling/`, `deploy/`, `config.yaml`). Không chép code vào `weeks/`.
 - **Không sửa `weeks/week1`, `weeks/week2`, `weeks/guides`** (bản lưu). Thư mục của tuần hiện tại trong `weeks/` chỉ chứa báo cáo tuần, ghi chú và kết quả thử nghiệm nháp.
 - **Git:** commit thường xuyên; cuối mỗi tuần đánh tag `weekN`; bản nộp cuối kỳ tag `v1.0`.
-- Mỗi bước pipeline là **một hàm riêng** (`code/pipeline.py`): `find_page()` → `sharpness()` → `clean_page()` → `read_upright()` (xoay trang về đúng chiều nếu cần, `orient.py`) → `read_text()` (OCR + thứ tự đọc; mặc định Tesseract tự sắp, `layout.method: xycut` dùng `layout.py`) → `to_sentences()`. `controller.py` chạy từng bước, kiểm tra lỗi theo bảng ở mục 1.4a và dừng/tạm dừng giữa hai bước. Nút được xử lý ở `Controller.handle()`.
+- Mỗi bước pipeline là **một hàm riêng** (`code/pipeline.py`): `find_page()` → `sharpness()` → `clean_page()` (trang nằm ngang: xếp các cột thành một cột dài) → `read_head()` (nói sớm; không được thì `read_upright()`) → `read_text()` (OCR + thứ tự đọc) → `to_sentences()`. `controller.py` chạy từng bước, xoay trang 90° trước khi làm sạch nếu chữ chạy dọc, kiểm tra lỗi theo bảng ở mục 1.4a và dừng/tạm dừng giữa hai bước. Nút được xử lý ở `Controller.handle()`.
+- **Thứ tự đọc nằm hết trong `code/layout.py`** (6 phần, bảng tóm tắt ở đầu file).
+- **Không để tổng số luồng nhiều hơn số lõi CPU** khi chạy Tesseract cạnh việc khác (`ocr.spare_cores()`, E23). Không gửi ảnh cho Tesseract bằng `communicate(input=...)` có timeout (E22). Thử code bằng cả **Python 3.11** (bản trên Pi).
 - **Bộ tìm trang** (`preprocess.py`) chọn bằng `preprocess.page_finder` trong `config.yaml`: `v3` (= `v2` + sửa góc trang tìm lệch, đang thử từ 23/12/2026, E16), `v2` (đang thử từ 18/12/2026) hoặc `v1` (bản cũ, giữ nguyên để quay lại). Sau mỗi thay đổi ở `preprocess.py`: chạy `python tests/test_page_finder.py` (phải ra ALL PASS); đo trước/sau trên ảnh thật bằng `python eval/compare_page_finder.py`.
 - **Bước `shear`** (`preprocess.py`, sau `deskew`; đang thử từ 18/12/2026): kéo thẳng chữ nghiêng không đều (góc đổi theo chiều cao trang). Tự đo góc 8 dải ngang, không dùng Tesseract; chỉ sửa khi đo đáng tin và góc đổi ≥ 0,3°, nếu không thì giữ ảnh nguyên (không có lỗi mới). Bật/tắt bằng cách thêm/bỏ `shear` trong `preprocess.steps`. Sau mỗi thay đổi ở đây: chạy `python tests/test_shear.py` (ALL PASS) và đo bằng `python eval/compare_shear.py`. Lý do, số đo, tiêu chí giữ/bỏ: `docs/nhat-ky-loi.md` (E9, mục 8).
 - **Đọc bảng** (`code/layout.py` phần 4, gọi từ `ocr.page_text()` khi `table.enabled: true`; từ 22/12/2026): trang không có bảng phải cho đúng chữ như khi tắt. Sau mỗi thay đổi ở `layout.py` hoặc `ocr.py`: chạy `python tests/test_table.py` (ALL PASS) và đo bằng `python eval/eval_tables.py`. Thiết kế: mục 1.4c, việc 4; lý do và số đo: `docs/nhat-ky-loi.md` (E15, mục 14).
@@ -273,10 +279,15 @@ Quy ước:
 
 **Bảng tiến độ 12 việc, danh sách thiết bị và việc tiếp theo: `docs/tien-do.md`** (nguồn chính; cập nhật ở đó mỗi khi xong một việc, có thêm thiết bị hoặc đổi kế hoạch, và ghi vào mục "Lịch sử cập nhật" của file đó).
 
+Tóm tắt (29/12/2026):
+- Sản phẩm theo đề đã chạy trọn vẹn trên Pi. Cách chạy chính thức: **Pi làm hết**; laptop chỉ để sửa code và thử nhanh.
+- **Đang làm giai đoạn 2** (từ 28/12/2026): `docs/giai-doan-2.md`. Việc tiếp theo: chụp giấy thật nhiều loại, đo trên Pi, cập nhật SystemC.
+- **Số đo chính thức mới nhất** (Pi, 29/12, 60 lần chụp A4 đặt thẳng): CER Anh 0,07%, Việt 0,14%; bấm đến khi nghe trung bình 4,04 s, chậm nhất 5,85 s. Chi tiết: `docs/nhan-xet-ket-qua.md`.
+- **Báo cáo cuối kỳ đã chốt bản cuối (24/12), không sửa.**
+
 Ghi chú:
 - **Laptop là bản mới nhất** (code sửa trên laptop, Pi chỉ `git pull`).
-- **Bộ tìm trang v2 (đang thử từ 18/12/2026):** lỗi 2 mở rộng thành "không tìm được khung trang hoặc khung không giống trang A4" (tỉ lệ cạnh 0,707 ±15%, mỗi góc 90° ±15°); trang được chiếm từ 10% khung (v1: 25%); thêm Otsu 2 tầng làm đường dự phòng khi đường của v1 không ra khung hợp lệ. Bản cũ giữ nguyên: đặt `preprocess.page_finder: v1` trong `config.yaml` để quay lại. Lý do, số đo và tiêu chí giữ/bỏ v2: `docs/nhat-ky-loi.md` (E2, E5, mục 7).
-- **Chờ quyết định:** trang bị cắt mép (khung trang chạm mép ảnh) và trang sai chiều (khi chưa đặt `capture.rotate`) vẫn có thể ra chữ rác mà không báo lỗi; có mở rộng lỗi 2 cho hai trường hợp này không?
-- **Số đo hiện có** (laptop, ảnh điện thoại): CER tiếng Anh khoảng 0.7% với cấu hình hiện tại, không nhị phân hoá (bật nhị phân hoá làm CER tăng lên khoảng 30%); TTFA khoảng 2.3 s.
-- **Dataset điện thoại:** trang thẳng chụp ở 20–25 cm, trang nghiêng ở 30–35 cm, nên ảnh hưởng của góc nghiêng và của khoảng cách đang bị trộn. Báo cáo phải ghi rõ; dataset camera thiết bị phải chụp mọi góc ở cùng một khoảng cách.
-- **Đang làm giai đoạn 2** (từ 28/12/2026): `docs/giai-doan-2.md`.
+- **Bộ tìm trang:** đang dùng `v3`; đặt `preprocess.page_finder: v1` hoặc `v2` để quay lại bản cũ. Lý do, số đo: `docs/nhat-ky-loi.md` (E2, E5, E16, mục 7).
+- **Lỗi 3 "Ảnh bị mờ" đang tắt** (`capture.blur_threshold: 0`), chưa chọn ngưỡng.
+- **Trang bị cắt mất một góc nhỏ** vẫn có thể đọc thiếu chữ mà không báo lỗi. Đã thử hai cách phát hiện và bỏ vì loại nhầm ảnh tốt (`docs/giai-doan-2.md` B5).
+- **Dataset điện thoại:** trang thẳng chụp ở 20–25 cm, trang nghiêng ở 30–35 cm, nên ảnh hưởng của góc nghiêng và của khoảng cách bị trộn.

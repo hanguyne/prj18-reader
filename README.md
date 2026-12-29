@@ -6,19 +6,32 @@ Nhóm: Nguyễn Thị Thu Hà (20233848), Bùi Thanh Thảo (20233876).
 
 Đặt trang giấy dưới camera, bấm một nút, thiết bị đọc to nội dung trang. Đọc được tiếng Anh và tiếng Việt, tự nhận ngôn ngữ. Mọi xử lý chạy trên Raspberry Pi 5, không cần internet.
 
+**Tính năng chính**
+
+- Bắt đầu nói sau khoảng 4 giây: đọc phần đầu trang trong lúc còn nhận dạng phần sau.
+- Trang đặt xuôi, ngược đầu hay nằm ngang đều được, máy tự xoay.
+- Đúng thứ tự đọc: 1–3 cột, sách mở 2 trang nhiều cột, danh sách, đáp án A B C D, mục lục, biểu mẫu.
+- Bảng đọc theo ô, kèm tên cột ("Monday: 08:00"), cả bảng có kẻ và không kẻ dòng.
+- A4, A5 và các khổ giấy khác như hoá đơn, danh thiếp.
+- 5 nút bấm, tiếng píp phản hồi, báo lỗi bằng tiếng nói, không cần màn hình.
+
 ![Các bước xử lý](docs/pipeline.svg)
 
-## Kết quả đo trên thiết bị (23/12/2026)
+## Kết quả đo trên thiết bị (29/12/2026)
 
-10 trang in đặt thẳng, 50 lần chụp trên Raspberry Pi 5:
+10 trang A4 in, đặt thẳng, 60 lần chụp trên Raspberry Pi 5:
 
 | | Tiếng Anh | Tiếng Việt |
 |---|---|---|
-| Đọc được, nhận đúng ngôn ngữ | 25/25 | 25/25 |
-| Ký tự đọc sai (CER) | 0,10 % | 0,29 % |
-| Từ lúc bấm đến khi nghe câu đầu, trung bình | 7,49 s | 7,13 s |
+| Đọc được, nhận đúng ngôn ngữ | 35/35 | 25/25 |
+| Ký tự đọc sai (CER) | 0,07 % | 0,14 % |
+| Từ lúc bấm đến khi nghe câu đầu, trung bình | 4,10 s | 3,96 s |
 
-Chi tiết và giới hạn của lần đo: [docs/nhan-xet-ket-qua.md](docs/nhan-xet-ket-qua.md).
+Lần đo trước (23/12, dùng trong báo cáo cuối kỳ): CER 0,10 % và 0,29 %; 7,49 s và 7,13 s. Chi tiết và giới hạn: [docs/nhan-xet-ket-qua.md](docs/nhan-xet-ket-qua.md).
+
+Các loại giấy khác (bảng, hoá đơn, sách mở...) chưa có số đo chính thức trên thiết bị; mức kiểm tra của từng loại: [docs/tien-do.md](docs/tien-do.md).
+
+**Giới hạn:** cần nền tối và thấy đủ 4 góc giấy; chưa đọc được chữ viết tay, công thức toán và chữ trắng trong mảng nền đen sát mép giấy.
 
 ## Phần cứng
 
@@ -41,7 +54,7 @@ bash deploy/install.sh
 bash deploy/run_pi.sh
 ```
 
-Tự chạy mỗi khi cắm điện, không cần mạng: `bash deploy/autostart.sh on` (chờ 1 tiếng píp là dùng được).
+Tắt bằng `Ctrl+C`. Cách đặt giấy và các lệnh khác: [docs/huong-dan-chay.md](docs/huong-dan-chay.md).
 
 ## Cài và chạy trên laptop (Ubuntu, không cần phần cứng)
 
@@ -77,7 +90,7 @@ unzip prj18_dataset_photos.zip -d dataset/
 
 | Thư mục | Nội dung |
 |---|---|
-| `code/` | Chương trình chạy trên thiết bị; bắt đầu từ `main.py`, điều khiển ở `controller.py` |
+| `code/` | Chương trình chạy trên thiết bị; bắt đầu từ `main.py`, điều khiển ở `controller.py`, thứ tự đọc ở `layout.py` |
 | `config.yaml` | Mọi cài đặt |
 | `deploy/` | Cài đặt, chạy và tính kết quả đo trên Pi |
 | `tests/` | Kiểm tra tự động, không cần phần cứng |

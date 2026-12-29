@@ -104,9 +104,12 @@ Các mục 1–7 là lần đo 23/12, dùng trong báo cáo cuối kỳ. Mục n
 **Nhận xét**
 
 - Nhanh hơn nhờ hai thay đổi: chỉ nhận chữ 35 % đầu trang rồi nói ngay (1,42 s thay cho 3,43 s), và từ trang thứ hai không chờ 2 s cho camera quen đèn (chụp trung bình 1,84 s thay cho 3,12 s).
-- Nhận chữ cả trang lâu hơn trước (4,83 s so với 3,43 s) vì chạy cùng lúc với giọng đọc, nhưng người nghe không phải chờ: khi đọc xong cả trang, loa vẫn còn 8 đến 67 s để nói (trung bình của từng trang).
+- Nhận chữ cả trang lâu hơn trước (4,83 s so với 3,43 s) vì chạy cùng lúc với giọng đọc, nhưng người nghe không phải chờ: trong cả 60 lần, khi đọc xong cả trang loa vẫn còn ít nhất 8 s để nói.
+- Trang đầu tiên sau khi mở chương trình chậm hơn vì vẫn chờ 2 s cho camera quen đèn: trung bình 5,45 s (12 lần). Các trang sau: trung bình 3,69 s, chậm nhất 4,42 s (48 lần).
 - Tiếng Việt ít lỗi hơn. Lý do có thể là phần còn lại của trang chỉ nhận chữ bằng đúng một ngôn ngữ, thay cho cả hai.
 - `en_p10` là trang duy nhất trong 9 trang sai rõ hơn lần trước (0,20 % so với 0,02 %): 3 trong 5 lần có CER 0,26–0,36 %. Chưa tìm nguyên nhân.
 - Giới hạn như mục 6. Hai lần đo cách nhau 6 ngày, chưa kiểm tra vị trí camera và ánh sáng phòng có giống hệt nhau không.
 
 Số liệu gốc: `eval/results/pi_20261229/` (chép từ Pi về).
+
+**Thay đổi sau lần đo này** (cùng ngày, chưa đo lại): đọc A5, A4 in ngang và sách mở 2 trang nhiều cột. Trang A4 dọc không đi qua phần tách cột mới; trên 47 ảnh trang dọc (máy thử), chữ đọc ra không đổi. Độ chính xác và độ trễ của trang nằm ngang chưa có số đo trên Pi.

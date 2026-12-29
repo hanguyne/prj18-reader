@@ -2,7 +2,7 @@
 
 **Lập:** 18/12/2026 · **Hạn cứng:** bản mềm báo cáo **22/12**, bản in **24/12** (không gia hạn)
 
-> File này là danh sách việc của giai đoạn 1. Việc đang làm từ 28/12: `docs/giai-doan-2.md`.
+> **29/12:** file này là danh sách việc của giai đoạn 1, **giữ để tham khảo, không cập nhật nữa** (các ô chưa tick không phản ánh hiện trạng). Hiện trạng và việc còn lại: `docs/tien-do.md`; giai đoạn 2: `docs/giai-doan-2.md`.
 **Đã có:** đủ linh kiện (giá đỡ, loa, LED, 4 nút) · **Nguồn thiết kế:** `CLAUDE.md` mục 1.1, 1.4, 1.5
 
 ## Cách dùng file này

@@ -6,6 +6,8 @@
 **Phần cứng hiện có:** Raspberry Pi 5 + SSD, laptop cá nhân
 **Công cụ quản lý:** Figma (design thinking) · Jira (task) · Git (code)
 
+> **Cập nhật 29/12/2026:** file này là kế hoạch ban đầu của giai đoạn 1, giữ để tham khảo. Hiện trạng: `docs/tien-do.md`; việc đang làm: `docs/giai-doan-2.md`. Khi khác nhau thì hai file đó là bản đúng.
+>
 > **Cập nhật 10/11/2026**
 > - Chiến lược **tiếng Anh trước, tiếng Việt sau**.
 > - **Phát triển trên laptop trước** khi chưa đủ phần cứng.

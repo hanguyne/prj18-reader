@@ -1,8 +1,8 @@
 # Hướng dẫn chạy: các lệnh thường dùng
 
-Cập nhật 23/12/2026. Mỗi lệnh đều ghi rõ chạy ở **LAPTOP** hay **PI**.
+Cập nhật 29/12/2026. Mỗi lệnh đều ghi rõ chạy ở **LAPTOP** hay **PI**.
 
-- Code trên laptop: `~/Documents/prj18/prj18-reader`
+- Code trên laptop: `~/Documents/prj18/prj18-reader` (máy của Hà: `~/prj18-reader`, đổi lại đường dẫn trong các lệnh `cd` và `rsync` bên dưới)
 - Trên Pi chỉ có một thư mục: `~/prj18-reader`
 - GitHub: https://github.com/hanguyne/prj18-reader
 
@@ -14,7 +14,7 @@ Mọi lệnh đều chạy từ thư mục gốc của code (`cd` ở đầu m�
 | `deploy/` | Chạy và đo trên Pi: `run_pi.sh`, `eval_pi.sh`, `install.sh` |
 | `tools/` | Lấy ảnh về, ghép 3 ảnh, thử nút và đèn |
 | `tests/` | Kiểm tra tự động sau khi sửa code |
-| `eval/results/` | Kết quả: `pi_20261223/` là lần đo chính thức, `laptop/` là thử nghiệm trên laptop |
+| `eval/results/` | Kết quả: `pi_20261223/` và `pi_20261229/` là hai lần đo chính thức, `laptop/` là thử nghiệm trên laptop |
 | `captures/`, `processed_out/`, `show/` | Ảnh (không lên GitHub) |
 
 Mục lục: [1. Vào Pi](#1-vào-pi) · [2. Đưa code lên GitHub và về Pi](#2-đưa-code-lên-github-và-về-pi) · [3. Chạy máy đọc](#3-chạy-máy-đọc) · [4. Ghép 3 ảnh cho giảng viên](#4-lấy-ảnh-về-và-ghép-3-ảnh-cho-giảng-viên-xem) · [5. Xóa ảnh cũ](#5-xóa-ảnh-cũ-để-đo-lại-từ-đầu) · [6. Đo chính thức](#6-đo-độ-trễ-và-độ-chính-xác) · [7. Khi gặp lỗi](#7-khi-gặp-lỗi) · [8. Lệnh khác trên Pi](#8-lệnh-khác-trên-pi) · [9. Lệnh khác trên laptop](#9-lệnh-khác-trên-laptop) · [10. Kiểm tra loa USB](#10-kiểm-tra-loa-usb)
@@ -92,17 +92,38 @@ Chờ dòng `Ready. Buttons: ...` rồi mới bấm nút. Tắt bằng `Ctrl+C` 
 | TỐC ĐỘ | 23 | Đổi tốc độ: 1.0 → 1.5 → 0.5 → 1.0 |
 | ĐỌC LẠI | 24 | Đọc lại từ đầu trang |
 
-Mỗi lần chụp, Pi lưu 3 ảnh cùng tên (theo ngày giờ):
+**Đặt giấy thế nào**
+
+- Nền tối, trơn; cả 4 góc giấy nằm trong khung hình; giấy càng phẳng càng tốt.
+- A4, A5, sách mở: đặt xuôi, ngược hay nằm ngang đều được, máy tự xoay.
+- **A4 in ngang và sách khổ lớn:** đặt tờ giấy **dọc như A4 thường**, chữ nằm ngang sang một bên. Đặt cho chữ xuôi thì giấy rộng hơn khung hình và máy báo "Không thấy trang".
+- Trang đầu tiên sau khi mở máy lâu hơn khoảng 2 giây so với các trang sau.
+
+Mỗi lần chụp, Pi lưu 4 file cùng tên (theo ngày giờ):
 
 | Ảnh | Là gì |
 |---|---|
 | `captures/<tên>.jpg` | Ảnh gốc từ camera |
 | `processed_out/<tên>_page.png` | Đã cắt lấy trang giấy và kéo thẳng |
-| `processed_out/<tên>_clean.png` | Đã làm sạch, là ảnh đưa cho chương trình nhận dạng chữ |
+| `processed_out/<tên>_clean.png` | Đã làm sạch, là ảnh đưa cho chương trình nhận dạng chữ. Với trang nằm ngang, đây là một dải dài vì các cột đã được xếp nối tiếp |
+| `processed_out/<tên>_spoken.txt` | Chữ máy đã nói ra, theo đúng thứ tự (ghi sau khi đọc xong cả trang) |
 
 Đổi một cài đặt cho riêng lần chạy đó: thêm `--set`, ví dụ `bash deploy/run_pi.sh --set tts.speed=1.5`. Tốc độ phải là một trong các mức 0.5, 1.0, 1.5.
 
-### Tự chạy khi cắm điện
+### Tắt bớt một tính năng để thử
+
+Thêm vào sau `bash deploy/run_pi.sh`:
+
+| Muốn | Thêm |
+|---|---|
+| Đọc xong cả trang rồi mới nói | `--set early.enabled=false` |
+| Lần chụp nào cũng chờ đèn 2 giây | `--set picamera.fast_photo=false` |
+| Không tách cột của trang nằm ngang, sách mở | `--set layout.unroll=false` |
+| Chỉ nhận giấy tỉ lệ A4 | `--set preprocess.page_other_sizes=false` |
+
+### Tự chạy khi cắm điện (không dùng từ 28/12)
+
+Nhóm đã bỏ yêu cầu này và mở chương trình bằng tay. Phần dưới chỉ để tham khảo; tắt hẳn bằng `bash deploy/autostart.sh off`.
 
 **PI**, bật một lần (hỏi mật khẩu `sudo`):
 
@@ -159,6 +180,24 @@ Dùng khi ảnh đã có trên laptop. Xem danh sách, rồi chọn theo tên:
 ```
 
 Không ghi tên thì chương trình ghép lần chụp mới nhất đang có trên laptop.
+
+### 4.4. Lấy trang vừa đọc sai về để xem lỗi
+
+**LAPTOP.** Lấy đủ ảnh gốc, `_page`, `_clean` và chữ đã nói của lần chụp mới nhất, rồi in chữ ra màn hình. Chờ máy đọc xong cả trang (khoảng 10 giây sau câu đầu) rồi mới chạy:
+
+```bash
+PI=nam@100.106.20.126
+n=$(ssh $PI 'ls prj18-reader/processed_out | grep _clean.png | sort | tail -n 1 | sed s/_clean.png//')
+rsync -av "$PI:prj18-reader/captures/$n.jpg" captures/
+rsync -av "$PI:prj18-reader/processed_out/${n}_*" processed_out/
+cat "processed_out/${n}_spoken.txt"
+```
+
+Thử đọc lại một ảnh bất kỳ bằng code trên laptop (in ra chữ, không phát loa):
+
+```bash
+.venv/bin/python code/layout.py captures/<tên>.jpg
+```
 
 ## 5. Xóa ảnh cũ để đo lại từ đầu
 
@@ -239,6 +278,8 @@ bash deploy/eval_pi.sh
 
 Lệnh này in bảng theo ngôn ngữ và theo từng trang, rồi lưu vào `eval/results/device_summary.md` (bảng) và `eval/results/device_captures.csv` (từng ảnh).
 
+CER, WER tính trên chữ máy **thật sự nói ra** (`_spoken.txt`). Cột "loa còn nói được" là số giây loa còn để nói lúc đọc xong cả trang; càng gần 0 thì càng dễ bị im lặng giữa trang.
+
 Nếu lỡ gõ sai tên trang, đo lại trang đó, rồi chỉ tính từ một giờ nhất định trở đi:
 
 ```bash
@@ -272,6 +313,10 @@ Lấy ảnh của buổi đo: dùng lệnh ở mục 4.2.
 | Đọc ra chữ lạ | Ghép 3 ảnh (mục 4): `_page` bị méo hoặc dính mặt bàn là do tìm góc trang, `_clean` mờ chữ là do làm sạch ảnh |
 | `No such file or directory` khi chạy `rsync` | Xem có đang gõ lệnh của laptop trên Pi không: đầu dòng là `nam@raspberrypi` nghĩa là đang ở Pi |
 | `Missing image` khi chạy `eval_pi.sh` | Ảnh trong `processed_out/` của lần đo đó đã bị xóa. Đo lại, rồi dùng `--since` |
+| Máy nói "Không thấy trang" | Giấy bị cắt mép, nền quá sáng hoặc có vân, hoặc A4 in ngang đặt xuôi chữ: xem "Đặt giấy thế nào" ở mục 3 |
+| Đọc sai thứ tự | Lấy trang đó về (mục 4.4), xem `_clean.png` và `_spoken.txt` |
+| `Failed to connect to github.com` khi `git pull` trên Pi | Pi mất mạng, code vẫn là bản cũ. Thử lại, hoặc gửi thẳng từ **LAPTOP**: `git push nam@100.106.20.126:prj18-reader +HEAD:refs/heads/tu-laptop`, rồi trên **PI**: `git merge --ff-only tu-laptop` |
+| Test chạy lâu, màn hình đứng im | `tests/test_orient.py` mất vài phút trên Pi. Chạy với `python -u` và không thêm `tail` để thấy từng dòng |
 
 ## 8. Lệnh khác trên Pi
 
@@ -279,6 +324,8 @@ Lấy ảnh của buổi đo: dùng lệnh ở mục 4.2.
 |---|---|
 | Cài đặt lần đầu | `bash deploy/install.sh` |
 | Kiểm tra 5 nút và đèn | `.venv/bin/python tools/hw_test.py` |
+| Xem bảng thời gian của lần chạy gần nhất | `.venv/bin/python eval/latency_report.py --last` |
+| So các cách nhận chữ phần đầu trang (tắt máy đọc trước) | `.venv/bin/python tools/bench_head.py` |
 | Kiểm tra Pi có thấy camera | `rpicam-hello --list-cameras` |
 | Chọn Wi-Fi | `sudo nmtui` |
 | Giữ chương trình chạy khi mất kết nối SSH | `tmux new -s doc`, vào lại bằng `tmux a -t doc` |
