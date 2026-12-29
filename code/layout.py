@@ -12,6 +12,9 @@ tables, read_page() or order_words().
     3. Aligned text   read_page()          tables WITHOUT lines, price lists,       layout.aligned
                                            receipts, letterheads, signatures
     4. Ruled tables   read_with_tables()   tables WITH ruling lines, cell by cell   table.*
+    5. Top of a page  read_top()           the first sentences, spoken early        early.*
+    6. Open book      unroll()             columns cut in the image, before the     layout.unroll
+                      invert_dark()        OCR; white letters on a dark bar
 
 Until 29/12 parts 3 and 4 were the files aligned.py and table.py.
 Which kinds of page are read right: docs/giai-doan-2.md, parts A and E.
@@ -225,6 +228,13 @@ LABEL = re.compile(r"^[^\W\d][^:.!?]{1,30}:\s+\S")
 LEADER = re.compile(r"^(?P<title>\S.*?)(?:\s+[\d.]*|[.,]?\s*)(?:\.{4,}|…{2,}|(?:\.\s){4,}).*?\s(?P<page>\d{1,3})$")
 
 
+def sheet_size(gray):
+    """Long side of the sheet the image comes from: letter sizes are measured against it. An unrolled
+    page (part 6) is much longer than the sheet was, but its letters are not bigger."""
+    H, W = gray.shape
+    return min(H, 2400) if H > 1.9 * W else max(H, W)
+
+
 def close_leaders(gray, min_dots=8):
     """Contents pages and menus: "Paper and ink ........ 19". Tesseract drops the dots and the number
     with them. Erase the dots and move the number next to its title -> (image, number of such lines).
@@ -232,7 +242,7 @@ def close_leaders(gray, min_dots=8):
     h, w = gray.shape
     _, bw = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     st = cv2.connectedComponentsWithStats(bw)[2][1:]
-    big = max(4, int(0.006 * h))                            # a dot is smaller than this (14 px of 2400)
+    big = max(4, int(0.006 * min(h, sheet_size(gray))))                            # a dot is smaller than this (14 px of 2400)
     dots = st[(st[:, 2] <= big) & (st[:, 3] <= big) & (st[:, 2] >= 2) & (st[:, 3] >= 2)]
     if len(dots) < min_dots:
         return gray, 0
@@ -508,8 +518,8 @@ def _image_lines(gray):
     """Rows of ink pieces, top to bottom: like _tess_lines(), but from the image, without text."""
     bw = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 51, 25)
     st = cv2.connectedComponentsWithStats(bw)[2][1:]
-    H, W = gray.shape
-    letters = st[(st[:, 3] >= 0.004 * max(H, W)) & (st[:, 3] < 0.06 * max(H, W)) & (st[:, 2] < 4 * st[:, 3])]
+    size = sheet_size(gray)
+    letters = st[(st[:, 3] >= 0.004 * size) & (st[:, 3] < 0.06 * size) & (st[:, 2] < 4 * st[:, 3])]
     if len(letters) < 20:
         return []
     h = float(np.percentile(letters[:, 3], 60))              # between a small and a capital letter
@@ -688,6 +698,9 @@ def line_masks(gray, o=None):
     s = float(o.get("scale", 0.5))
     small = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s != 1 else gray
     h, w = small.shape
+    if h > 1.9 * w:                                   # an unrolled page (part 6): sizes of the sheet it was
+        h = min(h, int(2400 * s))
+        w = max(w, int(0.7 * h))
     block = max(15, (int(0.012 * max(h, w)) // 2) * 2 + 1)
     bw = cv2.adaptiveThreshold(small, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, block, 10)
 
@@ -761,6 +774,9 @@ def find_tables(gray, o=None):
         gray = cv2.cvtColor(gray, cv2.COLOR_BGR2GRAY)
     H, W = gray.shape
     hor, ver = line_masks(gray, o)
+    if H > 1.9 * W:                                   # an unrolled page (part 6): sizes of the sheet it was
+        H = min(H, 2400)
+        W = max(W, int(0.7 * H))
     grid = cv2.dilate(cv2.bitwise_or(hor, ver), np.ones((7, 7), np.uint8))
     n, _, stats, _ = cv2.connectedComponentsWithStats(grid, 8)
     min_row, min_cell = max(8, int(o["min_row"] * H)), max(10, int(o["min_cell"] * W))
@@ -784,11 +800,64 @@ def find_tables(gray, o=None):
             vlines = [r for r in _runs(band.mean(axis=0) >= 0.6, max_gap=3)
                       if r[1] - r[0] <= 0.02 * W]               # a line, not a filled area
             xs = _cuts([(a + x0, b + x0) for a, b in vlines], x0, x1, min_cell)
+            if len(xs) > 3 and xs[-1] - xs[-2] < 0.04 * W:       # a sliver at the edge is not a column
+                xs.pop(-2)
+            if len(xs) > 3 and xs[1] - xs[0] < 0.04 * W:
+                xs.pop(1)
             rows.append([(xa, ya, xb, yb) for xa, xb in zip(xs, xs[1:])])
+        rows = _follow_lines(hor, _faint_borders(gray, rows))
         if _looks_like_table(gray, rows, o):
             tables.append({"box": (int(x0), int(y0), int(x1), int(y1)), "rows": rows})
     tables.sort(key=lambda t: t["box"][1])
     return tables, hor, ver
+
+
+def _faint_borders(gray, rows):
+    """A row where a vertical line was too faint has fewer cells than the others: cut its cell at the
+    border of the other rows, when nothing is printed there and there is text on both sides."""
+    if len(rows) < 3:
+        return rows
+    usual, n = Counter(len(r) for r in rows).most_common(1)[0]
+    if usual < 3 or n < 2:
+        return rows
+    model = next(r for r in rows if len(r) == usual)
+    r = max(4, gray.shape[1] // 200)
+    out = []
+    for row in rows:
+        if 2 <= len(row) < usual:
+            for x in [c[0] for c in model[1:]]:
+                k = next((k for k, c in enumerate(row) if c[0] + 5 * r < x < c[2] - 5 * r), None)
+                if k is None:
+                    continue
+                xa, ya, xb, yb = row[k]
+                p = (yb - ya) // 5
+                dark = gray[ya + p:yb - p, xa + 2 * r:xb - 2 * r] < 130
+                at = x - xa - 2 * r
+                if dark.size and not dark[:, max(0, at - r):at + r].any() and dark[:, :at].any() and dark[:, at:].any():
+                    row = row[:k] + [(xa, ya, x, yb), (x, ya, xb, yb)] + row[k + 1:]
+        out.append(row)
+    return out
+
+
+def _follow_lines(hor, rows):
+    """On curved paper (a book) a ruling line is higher at one end than at the other: give every
+    cell the height of the line in its own column instead of one height for the whole row."""
+    if not rows:
+        return rows
+    borders = [r[0][1] for r in rows if r] + [rows[-1][0][3]] if rows[-1] else []
+    if len(borders) != len(rows) + 1:
+        return rows
+    gaps = [b - a for a, b in zip(borders, borders[1:])]
+
+    def local(k, xa, xb):
+        y = borders[k]
+        up = int(0.45 * gaps[k - 1]) if k else int(0.45 * gaps[0])
+        down = int(0.45 * gaps[k]) if k < len(gaps) else int(0.45 * gaps[-1])
+        reach = int(0.04 * hor.shape[1])
+        a, b = max(0, y - min(up, reach)), y + min(down, reach) + 1
+        ys = np.where(hor[a:b, xa:xb] > 0)[0]
+        return a + int(np.median(ys)) if len(ys) >= 0.4 * (xb - xa) else y
+    return [[(xa, local(k, xa, xb), xb, local(k + 1, xa, xb)) for xa, _, xb, _ in row] for k, row in enumerate(rows)]
 
 
 def _looks_like_table(gray, rows, o):
@@ -822,10 +891,12 @@ def erase_lines(gray, hor, ver, tables, near=15):
     for t in tables:
         x0, y0, x1, y1 = t["box"]
         for row in t["rows"]:
-            ya, yb = row[0][1], row[0][3]
-            for y in (ya, yb):                                   # row borders
-                a, b = max(0, y - near), y + near + 1
-                mask[a:b, x0:x1] |= hor[a:b, x0:x1]
+            ya, yb = min(c[1] for c in row), max(c[3] for c in row)
+            for xa, c0, xb, c1 in row:                           # row borders (in every column: curved paper)
+                xa, xb = max(x0, xa - near), min(x1, xb + near)
+                for y in (c0, c1):
+                    a, b = max(0, y - near), y + near + 1
+                    mask[a:b, xa:xb] |= hor[a:b, xa:xb]
             for cx in {c[0] for c in row} | {c[2] for c in row}:  # cell borders
                 a, b = max(0, cx - near), cx + near + 1
                 mask[ya:yb, a:b] |= ver[ya:yb, a:b]
@@ -846,6 +917,8 @@ def _inside(px, py, box):
 
 def cell_text(words):
     """Words of one cell -> text: lines top to bottom, words left to right."""
+    if len(words) > 1:                                       # rests of ruling lines
+        words = [w for w in words if not re.fullmatch(r"[|_—–=“”\"'`.,:;¬~\[\]]+", w["text"])]
     if not words:
         return ""
     med_h = statistics.median(w["h"] for w in words) or 1
@@ -1045,6 +1118,237 @@ def read_top(gray, cfg, ocr_fn, part=0.35):
         return None, words
     paras = paragraphs(keep, cfg, n > 0)
     return "\n".join(paras), keep
+
+
+# ============================================================================================
+# 6. COLUMNS IN THE IMAGE: one long column before the OCR (books, narrow gutters, curved paper)
+# ============================================================================================
+# Tesseract finds the columns of a flat page well. It fails when the gutter is narrow and the paper
+# is curved, e.g. an open book: two pages with two columns each (docs/nhat-ky-loi.md E24). Then it
+# reads straight across the gutter. So the columns are cut here, in the image:
+#   1. A gutter is a white path from top to bottom that may bend with the paper but not jump
+#      (dynamic programming: for every pixel the longest white path from above that has text on
+#      both sides).
+#   2. The best path cuts the page: what is above it, left, right, below it. Again in every part.
+#   3. The parts are put below each other in reading order, each one straightened by itself.
+# A page with one column has no such path and is returned unchanged.
+def _white_path(ink, ink_core, blocks, h):
+    """The best white path in `ink` (bool, rows x columns; ink_core: without the closed word spaces) -> (first row, columns per row) or None."""
+    H, W = ink.shape
+    k = max(1, int(0.8 * h))
+    near = cv2.dilate(blocks.astype(np.uint8), np.ones((2 * k + 1, 1), np.uint8)) > 0
+    left = np.maximum.accumulate(near, axis=1)
+    right = np.maximum.accumulate(near[:, ::-1], axis=1)[:, ::-1]
+    d = cv2.distanceTransform(np.where(ink, 0, 255).astype(np.uint8), cv2.DIST_L1, 3)
+    gain = (left & right) * (1.0 + 0.3 * np.minimum(d / h, 1.0))         # the middle of the gutter is best
+    # Between two words the path may pass too (a line that nearly fills the gutter), but it costs:
+    # a gutter pays for a few such lines, a row of word spaces inside a column never does.
+    # White without text on both sides (one column is longer) adds almost nothing, but it adds: so the
+    # path goes on to the end of the white.
+    gain = np.where(ink, -2.0, np.maximum(gain, 0.02)).astype(np.float32)
+    free = ~cv2.dilate(blocks.astype(np.uint8) | ink_core.astype(np.uint8), np.ones((1, 5), np.uint8)).astype(bool)
+    S = np.zeros((H, W), np.float32)
+    from_ = np.zeros((H, W), np.int8)
+    prev = np.zeros(W, np.float32)
+    for y in range(H):
+        if y % 4 == 0:                                       # at most 1 column aside every 4 rows
+            a = np.concatenate(([-1.0], prev[:-1]))
+            b = np.concatenate((prev[1:], [-1.0]))
+            best = np.maximum(np.maximum(prev, a), b)
+            from_[y] = np.where(best == prev, 0, np.where(best == a, -1, 1))
+            prev = best
+        prev = np.where(free[y], np.maximum(np.maximum(prev, 0) + gain[y], 0), 0).astype(np.float32)
+        S[y] = prev
+    y1, x = np.unravel_index(int(S.argmax()), S.shape)
+    xs, y = [], y1
+    while y >= 0 and S[y, x] > 0:
+        xs.append(x)
+        x = int(np.clip(x + int(from_[y, x]), 0, W - 1))
+        y -= 1
+    xs.reverse()
+    y0 = y + 1
+    xs = np.array(xs)
+    rows = np.arange(y0, y1 + 1)
+    both = left[rows, xs] & right[rows, xs] & ~ink[rows, xs]
+    return (y0, xs) if both.sum() >= 14 * h else None        # about 10 lines side by side
+
+
+def _text_width(m):
+    """Width of the text in a mask: from the 5 % to the 95 % point of its ink."""
+    p = np.cumsum(m.sum(axis=0))
+    return 0 if p[-1] < 100 else int(np.searchsorted(p, 0.95 * p[-1]) - np.searchsorted(p, 0.05 * p[-1]))
+
+
+def find_columns(gray):
+    """Masks (small image) of the parts of the page in reading order, or [] for one column."""
+    k = min(1.0, 1200.0 / max(gray.shape))                   # find the gutters in a small image
+    g = cv2.resize(gray, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else gray
+    bw, st, letter, h = _ink(g)
+    if letter.sum() < 100:
+        return []
+    # shadows at the edge or in the fold of a book and lines between columns do not stop a gutter
+    edge = ((st[:, 0] <= 1) | (st[:, 1] <= 1) | (st[:, 0] + st[:, 2] >= g.shape[1] - 1)
+            | (st[:, 1] + st[:, 3] >= g.shape[0] - 1)) & (st[:, 3] > 3 * h)
+    solid = (((bw > 0) & ~(edge | ((st[:, 3] > 10 * h) & (st[:, 2] < 2 * h)))[bw]) * 255).astype(np.uint8)
+    for r in find_regions(g):                                # aligned text is one block, no gutter in it
+        x0, y0, x1, y1 = r["box"]
+        solid[y0:y1, x0:x1] = 255
+    s = 10.0 / h                                             # letters 10 px high
+    size = (max(1, int(g.shape[1] * s)), max(1, int(g.shape[0] * s)))
+    small = cv2.resize(solid, size, interpolation=cv2.INTER_AREA) > 40
+    # what counts as text beside a gutter: letters, not the dark edge of the paper or a picture
+    text = cv2.resize((letter[bw] * 255).astype(np.uint8), size, interpolation=cv2.INTER_AREA) > 40
+    # only letters that stand in a line with others: specks in the margin are no column
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(small.astype(np.uint8), np.ones((1, 11), np.uint8)))
+    _, _, ls, at = cv2.connectedComponentsWithStats(text.astype(np.uint8))
+    at = at[1:][ls[1:, 3] >= 5].astype(int)
+    letters = np.bincount(lab[at[:, 1], at[:, 0]], minlength=n)
+    good = (st[:, 2] >= 4.5 * 10) & ((letters >= 3) | (st[:, 3] > 3 * 10))      # a word, or a table / picture
+    good[0] = False
+    small &= good[lab]
+    text &= good[lab]
+    ink = cv2.dilate(small.astype(np.uint8), np.ones((1, 11), np.uint8))             # word spaces closed
+    ink = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((6, 1), np.uint8)) > 0        # flat specks stop nothing
+    core = small & ink
+    H, W = small.shape
+    parts = []
+
+    def cut(mask, depth):
+        """mask: the area (bool, small image) of this part."""
+        ys, xs = np.where(small & mask)
+        if len(ys) == 0:
+            return
+        a, b, c, d = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        words = text & mask
+        for _ in range(4 if depth < 8 and d - c >= 16 * 10 and b - a >= 9 * 10 else 0):
+            path = _white_path((ink & mask)[a:b, c:d], (core & mask)[a:b, c:d], words[a:b, c:d], 10)
+            if path is None:
+                break
+            y0, px = path[0] + a, path[1] + c
+            rows = np.arange(y0, y0 + len(px))
+            side, band = np.zeros_like(mask), np.zeros_like(mask)
+            side[rows] = np.arange(W)[None, :] < px[:, None]
+            band[rows] = True
+            lm, rm = mask & side, mask & band & ~side
+            wide = [_text_width(words & m) for m in (lm, rm)]
+            if min(wide) >= 8 * 10:                          # both sides look like columns of text
+                over, under = mask.copy(), mask.copy()
+                over[y0:] = False
+                under[:y0 + len(px)] = False
+                # what stands above or below one column only (the other one is shorter) belongs to it
+                for m, x in ((over, px[0]), (under, px[-1])):
+                    yy, xx = np.where(text & m)
+                    if len(yy) == 0:                         # nothing, or one short word: by its side
+                        west = np.zeros_like(mask)
+                        west[:, :max(0, x)] = True
+                        lm, rm, m[:] = lm | (m & west), rm | (m & ~west), False
+                    else:
+                        if np.percentile(xx, 97) <= x + 5:
+                            lm, m[:] = lm | m, False
+                        elif np.percentile(xx, 3) >= x - 5:
+                            rm, m[:] = rm | m, False
+                for m in (over, lm, rm, under):
+                    cut(m, depth + 1)
+                return
+            words = words & ~(lm if wide[0] < wide[1] else rm)     # marks at the edge: look for another path
+        parts.append(mask)
+    cut(np.ones((H, W), bool), 0)
+    return parts if len(parts) > 1 else []
+
+
+def _ink(gray):
+    """(label image without specks, stats, which labels are letters, letter height)."""
+    k = max(gray.shape) / 2400.0
+    bw = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, int(51 * k) | 1, 15)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(bw)
+    big = max(gray.shape)
+    some = st[(st[:, 3] >= 0.005 * big) & (st[:, 3] < 0.04 * big) & (st[:, 2] < 3 * st[:, 3])]
+    if len(some) < 20:
+        return lab, st, np.zeros(n, bool), 1.0
+    h = float(np.percentile(some[:, 3], 60))
+    keep = np.maximum(st[:, 2], st[:, 3]) >= 0.3 * h
+    keep[0] = False
+    letter = keep & (st[:, 3] >= 0.5 * h) & (st[:, 3] < 3 * h) & (st[:, 2] < 5 * h)
+    return np.where(keep[lab], lab, 0), st, letter, h
+
+
+def straighten(img):
+    """One part of a page: its own small rotation and slant (the two pages of a book differ)."""
+    from preprocess import estimate_skew, rotate, shear_step
+    a = estimate_skew(img, 6.0)
+    if 0.2 <= abs(a) < 6.0:
+        img = rotate(img, a)
+    return shear_step(img)[0]
+
+
+def unroll(gray):
+    """The page as ONE column -> (image, number of parts). One column already: (gray, 1)."""
+    masks = find_columns(gray)
+    if not masks:
+        return gray, 1
+    lab, st, letter, h = _ink(gray)
+    H, W = masks[0].shape
+    cx = np.clip(((st[:, 0] + st[:, 2] / 2) * W / gray.shape[1]).astype(int), 0, W - 1)
+    cy = np.clip(((st[:, 1] + st[:, 3] / 2) * H / gray.shape[0]).astype(int), 0, H - 1)
+    pad, images = int(1.2 * h), []
+    for m in masks:
+        mine = m[cy, cx]                                     # a letter belongs to the part of its centre
+        s = st[mine & letter]
+        if len(s) < 3:
+            continue
+        x0, y0 = max(0, s[:, 0].min() - pad), max(0, s[:, 1].min() - pad)
+        x1, y1 = (s[:, 0] + s[:, 2]).max() + pad, (s[:, 1] + s[:, 3]).max() + pad
+        img, part = gray[y0:y1, x0:x1].copy(), lab[y0:y1, x0:x1]
+        paper = int(np.percentile(img, 85))
+        other = ((part > 0) & ~mine[part]).astype(np.uint8)
+        img[cv2.dilate(other, np.ones((5, 5), np.uint8)) > 0] = paper
+        img = cv2.copyMakeBorder(img, 0, 0, pad, pad, cv2.BORDER_CONSTANT, value=paper)
+        images.append(straighten(img) if len(img) > 8 * h else img)
+    if len(images) < 2:
+        return gray, 1
+    width = max(i.shape[1] for i in images)
+    return np.vstack([cv2.copyMakeBorder(i, 0, int(1.5 * h), 0, width - i.shape[1], cv2.BORDER_CONSTANT,
+                                         value=int(np.percentile(i, 85))) for i in images]), len(images)
+
+
+def invert_dark(gray):
+    """White letters on a dark or coloured bar (heading of a table, a banner) -> dark letters on white,
+    with a thin line above and below, so that a table keeps its ruling lines."""
+    H, W = gray.shape
+    u = max(H, W) / 2400.0
+    small = cv2.resize(gray, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
+    k = max(3, int(8 * u) | 1)
+    bar_ = (cv2.medianBlur(small, k) < 0.86 * np.percentile(small, 70)).astype(np.uint8)   # darker than the paper
+    bar_ = cv2.morphologyEx(bar_, cv2.MORPH_CLOSE, np.ones((3, int(15 * u) | 1), np.uint8))
+    out = gray
+    for x, y, w, h, area in cv2.connectedComponentsWithStats(bar_)[2][1:] * [4, 4, 4, 4, 16]:
+        if h < 30 * u or h > 200 * u or w < 3 * h or area < 0.6 * w * h or x < 8 or x + w > W - 8:
+            continue
+        x0, y0, x1, y1 = max(0, x - 4), max(0, y - 2), min(W, x + w + 4), min(H, y + h + 1)
+        bar = gray[y0:y1, x0:x1].astype(np.int16)
+        m = min(255, int(1.2 * h)) | 1                       # the bar without its letters
+        pad = cv2.copyMakeBorder(gray[y0 + 8:y1 - 8, x0:x1], m, m, m, m, cv2.BORDER_REPLICATE)
+        back = cv2.medianBlur(pad, m)[m:-m, m:-m]
+        back = cv2.copyMakeBorder(back, 8, y1 - y0 - 8 - len(back), 0, 0, cv2.BORDER_REPLICATE).astype(np.int16)
+
+        def letters(diff):
+            s = cv2.connectedComponentsWithStats((diff > 25).astype(np.uint8))[2][1:]
+            return int(((s[:, 3] > 0.2 * h) & (s[:, 3] < 0.9 * h) & (s[:, 2] < 2 * h)).sum())
+        light = letters(bar - back)
+        if light < 4 or light < 2 * letters(back - bar):
+            continue                                         # no letters, or dark ones on a light tint
+        if out is gray:
+            out = gray.copy()
+        soft = cv2.GaussianBlur(gray[y0:y1, x0:x1], (5, 5), 0).astype(np.int16) - back
+        new = np.clip(245 - 3.5 * np.maximum(soft - 20, 0), 0, 245).astype(np.uint8)
+        new[:8], new[-8:] = 245, 245                         # the rim of the bar
+        line = np.concatenate(([0], ((back - bar > 25)[8:-8].mean(axis=0) > 0.7).astype(np.int8), [0]))
+        for a, b in zip(np.flatnonzero(np.diff(line) == 1), np.flatnonzero(np.diff(line) == -1)):
+            if b - a <= 0.25 * h:
+                new[:, a:b] = 30                             # a ruling line across the bar
+        new[1:4], new[-4:-1] = 30, 30                        # ruling lines above and below
+        out[y0:y1, x0:x1] = new
+    return out
 
 
 if __name__ == "__main__":

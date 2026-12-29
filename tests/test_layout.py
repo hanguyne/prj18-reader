@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
-from layout import close_leaders, split_items                            # noqa: E402
+from layout import close_leaders, find_columns, invert_dark, split_items, unroll                            # noqa: E402
 from textproc import split_sentences                      # noqa: E402
 
 fails = []
@@ -73,6 +73,46 @@ check("number + text = one sentence", split_sentences("1. Put the page down. The
       ["1. Put the page down.", "Then wait.", "Question 2. Where is it?", "A. He left."])
 check("a normal sentence that ends with a number", split_sentences("It was room 12. Then he left."),
       ["It was room 12.", "Then he left."])
+
+# --- columns in the image (part 6): an open book, two pages with two columns each
+FONT = cv2.FONT_HERSHEY_SIMPLEX
+
+
+def columns(xs, rows, w=2400, h=1700, width=22):
+    img = np.full((h, w), 240, np.uint8)
+    for x, n in zip(xs, rows):
+        for k in range(n):
+            text = "".join(chr(97 + (k * 7 + j * 3) % 26) if (j + k) % 6 else " " for j in range(width))
+            cv2.putText(img, text, (x, 200 + 50 * k), FONT, 1.0, 20, 2, cv2.LINE_AA)
+    return img
+
+
+def centres(masks):
+    return [int(np.median(np.where(m.any(axis=0))[0]) / m.shape[1] * 100) for m in masks]
+
+
+book = columns((100, 600, 1300, 1800), (28, 28, 28, 28))
+m = find_columns(book)
+check("book: 4 columns, left to right", (len(m), centres(m) == sorted(centres(m))), (4, True))
+m = find_columns(columns((100, 600, 1300, 1800), (28, 20, 28, 14)))
+check("columns of different length: still 4 parts", (len(m), centres(m) == sorted(centres(m))), (4, True))
+yy, xx = np.mgrid[0:1700, 0:2400].astype(np.float32)
+bent = cv2.remap(book, xx + 40 * np.sin(yy / 500), yy + 25 * np.sin(xx / 380), cv2.INTER_LINEAR, borderValue=240)
+check("curved paper", len(find_columns(bent)), 4)
+long_, n = unroll(book)
+check("one long column", (n, long_.shape[0] > 3 * 1400, long_.shape[1] < 800), (4, True, True))
+one = columns((150,), (28,), w=1700, h=2400, width=60)
+check("one column: unchanged", unroll(one)[0] is one, True)
+check("empty page: unchanged", unroll(np.full((1700, 2400), 240, np.uint8))[1], 1)
+
+# --- white letters on a dark bar
+bar = np.full((2400, 1700), 240, np.uint8)
+cv2.rectangle(bar, (200, 400), (1500, 470), 120, -1)
+for x, t in ((260, "Item"), (700, "Price"), (1150, "Remark")):
+    cv2.putText(bar, t, (x, 450), FONT, 1.3, 250, 4, cv2.LINE_AA)
+light = invert_dark(bar)
+check("dark bar: becomes light, letters dark", (int(np.median(light[405:465, 200:1500])) > 200, bool((light[410:460] < 90).any())), (True, True))
+check("no bar: unchanged", invert_dark(one) is one, True)
 
 print()
 print("ALL PASS" if not fails else f"FAILED: {fails}")

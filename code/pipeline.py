@@ -19,6 +19,7 @@ import time
 import config
 import orient
 from langid import detect
+from layout import find_tables, invert_dark, table_options, unroll
 from ocr import Stopped, page_text, spare_cores, top_text
 from preprocess import page_opts, preprocess, sharpness  # noqa: F401  (sharpness used by the controller)
 from textproc import split_sentences
@@ -37,7 +38,15 @@ def find_page(img, cfg):
 def clean_page(page, cfg):
     pp = cfg["preprocess"]
     steps = [s for s in pp["steps"] if s != "page"]
-    return preprocess(page, steps, pp["long_side"], **page_opts(pp))
+    clean, info = preprocess(page, steps, pp["long_side"], **page_opts(pp))
+    lay = cfg.get("layout") or {}
+    if lay.get("unroll", False) and lay.get("method", "tesseract") != "xycut":
+        light = invert_dark(clean)                       # white letters on a dark bar
+        if clean.shape[1] > clean.shape[0]:              # an open book, two pages on a sheet -> one long column
+            clean, info["parts"] = unroll(light)
+        elif light is not clean and cfg.get("table", {}).get("enabled") and find_tables(light, table_options(cfg))[0]:
+            clean = light                                # upright page: Tesseract finds its columns well itself
+    return clean, info
 
 
 def read_upright(page, clean, cfg, turn):

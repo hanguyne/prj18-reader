@@ -75,6 +75,8 @@ layout:                           # reading order (WP2), code/layout.py
   min_line_conf: 30               # lines below this confidence with <= 3 letters are junk
   lists: true                     # list items, answers A B C D, contents and form lines are read one by one
                                   # (method tesseract); false = joined like normal text, as before 28/12
+  unroll: true                    # landscape page (open book, 2 pages on a sheet): cut the columns in the image, also on
+                                  # curved paper, and put them below each other before the OCR (code/layout.py, part 6); false = as before 29/12
   aligned: true                   # tables without ruling lines, price lists, letterheads, signatures (code/layout.py, part 3);
                                   # false = read straight across, as before
 table:                            # tables with ruling lines, read cell by cell (code/layout.py, part 4, docs/nhat-ky-loi.md E15)
