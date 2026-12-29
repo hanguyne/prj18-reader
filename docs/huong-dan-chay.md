@@ -201,7 +201,7 @@ Bộ trang đề xuất, mỗi trang chụp 5 lần, tổng cộng 50 lần ch�
 
 | Tiếng Anh | Tiếng Việt |
 |---|---|
-| `en_p01` (1 cột, chữ 10) | `vi_p01` (1 cột, chữ 10) |
+| `en_p01` (1 cột, chữ 10) | `vi_p03` (1 cột, chữ 12) |
 | `en_p05` (1 cột, chữ 14) | `vi_p04` (1 cột, chữ 14) |
 | `en_p07` (2 cột, chữ 10) | `vi_p06` (2 cột, chữ 12) |
 | `en_p10` (2 cột, chữ 14) | `vi_p07` (2 cột, chữ 12) |

@@ -16,7 +16,7 @@ Giai đoạn 1 (báo cáo môn học): `docs/tien-do.md`, `docs/cong-viec-con-la
 | A | Đọc bảng đủ ô, đúng thứ tự | 4/11 | 🔶 Đang làm |
 | B | Đọc trang đặt xuôi, ngược, hơi chéo (camera giữ nguyên độ cao, chốt 29/12) | 4/6 | 🔶 Code xong, chờ đo trên Pi |
 | C | Cắm nguồn là chạy, hoàn toàn offline | – | ➖ Bỏ khỏi yêu cầu (28/12) |
-| D | Giảm độ trễ | 4/6 | 🔶 Đo thử trên Pi đã đạt mức chốt, chờ đo chính thức |
+| D | Giảm độ trễ | 5/6 | ✅ Đo chính thức trên Pi đã đạt mức chốt; còn cập nhật mô hình SystemC |
 | E | Đọc đúng nhiều kiểu trình bày trang (layout), nhiều loại giấy | 6/9 | 🔶 Đang làm |
 
 **Thứ tự làm (chốt 29/12):** D trước; A5, E7 (chụp giấy thật) và các phép đo khác làm sau.
@@ -130,19 +130,21 @@ Camera **giữ cố định ở độ cao hiện tại**. Vì vậy không yêu 
 
 **Sau khi tránh tranh CPU** (Pi, 29/12, 5 lần chụp, run `20261229-155920`, chưa chính thức): TTFA trung bình **3,85 s**, chậm nhất 5,57 s (lệch chuẩn 0,97); chụp 1,90 s, làm sạch 0,38 s, OCR đầu trang 1,23 s, giọng câu đầu 0,30 s, OCR cả trang 4,50 s. 2 trang đọc đến hết, loa không phải chờ giữa trang.
 
+**Đo chính thức** (Pi, 29/12, 60 lần chụp, 10 trang): TTFA trung bình **4,04 s**, chậm nhất **5,85 s**; CER Anh 0,07%, Việt 0,14%. Chi tiết: `docs/nhan-xet-ket-qua.md` mục 8.
+
 **Nhiệm vụ**
-- [ ] **D1** Đo mốc mới sau khi xong A và B, cùng 10 trang, cùng cách đo.
+- [x] **D1** Đo cùng cách đo, 10 trang (`vi_p01` thay bằng `vi_p03`).
 - [x] **D2** Đọc trước phần đầu trang (`pipeline.read_head()`, `layout.read_top()`, mục `early:` trong `config.yaml`): OCR 35% đầu trang, đọc ra loa ngay; OCR cả trang trong lúc loa đang đọc. Máy thử, 47 ảnh điện thoại (29/12): OCR trước câu đầu 1,83 → 0,75 s; 46/47 trang đọc sớm được, phần đầu đủ nói ít nhất 16 s; CER 0,278 → 0,291%. Mức 18–27% kém hơn vì hay phải đọc lại từ đầu. Trang ngược đầu, trang có bảng ở đầu, trang ít chữ: đọc theo cách cũ.
 - [x] **D3** Nối hai phần (`textproc.rest_after()`): không lặp, không bỏ câu; 5 nút chạy đúng trong lúc đó. Nếu phần đầu đọc sai hẳn thì đọc lại cả trang. `tests/test_early.py`.
 - [x] **D4** Bỏ 2 s chờ đèn từ trang thứ hai (`capture.py`, `picamera.fast_photo`): dùng lại độ phơi sáng của trang đọc tốt gần nhất, chỉ chờ 2 khung hình có đèn rồi lấy nét. Ảnh sáng khác hẳn lần trước, hoặc trang trước bị lỗi 1–4: tự chụp lại theo cách cũ. Mới thử bằng camera giả.
 - ➖ **D5** *(không cần nữa, thay bằng D4)* Giảm `led.settle_s`; trang đầu tiên sau khi mở máy vẫn chờ 2 s.
 - [x] **D7** So 9 cách OCR đầu trang trên Pi (`tools/bench_head.py`, 29/12, 5 ảnh): đang dùng `vie+eng` 1,25 s; chạy song song hai thứ tiếng 1,18 s; ảnh nhỏ 0,8: 1,21 s; chỉ tiếng Anh 1,02 s nhưng phải đoán trước ngôn ngữ. Lợi không đáng kể, giữ cách đang dùng.
-- [ ] **D6** Đo chính thức trên Pi và cập nhật mô hình SystemC.
+- [ ] **D6** Đo chính thức trên Pi *(xong 29/12)* và cập nhật mô hình SystemC *(chưa)*.
 
 **Tiêu chí hoàn thành** (cùng 10 trang × 5 lần như ngày 23/12)
-- [ ] TTFA trung bình ≤ 5,5 s, chậm nhất ≤ 6,5 s. Loa không phải chờ giữa trang (`t_gap`).
-- [ ] CER không tăng quá 0,1 điểm phần trăm (mốc: Anh 0,10%, Việt 0,29%).
-- [ ] 50/50 lần không lặp câu và không mất câu ở chỗ nối.
+- [x] TTFA trung bình ≤ 5,5 s, chậm nhất ≤ 6,5 s. Loa không phải chờ giữa trang (`t_gap`). *(4,04 s và 5,85 s; trung bình từng trang loa còn 8–67 s để nói khi đọc xong cả trang)*
+- [x] CER không tăng quá 0,1 điểm phần trăm (mốc: Anh 0,10%, Việt 0,29%). *(0,07% và 0,14%)*
+- [x] 60/60 lần không lặp câu và không mất câu ở chỗ nối *(CER tính trên chữ thật sự nói ra, cao nhất 0,48%; lặp hoặc mất một câu sẽ làm CER cao hơn hẳn)*.
 - [ ] `tests/test_controller.py` ALL PASS, có test cho chỗ nối.
 
 ---

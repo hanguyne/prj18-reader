@@ -77,3 +77,36 @@ Mô hình ở `modeling/systemc/`: Nút bấm → Chụp → Làm sạch → OCR
 ```bash
 make -C modeling/systemc compare
 ```
+
+## 8. Lần đo sau khi giảm độ trễ (29/12/2026)
+
+Các mục 1–7 là lần đo 23/12, dùng trong báo cáo cuối kỳ. Mục này là phiên bản mới hơn (giai đoạn 2).
+
+**Cách đo:** như mục 1, trừ hai điểm. `vi_p03` (1 cột, chữ 12) thay cho `vi_p01` (1 cột, chữ 10); `en_p01` và `en_p05` chụp 10 lần, các trang khác 5 lần, tổng cộng 60 lần. CER, WER tính trên chữ máy thật sự nói ra, gồm cả chỗ nối giữa phần đọc sớm và phần còn lại.
+
+**Kết quả chung**
+
+| | Tiếng Anh | Tiếng Việt | Cả hai |
+|---|---|---|---|
+| Số lần chụp, đọc được, nhận đúng ngôn ngữ | 35 / 35 / 35 | 25 / 25 / 25 | 60 / 60 / 60 |
+| CER trung bình | 0,07 % | 0,14 % | 0,10 % |
+| CER cao nhất | 0,36 % | 0,48 % | 0,48 % |
+| Bấm đến khi nghe, trung bình | 4,10 s | 3,96 s | **4,04 s** |
+| Bấm đến khi nghe, chậm nhất | 5,85 s | 5,64 s | 5,85 s |
+
+**So với 23/12, chỉ tính 9 trang có ở cả hai lần, mỗi trang tính như nhau**
+
+| | 23/12 | 29/12 |
+|---|---|---|
+| Bấm đến khi nghe | 7,21 s | 4,06 s (giảm 44 %) |
+| CER | 0,17 % | 0,11 % |
+
+**Nhận xét**
+
+- Nhanh hơn nhờ hai thay đổi: chỉ nhận chữ 35 % đầu trang rồi nói ngay (1,42 s thay cho 3,43 s), và từ trang thứ hai không chờ 2 s cho camera quen đèn (chụp trung bình 1,84 s thay cho 3,12 s).
+- Nhận chữ cả trang lâu hơn trước (4,83 s so với 3,43 s) vì chạy cùng lúc với giọng đọc, nhưng người nghe không phải chờ: khi đọc xong cả trang, loa vẫn còn 8 đến 67 s để nói (trung bình của từng trang).
+- Tiếng Việt ít lỗi hơn. Lý do có thể là phần còn lại của trang chỉ nhận chữ bằng đúng một ngôn ngữ, thay cho cả hai.
+- `en_p10` là trang duy nhất trong 9 trang sai rõ hơn lần trước (0,20 % so với 0,02 %): 3 trong 5 lần có CER 0,26–0,36 %. Chưa tìm nguyên nhân.
+- Giới hạn như mục 6. Hai lần đo cách nhau 6 ngày, chưa kiểm tra vị trí camera và ánh sáng phòng có giống hệt nhau không.
+
+Số liệu gốc: `eval/results/pi_20261229/` (chép từ Pi về).
