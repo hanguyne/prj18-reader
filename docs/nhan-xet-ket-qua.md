@@ -112,4 +112,25 @@ Các mục 1–7 là lần đo 23/12, dùng trong báo cáo cuối kỳ. Mục n
 
 Số liệu gốc: `eval/results/pi_20261229/` (chép từ Pi về).
 
+**Mô hình SystemC có "nói sớm"** (`modeling/systemc/`, `mode=early`; kết quả đầy đủ: `modeling/systemc/compare_early_summary.md`)
+
+| Phép thử | Sai lệch so với Pi |
+|---|---|
+| Nghe câu đầu, đưa vào thời gian đo của chính lần chụp đó | trung bình −0,04 s, lớn nhất 0,09 s |
+| Nghe câu đầu, trang chưa biết (tham số từ 9 trang còn lại) | trung bình 0,15 s (3,9 %), lớn nhất 0,71 s |
+
+Mỗi thay đổi giúp được bao nhiêu, theo mô phỏng với trang trung bình:
+
+| Cách chạy | Nghe câu đầu sau |
+|---|---|
+| Như 23/12 | 7,4 s |
+| Chỉ chụp nhanh | 5,7 s |
+| Chỉ nói sớm (trang đầu sau khi mở máy) | 5,4 s |
+| Cả hai (từ trang thứ hai) | 3,6 s |
+
+- Hai thay đổi giúp gần như nhau, mỗi cái khoảng 1,8–2 s.
+- Loa không phải chờ lần nào, cả trên Pi lẫn trong mô hình. Với trang trung bình, đọc cả trang phải lâu tới khoảng 28 s (hiện 4,8 s) thì loa mới im lặng giữa trang.
+- Mô hình chỉ ra số "loa còn nói được" (`t_spare`) của Pi hơi cao, vì Pi ước lượng độ dài những câu chưa tạo giọng (14 chữ mỗi giây). Trường hợp `en_p01`: Pi ghi 67 s, tính theo độ dài thật là 56 s. Mức thấp nhất vẫn khoảng 8 s nên kết luận không đổi.
+- Dự đoán kém nhất là `vi_p06` (thấp hơn thực tế 11 %): trang tiếng Việt 2 cột đọc phần đầu lâu hơn mức mô hình suy ra từ số ký tự.
+
 **Thay đổi sau lần đo này** (cùng ngày, chưa đo lại): đọc A5, A4 in ngang và sách mở 2 trang nhiều cột. Trang A4 dọc không đi qua phần tách cột mới; trên 47 ảnh trang dọc (máy thử), chữ đọc ra không đổi. Độ chính xác và độ trễ của trang nằm ngang chưa có số đo trên Pi.

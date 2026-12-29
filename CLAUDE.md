@@ -171,7 +171,7 @@ prj18-reader/                  ← repo GitHub, cũng là thư mục duy nhất 
 ├── eval/                      # eval_device.py (CER + độ trễ trên thiết bị), latency_report.py, eval_accuracy.py,
 │   │                          # eval_langid, eval_tables, eval_layouts (20 kiểu trang), reading_order, summarize, compare_*.py (so trước/sau)
 │   └── results/               # README.md; pi_20261223/, pi_20261229/ (chính thức, trên Pi); laptop/ (thử nghiệm trên laptop)
-├── modeling/                  # uml/ (PlantUML), systemc/ (pipeline.cpp, compare.py, compare_summary.md)
+├── modeling/                  # uml/ (PlantUML), systemc/ (pipeline.cpp; compare.py: 23/12, dùng trong báo cáo, không đổi; compare_early.py: 29/12, nói sớm)
 ├── tools/                     # make_*_pages.py (trang in), build_metadata, rename_photos, hw_test (nút, đèn),
 │                              # show_latest.sh, show_steps.py (ghép 3 ảnh), pull_latest.sh, preprocess_photo,
 │                              # read_processed, bench_head (đo OCR đầu trang), tts_bench, tts_check, tts_text_check, progress
@@ -281,7 +281,7 @@ Quy ước:
 
 Tóm tắt (29/12/2026):
 - Sản phẩm theo đề đã chạy trọn vẹn trên Pi. Cách chạy chính thức: **Pi làm hết**; laptop chỉ để sửa code và thử nhanh.
-- **Đang làm giai đoạn 2** (từ 28/12/2026): `docs/giai-doan-2.md`. Việc tiếp theo: chụp giấy thật nhiều loại, đo trên Pi, cập nhật SystemC.
+- **Đang làm giai đoạn 2** (từ 28/12/2026): `docs/giai-doan-2.md`. Việc tiếp theo: chụp giấy thật nhiều loại, đo trên Pi.
 - **Số đo chính thức mới nhất** (Pi, 29/12, 60 lần chụp A4 đặt thẳng): CER Anh 0,07%, Việt 0,14%; bấm đến khi nghe trung bình 4,04 s, chậm nhất 5,85 s. Chi tiết: `docs/nhan-xet-ket-qua.md`.
 - **Báo cáo cuối kỳ đã chốt bản cuối (24/12), không sửa.**
 

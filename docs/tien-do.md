@@ -40,7 +40,7 @@ Sản phẩm theo đề #18 đã chạy trọn vẹn trên Raspberry Pi 5: bấm
 | 4 | Lên Pi: camera, nút, đèn, loa | Bắt buộc | ✅ | Chạy bằng `bash deploy/run_pi.sh`; camera cố định ở độ cao hiện tại (chốt 29/12) | – |
 | 5 | Ảnh chụp bằng camera thiết bị; ngưỡng ảnh mờ | Bắt buộc | 🔶 | 110 lần chụp có đáp án trong hai lần đo chính thức | Ngưỡng ảnh mờ; trang nghiêng; đèn bật / tắt |
 | 6 | Đánh giá khách quan trên Pi | Bắt buộc | ✅ | `eval/results/pi_20261223/`, `eval/results/pi_20261229/` | – |
-| 7 | Mô hình hoá UML + SystemC | Bắt buộc | 🔶 | SystemC khớp số đo 23/12 (lệch trung bình 0,19 s); trong repo có `modeling/uml/sequence.puml` | SystemC chưa theo cách "nói sớm" từ 29/12; trong repo chưa có file nguồn các sơ đồ UML khác |
+| 7 | Mô hình hoá UML + SystemC | Bắt buộc | 🔶 | SystemC khớp cả hai lần đo: 23/12 lệch trung bình 0,19 s, 29/12 (có nói sớm) 0,15 s; `modeling/uml/sequence.puml`, `sequence_early.puml` | Trong repo chưa có file nguồn các sơ đồ UML khác (use case, component, state machine) |
 | 8 | Đánh giá chủ quan (SUS, MOS) | Nhóm tự đặt | ⬜ | – | Chưa có số liệu trong repo |
 | 9 | Tính năng thêm | Nhóm tự đặt | 🔶 | Tiếng Việt và tự nhận ngôn ngữ: xong. Đọc bảng, mọi hướng đặt trang, nhiều loại giấy, giảm độ trễ: `docs/giai-doan-2.md` | ➖ Tự khởi động: bỏ 28/12 |
 | 10 | Báo cáo cuối kỳ, README | Bắt buộc | ✅ | Báo cáo chốt bản cuối 24/12, **không sửa nữa**; README cập nhật 29/12 | – |
@@ -63,10 +63,9 @@ Sản phẩm theo đề #18 đã chạy trọn vẹn trên Raspberry Pi 5: bấm
 |---|---|---|---|
 | 1 | Chụp giấy thật mỗi loại ít nhất 1 tờ (bảng, hoá đơn, tờ thuốc, công văn, thực đơn...) | Nhóm chụp, Claude xem và sửa | `giai-doan-2.md` A5, A8, E7 |
 | 2 | Đo CER và độ trễ cho trang ngược đầu, A5, A4 in ngang, sách mở | Nhóm | `giai-doan-2.md` B7, E8 |
-| 3 | Cập nhật mô hình SystemC theo cách nói sớm | Claude | `giai-doan-2.md` D6 |
-| 4 | Chọn ngưỡng ảnh mờ, bật lỗi 3 | Nhóm chụp ảnh mờ, Claude chọn ngưỡng | Có số đo độ nét của ảnh nét và ảnh mờ |
-| 5 | Chữ trắng trong mảng nền đen sát mép giấy | Claude | `giai-doan-2.md` E6 |
-| 6 | SUS, MOS với người dùng thử | Nhóm | Có điểm SUS, MOS |
+| 3 | Chọn ngưỡng ảnh mờ, bật lỗi 3 | Nhóm chụp ảnh mờ, Claude chọn ngưỡng | Có số đo độ nét của ảnh nét và ảnh mờ |
+| 4 | Chữ trắng trong mảng nền đen sát mép giấy | Claude | `giai-doan-2.md` E6 |
+| 5 | SUS, MOS với người dùng thử | Nhóm | Có điểm SUS, MOS |
 
 ---
 
@@ -114,3 +113,4 @@ Sản phẩm theo đề #18 đã chạy trọn vẹn trên Raspberry Pi 5: bấm
 | 29/12 | **A5 và A4 in ngang** (giai đoạn 2, E10): nói sớm cả với trang ngang và trang nằm nghiêng 90°; `orient.lines_across()`; phần đầu trang không còn bị loại nhầm khi đường cắt đi qua giữa một dòng. A4 in ngang phải đặt tờ giấy dọc vì khung hình không đủ rộng. Chưa chạy trên Pi |
 | 29/12 | **Sách mở 2 trang nhiều cột** (giai đoạn 2, E12; lỗi E24): cắt cột trên ảnh trước khi OCR (`layout.unroll()`), bảng có tiêu đề nền đậm và bảng trên giấy cong. Thêm test trong `tests/test_layout.py`. Chưa chạy trên Pi |
 | 29/12 | **Tổng hợp tài liệu:** viết lại mục 1–4 của file này theo hiện trạng; cập nhật `giai-doan-2.md`, `spec.md`, `nhan-xet-ket-qua.md`, `huong-dan-chay.md`, `nhat-ky-loi.md`, `roadmap.md`, `README.md`, `CLAUDE.md`. Nhóm thử trên Pi: A5, A4 in ngang và sách mở 2 trang đều đọc ổn |
+| 29/12 | **Mô hình SystemC có nói sớm** (giai đoạn 2, D6): `mode=early` trong `pipeline.cpp`, `compare_early.py`, `sentence_lengths_early.py`, `modeling/uml/sequence_early.puml`. So với 60 lần đo trên Pi: trang chưa biết lệch trung bình 0,15 s (3,9 %). Kết quả và file của lần 23/12 (dùng trong báo cáo) không đổi |

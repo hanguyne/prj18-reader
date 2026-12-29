@@ -17,10 +17,10 @@ Giai đoạn 1 (báo cáo môn học): `docs/tien-do.md`, `docs/cong-viec-con-la
 | A | Đọc bảng đủ ô, đúng thứ tự | 5/11 | 🔶 Code chạy được; chờ thử nhiều trang bảng thật |
 | B | Đọc trang đặt xuôi, ngược, nằm ngang, hơi chéo (camera giữ nguyên độ cao, chốt 29/12) | 4/6 | 🔶 Nhóm thử trên Pi: ổn; chờ số đo |
 | C | Cắm nguồn là chạy, hoàn toàn offline | – | ➖ Bỏ khỏi yêu cầu (28/12) |
-| D | Giảm độ trễ | 5/6 | ✅ Đo chính thức đạt mức chốt (4,04 s); còn cập nhật mô hình SystemC |
+| D | Giảm độ trễ | 6/6 | ✅ Xong: đo chính thức đạt mức chốt (4,04 s), mô hình SystemC đã cập nhật |
 | E | Đọc đúng nhiều kiểu trình bày trang, nhiều loại giấy | 9/12 | 🔶 A5, A4 ngang, sách mở: nhóm thử trên Pi ổn; các loại giấy khác chưa thử thật |
 
-**Việc tiếp theo:** chụp giấy thật (A5, E7) → đo trên Pi (A8, B7, E8) → SystemC (D6).
+**Việc tiếp theo:** chụp giấy thật (A5, E7) → đo trên Pi (A8, B7, E8).
 Camera **giữ cố định ở độ cao hiện tại**. Vì vậy không yêu cầu đọc trang đặt chéo nhiều (dễ bị cắt góc); chỉ cần xuôi, ngược và hơi chéo.
 
 ---
@@ -140,7 +140,7 @@ Camera **giữ cố định ở độ cao hiện tại**. Vì vậy không yêu 
 - [x] **D4** Bỏ 2 s chờ đèn từ trang thứ hai (`capture.py`, `picamera.fast_photo`): dùng lại độ phơi sáng của trang đọc tốt gần nhất, chỉ chờ 2 khung hình có đèn rồi lấy nét. Ảnh sáng khác hẳn lần trước, hoặc trang trước bị lỗi 1–4: tự chụp lại theo cách cũ. Đã chạy trên Pi 29/12: trang đầu sau khi mở máy mất trung bình 5,45 s (12 lần), các trang sau 3,69 s (48 lần).
 - ➖ **D5** *(không cần nữa, thay bằng D4)* Giảm `led.settle_s`; trang đầu tiên sau khi mở máy vẫn chờ 2 s.
 - [x] **D7** So 9 cách OCR đầu trang trên Pi (`tools/bench_head.py`, 29/12, 5 ảnh): đang dùng `vie+eng` 1,25 s; chạy song song hai thứ tiếng 1,18 s; ảnh nhỏ 0,8: 1,21 s; chỉ tiếng Anh 1,02 s nhưng phải đoán trước ngôn ngữ. Lợi không đáng kể, giữ cách đang dùng.
-- [ ] **D6** Đo chính thức trên Pi *(xong 29/12)* và cập nhật mô hình SystemC *(chưa)*.
+- [x] **D6** Đo chính thức trên Pi và cập nhật mô hình SystemC (29/12): `mode=early` trong `modeling/systemc/pipeline.cpp`, so với 60 lần chụp bằng `modeling/systemc/compare_early.py`. Dự đoán trang chưa biết lệch trung bình 0,15 s (3,9 %).
 
 **Tiêu chí hoàn thành** (cùng 10 trang × 5 lần như ngày 23/12)
 - [x] TTFA trung bình ≤ 5,5 s, chậm nhất ≤ 6,5 s. Loa không phải chờ giữa trang (`t_gap`). *(4,04 s và 5,85 s; trong cả 60 lần, khi đọc xong cả trang loa vẫn còn ít nhất 8 s để nói)*

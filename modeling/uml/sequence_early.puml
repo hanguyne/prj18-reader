@@ -1,0 +1,44 @@
+@startuml sequence_early
+title Early speech (since 29/12): the voice starts while the page is still being read
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor User
+participant "Button" as Input
+participant "Controller\nworker" as Main
+participant Camera
+participant "Preprocess" as Pre
+participant "OCR\n(Tesseract)" as OCR
+participant "Player\n(TTS + AudioOut)" as Player
+
+User -> Input : press CAPTURE
+Input -> Main : event "capture"
+activate Main
+Main -> Camera : grab()
+Camera --> Main : photo (t_cap)
+Main -> Pre : find_page(), clean_page()
+Pre --> Main : clean page (t_pre)
+Main -> OCR : read_head(): top 35 % of the page
+OCR --> Main : first sentences, language (t_head)
+
+alt the top is read with confidence
+  Main -> Player : load(head, more=True)
+  Player -> Player : synthesize sentence 1 (t_tts1)
+  Player --> User : first sentence heard\n(TTFA = t_cap + t_pre + t_head + t_tts1)
+  par the voice goes on
+    Player --> User : sentences of the top
+  else at the same time
+    Main -> OCR : read_text(): whole page
+    OCR --> Main : text (t_ocr)
+    Main -> Main : rest_after(head, all sentences)
+    Main -> Player : extend(rest)
+  end
+  Player --> User : the rest of the page, beep
+else table at the top, little text, or low confidence
+  Main -> OCR : read_upright(): whole page
+  OCR --> Main : text (t_ocr)
+  Main -> Player : load(all sentences)
+  Player --> User : the whole page, beep
+end
+deactivate Main
+@enduml

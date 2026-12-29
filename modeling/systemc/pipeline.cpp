@@ -7,14 +7,18 @@
 // The model predicts:
 //   * TTFA  = time from the button press to the first sound
 //   * total = time until the last sentence has been played
-//   * underruns = how often the speaker had to wait for the synthesizer
+//   * underruns = how often the speaker had to wait for the synthesizer (or for the rest of the page)
+//   * spare = mode early: seconds of speech left when the whole page has been read
 //
-// Two ways of speaking, chosen with  mode = ...
+// Three ways of speaking, chosen with  mode = ...
+//   early       read the top of the page (t_head), speak its n_head sentences; the whole page is
+//               read (t_ocr) while they are spoken (since 29/12, Controller._read_early)
 //   sequential  synthesize ALL sentences, then start playing
 //   pipeline    play sentence 1 while the next ones are synthesized (code/player.py)
 // Any parameter can be changed on the command line, after the file:
 //   ./pipeline params_pi.txt mode=sequential
 //   ./pipeline params_pi.txt t_ocr=6.0 lookahead=1
+//   ./pipeline params_early.txt t_ocr=30        # when does the voice have to wait?
 //
 // Build and run:   make && ./pipeline params_pi.txt
 #include <systemc>
@@ -35,11 +39,13 @@ struct Params {
     double t_cap = 3.12;                // light on, 2 s wait, autofocus, photo (s)
     double t_pre = 0.39;                // preprocessing (s)
     double t_ocr = 3.43;                // OCR + layout (s)
+    double t_head = 1.42;               // mode early: OCR of the top of the page (s)
+    int n_head = 6;                     // mode early: sentences spoken from the top
     double tts_fixed = 0.0;             // TTS: time per sentence that does not depend on its length (s)
     double rtf = 0.11;                  // TTS: synthesis time / audio length
     double gap = 0.15;                  // pause after every sentence (s), tts.sentence_gap_s
     int lookahead = 2;                  // sentences prepared ahead of playback
-    std::string mode = "pipeline";      // pipeline | sequential
+    std::string mode = "pipeline";      // early | pipeline | sequential
     std::vector<double> sentence_s;     // audio length of every sentence (s)
     int n_sentences = 12;
     double sentence_avg = 3.0;
@@ -57,6 +63,8 @@ static void apply(Params& p, const std::string& k, const std::string& v) {
     if (k == "t_cap") p.t_cap = std::atof(v.c_str());
     else if (k == "t_pre") p.t_pre = std::atof(v.c_str());
     else if (k == "t_ocr") p.t_ocr = std::atof(v.c_str());
+    else if (k == "t_head") p.t_head = std::atof(v.c_str());
+    else if (k == "n_head") p.n_head = std::atoi(v.c_str());
     else if (k == "tts_fixed") p.tts_fixed = std::atof(v.c_str());
     else if (k == "gap") p.gap = std::atof(v.c_str());
     else if (k == "rtf") p.rtf = std::atof(v.c_str());
@@ -99,6 +107,7 @@ struct Results {
     int underruns = 0;
     double wait_s = 0;                  // total silence while waiting for TTS
     int max_ready = 0;                  // most sentences waiting in the audio FIFO
+    double spare = -1;                  // mode early: speech left when the page has been read (s)
 };
 static Results R;
 
@@ -128,15 +137,30 @@ SC_MODULE(Stage) {
 };
 
 // OCR: one page in, n sentences out (all at the same time, when OCR ends).
+// early: first the sentences of the top of the page. The OCR of the whole page starts when the
+//        voice starts (at most 1.5 s later), and gives the sentences after the top.
 SC_MODULE(Ocr) {
     sc_fifo_in<int> in;
+    sc_in<bool> speaking;
     sc_fifo_out<int> out;
-    double delay = 0.0;
-    int n_sentences = 0;
+    const Params* p = nullptr;
     void run() {
+        int n = static_cast<int>(p->sentence_s.size()), first = 0;
         in.read();
-        wait(sc_time(delay, SC_SEC));
-        for (int i = 0; i < n_sentences; ++i) out.write(i);
+        if (p->mode == "early") {
+            first = p->n_head < n ? p->n_head : n;
+            wait(sc_time(p->t_head, SC_SEC));
+            for (int i = 0; i < first; ++i) out.write(i);
+            wait(sc_time(1.5, SC_SEC), speaking.posedge_event());
+        }
+        wait(sc_time(p->t_ocr, SC_SEC));
+        if (p->mode == "early") {
+            double head = 0;
+            for (int i = 0; i < first; ++i) head += p->sentence_s[i] + p->gap;
+            double left = R.t_first_audio + head - sc_time_stamp().to_seconds();
+            R.spare = R.t_first_audio < 0 ? head : (left > 0 ? left : 0);
+        }
+        for (int i = first; i < n; ++i) out.write(i);
     }
     SC_CTOR(Ocr) { SC_THREAD(run); }
 };
@@ -173,6 +197,7 @@ SC_MODULE(Tts) {
 // Audio (AudioOut thread + speaker): plays sentence after sentence.
 SC_MODULE(Audio) {
     sc_fifo_in<int> in;
+    sc_out<bool> speaking;              // true from the first sound on
     const Params* p = nullptr;
     void run() {
         int n = static_cast<int>(p->sentence_s.size());
@@ -183,6 +208,7 @@ SC_MODULE(Audio) {
             double now = sc_time_stamp().to_seconds();
             if (k == 0) {
                 R.t_first_audio = now;
+                speaking.write(true);
             } else if (empty) {
                 R.underruns++;
                 R.wait_s += now - before;
@@ -211,6 +237,8 @@ int sc_main(int argc, char* argv[]) {
     sc_fifo<int> f_press("f_press", 1), f_photo("f_photo", 1), f_clean("f_clean", 1);
     sc_fifo<int> f_sent("f_sent", n > 0 ? n : 1), f_audio("f_audio", audio_fifo);
 
+    sc_signal<bool> speaking("speaking");
+
     Button button("button");
     Stage capture("capture"), preprocess("preprocess");
     Ocr ocr("ocr");
@@ -219,8 +247,7 @@ int sc_main(int argc, char* argv[]) {
 
     capture.delay = p.t_cap;
     preprocess.delay = p.t_pre;
-    ocr.delay = p.t_ocr;
-    ocr.n_sentences = n;
+    ocr.p = &p;
     tts.p = &p;
     audio.p = &p;
 
@@ -230,6 +257,7 @@ int sc_main(int argc, char* argv[]) {
     ocr.in(f_clean);          ocr.out(f_sent);
     tts.in(f_sent);           tts.out(f_audio);
     audio.in(f_audio);
+    audio.speaking(speaking); ocr.speaking(speaking);
 
     sc_start();
 
@@ -243,8 +271,14 @@ int sc_main(int argc, char* argv[]) {
               << "TTFA predicted   : " << ttfa << " s\n"
               << "page finished at : " << R.t_end << " s\n"
               << "underruns        : " << R.underruns << " (" << R.wait_s << " s of silence)\n"
-              << "max ready in FIFO: " << R.max_ready << "\n"
+              << "max ready in FIFO: " << R.max_ready << "\n";
+    if (p.mode == "early")
+        std::cout << "top of the page  : " << p.t_head << " s, " << p.n_head << " sentences\n"
+                  << "speech left when the page is read: " << R.spare << " s\n";
+    std::cout
               << "RESULT mode=" << p.mode << " ttfa=" << ttfa << " total=" << R.t_end
-              << " underruns=" << R.underruns << "\n";
+              << " underruns=" << R.underruns;
+    if (p.mode == "early") std::cout << " spare=" << R.spare << " wait=" << R.wait_s;
+    std::cout << "\n";
     return 0;
 }

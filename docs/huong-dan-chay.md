@@ -373,6 +373,13 @@ for t in tests/test_*.py; do echo "$t"; .venv/bin/python "$t" | tail -1; done
 make -C modeling/systemc compare
 ```
 
+Bản có "nói sớm", so với 60 lần đo ngày 29/12 (kết quả ở `modeling/systemc/compare_early_summary.md`):
+
+```bash
+make -C modeling/systemc pipeline
+.venv/bin/python modeling/systemc/compare_early.py
+```
+
 **Nghe ảnh Pi đã xử lý bằng loa laptop:** xem [quy-trinh-test-text.md](quy-trinh-test-text.md).
 
 ## 10. Kiểm tra loa USB
