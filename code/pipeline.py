@@ -19,7 +19,7 @@ import time
 import config
 import orient
 from langid import detect
-from ocr import Stopped, page_text, top_text
+from ocr import Stopped, page_text, spare_cores, top_text
 from preprocess import page_opts, preprocess, sharpness  # noqa: F401  (sharpness used by the controller)
 from textproc import split_sentences
 
@@ -54,7 +54,7 @@ def read_upright(page, clean, cfg, turn):
         stop = threading.Event()
         turn.when_done(lambda: turn.result()[0] and stop.set())
         try:
-            text, info = read_text(clean, cfg, stop=stop)
+            text, info = read_text(clean, cfg, stop=stop, threads=spare_cores())
         except Stopped:
             pass
     deg, how = turn.result()
@@ -66,7 +66,7 @@ def read_upright(page, clean, cfg, turn):
     return text, {**info, "turn_deg": deg, "turn": how}, page, clean
 
 
-def read_text(clean, cfg, lang=None, stop=None):
+def read_text(clean, cfg, lang=None, stop=None, threads=0):
     """OCR + reading order (layout.method: xycut = layout.py, tesseract = Tesseract's own).
     Returns (text with one paragraph per line, info: columns, mean_conf, t_ocr, lang).
 
@@ -77,7 +77,7 @@ def read_text(clean, cfg, lang=None, stop=None):
                           two_pass  OCR again with the guessed language only
                         info["lang"] = "en" | "vi" (the voice to use), info["vi_ratio"],
                         info["t_ocr1"], info["t_ocr2"] (0 for one_pass), info["t_ocr"] = their sum."""
-    kw = {} if stop is None else {"stop": stop}
+    kw = {k: v for k, v in (("stop", stop), ("threads", threads)) if v}
     lang = lang or cfg["language"]
     if lang != "auto":
         text, info = page_text(clean, cfg, lang, **kw)

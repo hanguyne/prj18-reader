@@ -101,13 +101,14 @@ class Voice(FakeTts):
 
 controller.Tts = Voice
 slow, real = threading.Event(), controller.read_text
-errors = []
+errors, langs = [], []
 
 
-def slow_read(clean, cfg_, lang=None, stop=None):
+def slow_read(clean, cfg_, lang=None, stop=None, threads=0):
     """The whole page takes longer than speaking its top."""
     slow.wait(20)
-    return real(clean, cfg_, lang, stop=stop)
+    langs.append(lang)
+    return real(clean, cfg_, lang, stop=stop, threads=threads)
 
 
 controller.read_text = slow_read
@@ -138,6 +139,7 @@ check("C3 LÙI 10 S during that time", ctl.player.i < n and ctl.state == "READIN
 slow.set()
 check("C4 then the rest and DONE", wait(lambda: ctl.state == "DONE"))
 check("C5 every sentence once, in order", lines_once(), ctl.session.sentences)
+check("C5 the rest is read with the language of the top only", langs == ["en"], langs)
 spoken.clear()
 ctl.handle("repeat")
 check("C6 ĐỌC LẠI: the whole page", wait(lambda: ctl.state == "DONE") and ctl.player.i == len(ctl.session.sentences))

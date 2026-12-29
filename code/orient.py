@@ -35,7 +35,7 @@ def osd(page):
     """(degrees to turn clockwise, confidence) from Tesseract, or (None, 0)."""
     from ocr import run_tesseract
     try:
-        out = run_tesseract(page, "osd", ["--psm", "0"])
+        out = run_tesseract(page, "osd", ["--psm", "0"], threads=1)
     except Exception:                                    # too few letters, or osd.traineddata missing
         return None, 0.0
     deg, conf = re.search(r"Rotate: (\d+)", out), re.search(r"Orientation confidence: ([\d.]+)", out)

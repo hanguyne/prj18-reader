@@ -286,6 +286,8 @@ Lấy ảnh của buổi đo: dùng lệnh ở mục 4.2.
 
 Không có Wi-Fi chung với Pi: cài Tailscale trên cả hai máy (`curl -fsSL https://tailscale.com/install.sh | sh`, rồi `sudo tailscale up`). Không có mạng nào: nối cáp Debug Probe, **LAPTOP** chạy `picocom -b 115200 /dev/ttyACM0` (hoặc `/dev/ttyUSB0`).
 
+
+
 **Xem trực tiếp camera** để chỉnh vị trí. LAPTOP, cửa sổ thứ nhất:
 
 ```bash
@@ -336,11 +338,6 @@ Chạy trên **PI**, lần lượt từ trên xuống. Bước nào sai thì s�
 lsusb
 ```
 
-**2. Pi có nhận đó là thiết bị phát âm thanh không.** Phải có một dòng `USB`. Nếu chỉ có `vc4-hdmi` là chưa nhận loa: rút ra cắm lại, đổi cổng USB khác, kiểm tra nguồn và công tắc của loa:
-
-```bash
-cat /proc/asound/cards
-```
 
 **3. Loa USB có đang là loa mặc định không.** Tìm mục `Sinks`: dòng có dấu `*` là loa đang dùng, số ở đầu dòng là số của loa. Nếu chỉ thấy `Dummy Output` thì quay lại bước 2:
 
@@ -353,19 +350,6 @@ Nếu dấu `*` nằm ở dòng khác, chọn loa USB (thay `57` bằng số c�
 ```bash
 wpctl set-default 57
 ```
-
-**4. Âm lượng.** Có chữ `[MUTED]` là đang bị tắt tiếng:
-
-```bash
-wpctl get-volume @DEFAULT_AUDIO_SINK@
-```
-
-Bật tiếng và đặt âm lượng 80%:
-
-```bash
-wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 && wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.8
-```
-
 **5. Phát thử.** Phải nghe giọng nói tiếng Anh từ loa ("Front Left", "Front Right"):
 
 ```bash
@@ -379,3 +363,13 @@ Loa đã cắm nhưng bước 3 vẫn không thấy: khởi động lại phần
 ```bash
 systemctl --user restart wireplumber pipewire pipewire-pulse
 ```
+
+**Rút loa cắm lại rồi test** 
+```
+aplay -l                          # loa USB phải có trong danh sách card
+wpctl status                      # xem ID của loa trong mục Sinks
+wpctl set-default <ID>            # đặt lại loa USB làm mặc định, nếu dấu * không nằm ở loa
+speaker-test -t wav -c 2 -l 1     # phải nghe "Front Left, Front Right"
+```
+
+

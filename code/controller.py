@@ -40,7 +40,7 @@ from audio_out import AudioOut
 from capture import Camera
 from feedback import beep
 from metrics import Metrics
-from ocr import Stopped
+from ocr import Stopped, spare_cores
 import orient
 from pipeline import clean_page, find_page, read_head, read_text, read_upright, sharpness, to_sentences
 from player import Player
@@ -357,8 +357,7 @@ class Controller:
         if not self._checkpoint(s):
             return
 
-        # 3. clean the page (deskew, light, clahe); which way up it is, is found at the same time
-        turn = orient.start(s.page, cfg)
+        # 3. clean the page (deskew, light, clahe)
         s.clean, cinfo = clean_page(s.page, cfg)
         log("t_pre", time.perf_counter() - t)
         log("skew_deg", cinfo["skew_deg"])
@@ -369,20 +368,22 @@ class Controller:
 
         # 4a. the top of the page first: speak it while the rest is being read
         t = time.perf_counter()
-        upside_down = False
         head, hinfo = read_head(s.clean, cfg, s.stop)
-        if head is None and hinfo.get("conf") and turn is not None \
-                and turn.result()[0] == 180:             # upside down: turn it, then the top again
-            s.page, s.clean = orient.rotate(s.page, 180), orient.rotate(s.clean, 180)
-            turn, upside_down = None, True
-            log("turn_deg", 180)
-            print("  page turned by 180 deg")
-            s.pending = []
-            self._save_processed(s, "page", s.page)
-            self._save_processed(s, "clean", s.clean)
-            head, hinfo = read_head(s.clean, cfg, s.stop)
+        if head is None and 0 < hinfo.get("conf", 0) < cfg["early"].get("flip_conf", 70) \
+                and (cfg.get("orient") or {}).get("enabled"):
+            # hardly readable: upside down? Try the other way round (faster than asking Tesseract OSD)
+            clean2 = orient.rotate(s.clean, 180)
+            head, hinfo2 = read_head(clean2, cfg, s.stop)
+            if head:
+                hinfo = hinfo2
+                s.page, s.clean = orient.rotate(s.page, 180), clean2
+                log("turn_deg", 180)
+                print("  page turned by 180 deg")
+                s.pending = []
+                self._save_processed(s, "page", s.page)
+                self._save_processed(s, "clean", s.clean)
         if hinfo.get("t_head"):
-            log("t_head", hinfo["t_head"])
+            log("t_head", time.perf_counter() - t)   # with the second try of a page upside down
         if not self._checkpoint(s):
             return
         if head:
@@ -390,11 +391,11 @@ class Controller:
 
         # 4b. nothing to speak early: turn the page the right way up if needed, OCR + reading order (columns)
         t = time.perf_counter()
+        turn = orient.start(s.page, cfg)             # which way up it is, is found during the OCR
         s.text, oinfo, s.page, s.clean = read_upright(s.page, s.clean, cfg, turn)
         log("t_ocr", oinfo["t_ocr"])
         log("t_read", time.perf_counter() - t)       # t_ocr + time lost for turning the page
-        if not upside_down:
-            log("turn_deg", oinfo["turn_deg"])
+        log("turn_deg", oinfo["turn_deg"])
         if oinfo["turn_deg"]:
             print(f"  page turned by {oinfo['turn_deg']} deg ({oinfo['turn']})")
             s.pending = []                           # keep the images the right way up
@@ -467,7 +468,8 @@ class Controller:
         rest = []
         try:
             t = time.perf_counter()
-            s.text, oinfo = read_text(s.clean, self.cfg, stop=s.stop)
+            # the language is known now: only its own model (less wrong letters than vie+eng, and faster)
+            s.text, oinfo = read_text(s.clean, self.cfg, lang=s.lang, stop=s.stop, threads=spare_cores())
             log("t_ocr", oinfo["t_ocr"])
             full = to_sentences(s.text, self.cfg)
             rest, share = rest_after(head, full)

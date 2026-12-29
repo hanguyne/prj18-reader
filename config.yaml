@@ -57,7 +57,9 @@ early:                            # speak the top of the page while the rest is 
   part: 0.35                      # how much of the page is read first
   min_chars: 60                   # fewer letters than this = nothing is spoken early (it would be followed by silence)
   min_words: 15
-  min_conf: 85                    # Tesseract's mean confidence; an upside-down page is far below
+  min_conf: 85                    # Tesseract's mean confidence needed to speak early. Measured 29/12, 32 photos:
+                                  # right way up 86.9-96.5, upside down at most 61
+  flip_conf: 70                   # below this: try the page the other way round
 ocr:
   oem: 1                          # 1 = LSTM neural network engine
   psm: 3                          # page segmentation mode: 3 auto, 4 one column, 6 one block
