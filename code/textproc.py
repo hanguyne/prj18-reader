@@ -8,6 +8,7 @@ Week 2:
   * first_chunk: the FIRST piece is cut even shorter (at a comma or a space),
     because TTFA waits for the synthesis of the first piece only
 """
+import difflib
 import re
 import unicodedata
 
@@ -114,3 +115,42 @@ if __name__ == "__main__":
             "A new paragraph starts here. Is it split? Yes.")
     for s in split_sentences(demo):
         print("-", s)
+
+
+def _keys(sentences):
+    """[(word without case and punctuation, sentence number, word number)]"""
+    out = []
+    for i, s in enumerate(sentences):
+        for k, w in enumerate(s.split()):
+            key = re.sub(r"[^\w]", "", w.lower())
+            if key:
+                out.append((key, i, k))
+    return out
+
+
+def rest_after(head, full, min_match=0.6):
+    """Join the early reading of the top of the page with the reading of the whole page.
+    head: sentences already given to the voice; full: all sentences of the page.
+    Returns (rest, share): rest = what still has to be spoken, share = part of the head found again.
+      * the rest starts right after the last word of the head, also in the middle of a sentence
+      * a sentence of the full text that the head missed (between its sentences) is spoken first
+      * head not found again (share < min_match): the early reading was wrong -> the whole page"""
+    a, b = _keys(head), _keys(full)
+    if not a or not b:
+        return list(full), 0.0
+    blocks = [m for m in difflib.SequenceMatcher(None, [x[0] for x in a], [x[0] for x in b[:3 * len(a) + 40]],
+                                                 autojunk=False).get_matching_blocks() if m.size]
+    # a single common word ("the") far away is not a match
+    blocks = [m for m in blocks if m.size >= min(3, len(a)) or abs(m.a - m.b) <= 5]
+    share = sum(m.size for m in blocks) / len(a)
+    if share < min_match:
+        return list(full), share
+    last = blocks[-1]
+    end = min(last.b + last.size - 1 + (len(a) - last.a - last.size), len(b) - 1)   # misread last words count as read
+    heard = {b[k][1] for m in blocks for k in range(m.b, m.b + m.size)}
+    i, k = b[end][1], b[end][2]
+    rest = [full[j] for j in range(i) if j not in heard]                            # missed by the head
+    tail = full[i].split()[k + 1:]
+    if len(_keys([" ".join(tail)])) >= 2 or (tail and i in {x[1] for x in b[end + 1:]}):
+        rest.append(" ".join(tail))
+    return rest + list(full[i + 1:]), share

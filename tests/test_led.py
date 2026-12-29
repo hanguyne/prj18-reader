@@ -110,7 +110,8 @@ def main():
 
     def shoot(exposures, wait, limit):
         nonlocal cam
-        cfg = conf("led.enabled=true", f"led.wait={wait}", f"led.settle_s={limit}", "picamera.autofocus=false")
+        cfg = conf("led.enabled=true", f"led.wait={wait}", f"led.settle_s={limit}", "picamera.autofocus=false",
+                   "picamera.fast_photo=false")
         cam = Camera(conf())
         cam.cfg, cam.source, cam.dev = cfg, "picamera", PiCam(exposures)
         cam.led = Led(cfg, pin_factory=factory)
@@ -128,6 +129,62 @@ def main():
     check("wait: auto, độ phơi sáng không đổi -> chờ tối đa settle_s", ok and 0.3 <= t < 0.6)
     t, n, ok = shoot([1000], "fixed", 0.2)
     check("wait: fixed -> chờ đúng settle_s", ok and n == 0 and 0.2 <= t < 0.4)
+
+    # fast photo: the exposure of the last good page is used again, without the 2 s wait
+    class PiCam2(PiCam):
+        """Brightness of the photo = room x exposure; automatic exposure aims at 200 (with light on)."""
+
+        def __init__(self):
+            self.room, self.auto, self.exp, self.log = 1.0, True, 200, []
+
+        def set_controls(self, c):
+            if "AeEnable" in c:
+                self.auto = c["AeEnable"]
+            self.exp = c.get("ExposureTime", self.exp)
+
+        def capture_metadata(self):
+            time.sleep(0.01)
+            if self.auto:
+                self.exp = int(200 / self.room)
+            return {"ExposureTime": self.exp, "AnalogueGain": 1.0,
+                    "SensorTimestamp": time.clock_gettime_ns(time.CLOCK_BOOTTIME)}
+
+        def capture_array(self, name):
+            self.capture_metadata()
+            self.log.append(cam.led.dev.value)
+            return np.full((64, 64, 3), min(255, int(self.room * self.exp)), np.uint8)
+
+    cfg = conf("led.enabled=true", "led.settle_s=0.4", "picamera.autofocus=false", "picamera.fast_photo=true")
+    cam = Camera(conf())
+    cam.cfg, cam.source, cam.dev = cfg, "picamera", PiCam2()
+    cam.led = Led(cfg, pin_factory=factory)
+
+    def timed():
+        img, t = cam.grab()
+        return int(img[0, 0, 0]), t
+
+    v, t1 = timed()
+    check("ảnh đầu tiên: chờ đủ settle_s", t1 >= 0.4 and v == 200)
+    v, t2 = timed()
+    check("chưa biết ảnh trước đọc được không -> vẫn chụp chậm", t2 >= 0.4)
+    cam.photo_was(True)
+    v, t3 = timed()
+    check("trang trước đọc được -> chụp nhanh, sáng như trước", t3 < 0.2 and v == 200)
+    check("đèn sáng lúc chụp nhanh và tắt sau đó", cam.dev.log[-1] == 1.0 and cam.led.dev.value == 0)
+    cam.photo_was(True)
+    cam.dev.room = 2.0                                    # somebody switched on the room light
+    v, t4 = timed()
+    check("ánh sáng phòng đổi -> tự đo lại, ảnh không bị cháy sáng", t4 >= 0.4 and v == 200)
+    cam.photo_was(True)
+    check("lần sau lại chụp nhanh", timed()[1] < 0.2)
+    cam.photo_was(False)
+    check("trang trước bị lỗi 1-4 -> chụp chậm", timed()[1] >= 0.4)
+    cam.cfg["picamera"]["fast_photo"] = False
+    cam.photo_was(True)
+    timed()
+    cam.photo_was(True)
+    check("fast_photo: false -> luôn chụp chậm như cũ", timed()[1] >= 0.4)
+    cam.close()
 
     bad = Led(conf("camera_source=picamera", "gpio.light=999"), pin_factory=factory)
     with bad:

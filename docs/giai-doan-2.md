@@ -14,13 +14,13 @@ Giai đoạn 1 (báo cáo môn học): `docs/tien-do.md`, `docs/cong-viec-con-la
 | Mục | Nội dung | Ô xong | Trạng thái |
 |---|---|---|---|
 | A | Đọc bảng đủ ô, đúng thứ tự | 4/11 | 🔶 Đang làm |
-| B | Đọc trang đặt ở mọi góc 0–360° | 4/7 | 🔶 Code xong, chờ nâng camera và đo trên Pi |
+| B | Đọc trang đặt xuôi, ngược, hơi chéo (camera giữ nguyên độ cao, chốt 29/12) | 4/6 | 🔶 Code xong, chờ đo trên Pi |
 | C | Cắm nguồn là chạy, hoàn toàn offline | – | ➖ Bỏ khỏi yêu cầu (28/12) |
-| D | Giảm độ trễ | 0/6 | ⬜ Mới thử khả thi |
+| D | Giảm độ trễ | 3/6 | 🔶 Code xong, chờ đo trên Pi |
 | E | Đọc đúng nhiều kiểu trình bày trang (layout), nhiều loại giấy | 6/9 | 🔶 Đang làm |
 
-**Thứ tự làm:** A5 (thêm trang in thật) → B1 (nâng camera) → B → D → đo lại toàn bộ trên Pi.
-B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ảnh, nên mọi số đo sau đó phải lấy ở độ cao mới. D làm sau B vì B thêm một bước xử lý.
+**Thứ tự làm (chốt 29/12):** D trước; A5, E7 (chụp giấy thật) và các phép đo khác làm sau.
+Camera **giữ cố định ở độ cao hiện tại**. Vì vậy không yêu cầu đọc trang đặt chéo nhiều (dễ bị cắt góc); chỉ cần xuôi, ngược và hơi chéo.
 
 ---
 
@@ -66,7 +66,7 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 - **Vướng phần cứng:** camera đang cao khoảng 23–24 cm (ước tính từ ảnh 28/12), cạnh ngắn của khung chỉ thấy khoảng 31 cm. Đường chéo tờ A4 là 36,4 cm, nên trang đặt chéo khoảng 24–86° so với chiều đúng (và các góc đối xứng) sẽ bị cắt góc.
 
 **Nhiệm vụ**
-- [ ] **B1** Nâng camera lên khoảng **29–30 cm** (tối thiểu theo tính toán là 27,5 cm). Chụp thử trang đặt chéo khoảng 55°, thấy đủ 4 góc. Độ nét giảm từ khoảng 210 xuống khoảng 170 DPI, nên phải đo lại CER chữ cỡ 10.
+- ➖ **B1** *(bỏ 29/12)* Nâng camera: nhóm giữ nguyên độ cao hiện tại.
 - [x] **B2** Nhận chiều chữ rồi xoay 90/180/270° (`code/orient.py`, `orient.enabled` trong `config.yaml`).
 - [x] **B3** Trang đúng chiều gần như không mất thêm thời gian: nhận chiều chạy song song với OCR; nếu trang sai chiều thì bỏ lượt OCR đang chạy, xoay rồi đọc lại.
 - [x] **B4** OSD không chắc chắn thì đọc một dải chữ ở hai chiều và chọn chiều đọc rõ hơn; vẫn không chắc thì giữ nguyên trang.
@@ -75,8 +75,8 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 - [ ] **B7** Đo trên Pi.
 
 **Tiêu chí hoàn thành**
-- [ ] 3 trang (Anh 1 cột, Việt 2 cột, có bảng) × 12 góc (mỗi 30°), chụp thật trên Pi: 36/36 lần đúng chiều.
-- [ ] CER trung bình của 36 lần ≤ 1%.
+- [ ] 3 trang (Anh 1 cột, Việt 2 cột, có bảng) × xuôi, ngược × thẳng, hơi chéo hai bên, chụp thật trên Pi: 18/18 lần đúng chiều. *(Trước 29/12: 12 góc mỗi 30°.)*
+- [ ] CER trung bình của 18 lần ≤ 1%.
 - [ ] Trang thiếu góc: 5/5 lần báo lỗi 2.
 - [ ] Độ trễ tăng thêm trên Pi: trang đúng chiều ≤ 0,2 s, trang sai chiều ≤ 1,5 s.
 
@@ -128,14 +128,14 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 
 **Nhiệm vụ**
 - [ ] **D1** Đo mốc mới sau khi xong A và B, cùng 10 trang, cùng cách đo.
-- [ ] **D2** Đọc trước phần đầu trang: OCR khoảng 25–40% đầu trang để phát câu đầu, OCR cả trang trong lúc loa đang đọc. Máy thử, 9 trang không có bảng: phần đầu chỉ tốn 25–50% thời gian OCR, câu đầu trùng với bản đầy đủ ở 8/9 trang. Ước tính giảm 1,7–2,5 s trên Pi, chưa đo.
-- [ ] **D3** Nối phần đầu với phần còn lại: không đọc lặp, không bỏ câu; LÙI 10 S và ĐỌC LẠI vẫn đúng. Bảng nằm ở đầu trang thì đọc theo cách cũ.
-- [ ] **D4** Lấy nét trong lúc chờ đèn 2 s, thay vì chờ xong mới lấy nét. Kiểm tra ảnh không bị cháy sáng hoặc mờ.
-- [ ] **D5** Thử giảm `led.settle_s` từ 2 s bằng số đo ở độ cao camera mới.
+- [x] **D2** Đọc trước phần đầu trang (`pipeline.read_head()`, `layout.read_top()`, mục `early:` trong `config.yaml`): OCR 35% đầu trang, đọc ra loa ngay; OCR cả trang trong lúc loa đang đọc. Máy thử, 47 ảnh điện thoại (29/12): OCR trước câu đầu 1,83 → 0,75 s; 46/47 trang đọc sớm được, phần đầu đủ nói ít nhất 16 s; CER 0,278 → 0,291%. Mức 18–27% kém hơn vì hay phải đọc lại từ đầu. Trang ngược đầu, trang có bảng ở đầu, trang ít chữ: đọc theo cách cũ.
+- [x] **D3** Nối hai phần (`textproc.rest_after()`): không lặp, không bỏ câu; 5 nút chạy đúng trong lúc đó. Nếu phần đầu đọc sai hẳn thì đọc lại cả trang. `tests/test_early.py`.
+- [x] **D4** Bỏ 2 s chờ đèn từ trang thứ hai (`capture.py`, `picamera.fast_photo`): dùng lại độ phơi sáng của trang đọc tốt gần nhất, chỉ chờ 2 khung hình có đèn rồi lấy nét. Ảnh sáng khác hẳn lần trước, hoặc trang trước bị lỗi 1–4: tự chụp lại theo cách cũ. Mới thử bằng camera giả.
+- ➖ **D5** *(không cần nữa, thay bằng D4)* Giảm `led.settle_s`; trang đầu tiên sau khi mở máy vẫn chờ 2 s.
 - [ ] **D6** Đo chính thức trên Pi và cập nhật mô hình SystemC.
 
 **Tiêu chí hoàn thành** (cùng 10 trang × 5 lần như ngày 23/12)
-- [ ] TTFA trung bình ≤ 5,5 s, chậm nhất ≤ 6,5 s.
+- [ ] TTFA trung bình ≤ 5,5 s, chậm nhất ≤ 6,5 s. Loa không phải chờ giữa trang (`t_gap`).
 - [ ] CER không tăng quá 0,1 điểm phần trăm (mốc: Anh 0,10%, Việt 0,29%).
 - [ ] 50/50 lần không lặp câu và không mất câu ở chỗ nối.
 - [ ] `tests/test_controller.py` ALL PASS, có test cho chỗ nối.

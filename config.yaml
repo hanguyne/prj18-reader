@@ -24,7 +24,9 @@ log_dir: eval/results             # CSV files with the measurements
 camera_source: file               # file | webcam | picamera
 image_path: dataset/en/en_p03_L0_A0.jpg   # the "photo" used when camera_source = file
 webcam: {index: 0, width: 1920, height: 1080}
-picamera: {width: 4608, height: 2592, autofocus: true}
+picamera: {width: 4608, height: 2592, autofocus: true, fast_photo: true}
+                                  # fast_photo: from the 2nd page on use the exposure of the last good page instead
+                                  # of waiting led.settle_s (code/capture.py); false = always wait, as before 29/12
 
 capture:
   rotate: 0                       # 0 | 90 | 180 | 270 (clockwise): how the camera is mounted;
@@ -50,6 +52,12 @@ orient:                           # which way up is the page: 0 / 90 / 180 / 270
   enabled: true                   # false = the page must lie the right way up, as before 28/12
   min_conf: 2.0                   # Tesseract OSD below this confidence: read a strip both ways instead
   min_ratio: 1.5                  # one way must be read this much better than the other, else keep the page
+early:                            # speak the top of the page while the rest is still being read (pipeline.read_head)
+  enabled: true                   # false = first read the whole page, then speak, as before 29/12
+  part: 0.35                      # how much of the page is read first
+  min_chars: 60                   # fewer letters than this = nothing is spoken early (it would be followed by silence)
+  min_words: 15
+  min_conf: 85                    # Tesseract's mean confidence; an upside-down page is far below
 ocr:
   oem: 1                          # 1 = LSTM neural network engine
   psm: 3                          # page segmentation mode: 3 auto, 4 one column, 6 one block

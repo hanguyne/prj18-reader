@@ -37,6 +37,7 @@ class Player:
         self.active = self.paused = False
         self.on_first_audio = self.on_done = None
         self._first = False
+        self.more = False        # the rest of the page is still being read (extend())
         self._reset_stats()
         audio_out.source = self.next_block
         self.closed = False
@@ -44,11 +45,13 @@ class Player:
         self._thread.start()
 
     def _reset_stats(self):
-        self.stats = {"synth_s": 0.0, "audio_s": 0.0, "first_synth_s": None, "underruns": 0}
+        self.stats = {"synth_s": 0.0, "audio_s": 0.0, "first_synth_s": None, "underruns": 0, "wait_blocks": 0}
 
     # ---------------------------------------------------------- commands
-    def load(self, sentences, on_first_audio=None, on_done=None, tts=None):
-        """tts: the voice for this page (language auto: the voice of the detected language)."""
+    def load(self, sentences, on_first_audio=None, on_done=None, tts=None, more=False):
+        """tts: the voice for this page (language auto: the voice of the detected language).
+        more: these are only the first sentences, extend() brings the others. Until then the end
+        of the list is not the end of the page: the player waits there in silence."""
         with self.cv:
             self.gen += 1
             if tts is not None:
@@ -58,7 +61,15 @@ class Player:
             self.active, self.paused = bool(sentences), False
             self.on_first_audio, self.on_done = on_first_audio, on_done
             self._first = True
+            self.more = more
             self._reset_stats()
+            self.cv.notify_all()
+
+    def extend(self, sentences):
+        """The other sentences of the page that load(..., more=True) started."""
+        with self.cv:
+            self.sentences = self.sentences + list(sentences)
+            self.more = False
             self.cv.notify_all()
 
     def toggle_pause(self):
@@ -112,7 +123,7 @@ class Player:
     def stop(self):
         with self.cv:
             self.gen += 1
-            self.active = False
+            self.active = self.more = False
             self.sentences, self.cache = [], {}
             self.cv.notify_all()
 
@@ -133,6 +144,9 @@ class Player:
         done_cb = first_cb = None
         with self.cv:
             if not self.active or self.paused:
+                return None
+            if self.i >= len(self.sentences) and self.more:
+                self.stats["wait_blocks"] += 1           # silence: the rest of the page is not read yet
                 return None
             if self.i >= len(self.sentences):
                 self.active = False

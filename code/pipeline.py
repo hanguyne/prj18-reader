@@ -14,11 +14,12 @@ CLAUDE.md 1.4a in pipeline order:
     to_sentences(text, cfg)    -> [] means no text                  -> error 4
 """
 import threading
+import time
 
 import config
 import orient
 from langid import detect
-from ocr import Stopped, page_text
+from ocr import Stopped, page_text, top_text
 from preprocess import page_opts, preprocess, sharpness  # noqa: F401  (sharpness used by the controller)
 from textproc import split_sentences
 
@@ -99,3 +100,37 @@ def read_text(clean, cfg, lang=None, stop=None):
 def to_sentences(text, cfg):
     tp = cfg.get("textproc", {})
     return split_sentences(text, tp.get("max_chars", 220), tp.get("first_chunk", 0))
+
+
+def read_head(clean, cfg, stop=None):
+    """The first sentences of the page, from an OCR of its top only (docs/giai-doan-2.md D2), so that
+    the voice can start while the rest is still being read.
+    Returns (sentences, info) or (None, info): then wait for the whole page as always.
+    Only given when it is safe: enough words, read with confidence (a page that lies upside down
+    is not), the language is clear, and enough to speak until the whole page is read."""
+    e = cfg.get("early") or {}
+    t = time.perf_counter()
+    info = {}
+    if not e.get("enabled") or clean.shape[1] > clean.shape[0]:
+        return None, info
+    auto = cfg["language"] == "auto"
+    if auto and cfg.get("lang_detect", {}).get("mode", "one_pass") != "one_pass":
+        return None, info
+    text, words = top_text(clean, cfg, stop)
+    info["t_head"] = time.perf_counter() - t
+    confs = [w["conf"] for w in words if len(w["text"]) > 1 and w["conf"] >= 0]
+    info["conf"] = round(sum(confs) / len(confs), 1) if confs else 0.0
+    if text is None or len(confs) < e.get("min_words", 15) or info["conf"] < e.get("min_conf", 85):
+        return None, info
+    lang = cfg["language"]
+    if auto:
+        ld = cfg.get("lang_detect", {})
+        lang, ratio, _ = detect(" ".join(w["text"] for w in words), ld.get("vi_threshold", 0.15), ld.get("min_words", 8))
+        if lang is None:
+            return None, info
+        info["vi_ratio"] = round(ratio, 3)
+    info["lang"] = lang
+    sentences = to_sentences(text, cfg)[:-1]             # the last one may go on below the cut
+    if sum(map(len, sentences)) < e.get("min_chars", 60):
+        return None, info
+    return sentences, info

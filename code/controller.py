@@ -40,10 +40,12 @@ from audio_out import AudioOut
 from capture import Camera
 from feedback import beep
 from metrics import Metrics
+from ocr import Stopped
 import orient
-from pipeline import clean_page, find_page, read_upright, sharpness, to_sentences
+from pipeline import clean_page, find_page, read_head, read_text, read_upright, sharpness, to_sentences
 from player import Player
 from prompts import Prompts
+from textproc import rest_after
 from tts import Tts
 
 IDLE, CAPTURING, PROCESSING, READING, DONE = "IDLE", "CAPTURING", "PROCESSING", "READING", "DONE"
@@ -64,6 +66,7 @@ class Session:
     def __init__(self, sid, t0):
         self.id, self.t0 = sid, t0
         self.cancelled = False
+        self.stop = threading.Event()    # set together with cancelled: ends a running OCR at once
         self.img = self.page = self.clean = None
         self.text, self.sentences = "", []
         self.pending = []                # processed images, written after the first sentence
@@ -221,6 +224,7 @@ class Controller:
     def _new_session(self, t_press):
         old, old_worker = self.session, self.worker
         if old:
+            old.stop.set()
             old.cancelled = True                 # the old worker stops at its next checkpoint
         self.player.stop()
         self.out.clear_prompts()                 # cut an error message that is still playing
@@ -246,6 +250,7 @@ class Controller:
 
     def _fail(self, s, n):
         """Errors 1-4: speak, drop the session, back to IDLE."""
+        self.cam.photo_was(False)                # the next photo measures the light again
         with self.cv:
             if s.cancelled or s is not self.session:
                 return
@@ -260,6 +265,8 @@ class Controller:
         reading = False
         try:
             reading = self._steps(s)
+        except Stopped:
+            pass                                 # a new CHỤP ended the OCR of this page
         except Exception:
             traceback.print_exc()                # a bug, not a user error: log only
             self._system_error(f"session {s.id}: unexpected error")
@@ -360,12 +367,34 @@ class Controller:
         if not self._checkpoint(s):
             return
 
-        # 4. turn the page the right way up if needed, OCR + reading order (columns)
+        # 4a. the top of the page first: speak it while the rest is being read
+        t = time.perf_counter()
+        upside_down = False
+        head, hinfo = read_head(s.clean, cfg, s.stop)
+        if head is None and hinfo.get("conf") and turn is not None \
+                and turn.result()[0] == 180:             # upside down: turn it, then the top again
+            s.page, s.clean = orient.rotate(s.page, 180), orient.rotate(s.clean, 180)
+            turn, upside_down = None, True
+            log("turn_deg", 180)
+            print("  page turned by 180 deg")
+            s.pending = []
+            self._save_processed(s, "page", s.page)
+            self._save_processed(s, "clean", s.clean)
+            head, hinfo = read_head(s.clean, cfg, s.stop)
+        if hinfo.get("t_head"):
+            log("t_head", hinfo["t_head"])
+        if not self._checkpoint(s):
+            return
+        if head:
+            return self._read_early(s, head, hinfo, log)
+
+        # 4b. nothing to speak early: turn the page the right way up if needed, OCR + reading order (columns)
         t = time.perf_counter()
         s.text, oinfo, s.page, s.clean = read_upright(s.page, s.clean, cfg, turn)
         log("t_ocr", oinfo["t_ocr"])
         log("t_read", time.perf_counter() - t)       # t_ocr + time lost for turning the page
-        log("turn_deg", oinfo["turn_deg"])
+        if not upside_down:
+            log("turn_deg", oinfo["turn_deg"])
         if oinfo["turn_deg"]:
             print(f"  page turned by {oinfo['turn_deg']} deg ({oinfo['turn']})")
             s.pending = []                           # keep the images the right way up
@@ -393,6 +422,10 @@ class Controller:
             return
 
         # 6. read aloud
+        return self._speak(s, s.sentences, log)
+
+    def _speak(self, s, sentences, log, more=False):
+        """Give the sentences to the player. more: the rest of the page follows with player.extend()."""
         def on_first():
             s.spoken.set()
             log("ttfa", time.perf_counter() - s.t0)
@@ -406,23 +439,62 @@ class Controller:
                     return
                 if rtf:
                     log("rtf", rtf)
+                if self.player.stats["wait_blocks"]:  # the voice had to wait for the rest of the page
+                    log("t_gap", self.player.stats["wait_blocks"] * self.out.block / self.out.sr)
                 self.set_state(DONE)
                 self.beep()                      # end of page: the same beep
                 self.idle.set()
 
         with self.cv:
             if s.cancelled or s is not self.session:
-                return
-            self.player.load(s.sentences, on_first, on_done, tts=self.voices[s.lang])
+                return False
+            s.sentences = sentences
+            self.cam.photo_was(True)
+            self.player.load(sentences, on_first, on_done, tts=self.voices[s.lang], more=more)
             self.set_state(READING)
+        return True
+
+    def _read_early(self, s, head, hinfo, log):
+        """The voice starts with `head` (the top of the page); meanwhile the whole page is read and
+        the sentences after the head are added. Buttons work as always during this time."""
+        s.lang = hinfo["lang"]
+        if self.cfg["language"] == "auto":
+            log("lang_" + s.lang, hinfo.get("vi_ratio", ""))
+        print(f"  {len(head)} sentences from the top of the page, language {s.lang}")
+        if not self._speak(s, list(head), log, more=True):
+            return False
+        s.spoken.wait(1.5)                       # first let Piper make sentence 1 with the whole CPU
+        rest = []
+        try:
+            t = time.perf_counter()
+            s.text, oinfo = read_text(s.clean, self.cfg, stop=s.stop)
+            log("t_ocr", oinfo["t_ocr"])
+            full = to_sentences(s.text, self.cfg)
+            rest, share = rest_after(head, full)
+            log("n_sentences", len(head) + len(rest))
+            print(f"  whole page read in {time.perf_counter() - t:.1f} s: {len(rest)} more sentences"
+                  f" (top found again: {100 * share:.0f} %)")
+        except Stopped:
+            pass                                 # a new CHỤP
+        except Exception:                        # a bug: only the top of the page is spoken
+            traceback.print_exc()
+            self._system_error(f"session {s.id}: the rest of the page could not be read")
+        finally:                                 # also after an error: the page must come to its end
+            with self.cv:
+                if s is self.session and not s.cancelled:
+                    s.sentences = head + rest
+                    self.player.extend(rest)
         return True
 
     def close(self):
         with self.cv:
             if self.session:
                 self.session.cancelled = True
+                self.session.stop.set()
                 self.session.spoken.set()
             self.cv.notify_all()
+        if self.worker is not None:
+            self.worker.join(10)                 # its OCR was told to stop; it hands over the images to write
         self.player.close()
         self.out.stop()
         for t in self.savers:                    # finish writing the processed images

@@ -28,6 +28,7 @@ import time
 from datetime import datetime
 
 import cv2
+import numpy as np
 
 from config import path
 from led import Led
@@ -63,6 +64,8 @@ class Camera:
         self.photo_dir = path(cfg, d) if d and self.source != "file" else None
         self.last_photo = None                       # path of the last kept photo
         self._saver = None
+        self._known = self._new = None               # exposure of the last good page (fast photo)
+        self._fixed = False                          # automatic exposure is switched off
         self.led = Led(cfg)                          # page light, off until grab()
 
     def grab(self):
@@ -79,15 +82,9 @@ class Camera:
             if not ok:
                 raise RuntimeError("Webcam did not return a frame")
         else:
-            try:                                     # light on before focusing, off after the photo
-                self._light_on()
-                if self.cfg["picamera"].get("autofocus", True):
-                    from libcamera import controls
-                    self.dev.set_controls({"AfMode": controls.AfModeEnum.Auto})
-                    self.dev.autofocus_cycle()       # blocks until the lens is focused
-                img = self.dev.capture_array("main")
-            finally:
-                self.led.off()
+            img = self._fast_photo() if self._known and self.cfg["picamera"].get("fast_photo") else None
+            if img is None:
+                img = self._slow_photo()
         rot = int(self.cfg.get("capture", {}).get("rotate", 0)) % 360
         if rot:
             img = cv2.rotate(img, ROTATE[rot])
@@ -95,6 +92,81 @@ class Camera:
         if self.photo_dir is not None:
             self._keep(img)
         return img, dt
+
+    # ------------------------------------------------ Pi camera: slow and fast photo
+    # Slow = as always: light on, wait 2 s until the automatic exposure has adapted, focus, photo.
+    # The camera, the light and the distance never move, so the exposure of the last good photo
+    # fits the next one too: keep it switched on, and only wait for the first frames with light.
+    # The controller says with photo_was() whether the photo gave a readable page. Only then its
+    # exposure is used again; after an error, or when the fast photo looks different (somebody
+    # switched the room light), the slow way measures again.
+    def _slow_photo(self):
+        self._known = self._new = None
+        try:                                     # light on before focusing, off after the photo
+            if self._fixed:
+                self.dev.set_controls({"AeEnable": True})
+                self._fixed = False
+            self._light_on()
+            self._focus()
+            img = self.dev.capture_array("main")
+            if self.cfg["picamera"].get("fast_photo", False):
+                m = self.dev.capture_metadata()  # the light is still on: the same exposure
+                self._new = {"ExposureTime": int(m["ExposureTime"]), "AnalogueGain": float(m["AnalogueGain"]),
+                             "look": self._look(img)}
+        finally:
+            self.led.off()
+        return img
+
+    def _fast_photo(self):
+        """Photo with the exposure of the last good page, or None (then take a slow one)."""
+        t0 = time.perf_counter()
+        try:
+            t_on = time.clock_gettime_ns(time.CLOCK_BOOTTIME)        # the clock of SensorTimestamp
+            self.led.on(wait=lambda limit: self._wait_frame(t_on))
+            t1 = time.perf_counter()
+            focused = self._focus() is not False or self._focus() is not False     # not sure: once more
+            t2 = time.perf_counter()
+            img = self.dev.capture_array("main")
+        finally:
+            self.led.off()
+        light, spots = self._look(img)
+        light0, spots0 = self._known["look"]
+        ok = 0.75 * light0 <= light <= 1.2 * light0 and spots <= spots0 + 0.03
+        print(f"  fast photo: light {t1 - t0:.2f} s, focus {t2 - t1:.2f} s, brightness {light:.0f}"
+              f" (last page {light0:.0f})" + ("" if focused else ", focus NOT sure") + ("" if ok else " -> not good, measuring the light again"))
+        return img if ok else None
+
+    def _focus(self):
+        if not self.cfg["picamera"].get("autofocus", True):
+            return True
+        from libcamera import controls
+        self.dev.set_controls({"AfMode": controls.AfModeEnum.Auto})
+        return self.dev.autofocus_cycle()        # blocks until the lens is focused
+
+    def _wait_frame(self, t_on, frames=2):
+        """Wait for `frames` frames that started after the light was switched on."""
+        n = 0
+        for _ in range(12):
+            if self.dev.capture_metadata().get("SensorTimestamp", 0) > t_on:
+                n += 1
+            if n >= frames:
+                return
+
+    @staticmethod
+    def _look(img):
+        """(brightness of the paper: 95 % of the photo is darker, share of overexposed pixels)."""
+        g = img[::16, ::16].mean(axis=2)
+        return float(np.percentile(g, 95)), float((g >= 252).mean())
+
+    def photo_was(self, good):
+        """The controller: the last photo gave a readable page (True) or an error (False)."""
+        if not good:
+            self._known = self._new = None
+        elif self._new is not None:
+            self._known, self._new = self._new, None
+            self.dev.set_controls({"AeEnable": False, "ExposureTime": self._known["ExposureTime"],
+                                   "AnalogueGain": self._known["AnalogueGain"]})
+            self._fixed = True
 
     def _light_on(self):
         """Light on, then wait until the photo will not be overexposed (led.wait in config.yaml)."""

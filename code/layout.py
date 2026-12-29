@@ -999,6 +999,51 @@ def read_with_tables(img, cfg, ocr_fn):
     return paras, info
 
 
+# ============================================================================================
+# 5. THE TOP OF THE PAGE, read early so that the voice starts sooner (docs/giai-doan-2.md D2)
+# ============================================================================================
+def read_top(gray, cfg, ocr_fn, part=0.35):
+    """Read only the top of the clean page -> (text, words), or (None, words) when the top must
+    not be spoken before the whole page is known:
+      * layout.method: xycut, or the top holds a table / aligned text (its end is not visible yet)
+      * no text there
+    The text stops before the first line that touches the cut: that line, and everything
+    Tesseract read after it (the next column), may continue below."""
+    lay = cfg.get("layout") or {}
+    if lay.get("method", "tesseract") == "xycut":
+        return None, []
+    h = gray.shape[0]
+    top = gray[:int(part * h)]
+    o = table_options(cfg)
+    if o["enabled"]:
+        # sizes in TABLE_DEFAULTS are parts of the page: look at the top on a page of full height
+        sheet = np.full_like(gray, 255)
+        sheet[:len(top)] = top
+        if find_tables(sheet, o)[0]:
+            return None, []
+    n = 0
+    if lay.get("lists", True):
+        if lay.get("aligned", True) and find_regions(top, min_rows=2):
+            return None, []
+        top, n = close_leaders(top)
+    words = ocr_fn(top)
+    if not words:
+        return None, []
+    limit = len(top) - 1.5 * statistics.median(w["h"] for w in words)
+    keep, cut = [], set()
+    for w in words:
+        if w["y"] + w["h"] > limit:
+            cut.add((w["block"], w["par"], w["line"]))
+    for w in words:
+        if (w["block"], w["par"], w["line"]) in cut:
+            break
+        keep.append(w)
+    if not keep:
+        return None, words
+    paras = paragraphs(keep, cfg, n > 0)
+    return "\n".join(paras), words
+
+
 if __name__ == "__main__":
     import sys
     import config

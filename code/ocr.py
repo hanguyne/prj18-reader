@@ -137,3 +137,13 @@ def page_text(img, cfg, lang=None, stop=None):
     info["t_ocr"] = time.perf_counter() - t
     return text, info
 
+
+def top_text(clean, cfg, stop=None):
+    """OCR of the top of the page only (layout.read_top). Returns (text or None, words)."""
+    from layout import read_top
+    oc = cfg["ocr"]
+    if oc.get("threads"):
+        os.environ["OMP_THREAD_LIMIT"] = str(oc["threads"])
+    gray = clean if clean.ndim == 2 else cv2.cvtColor(clean, cv2.COLOR_BGR2GRAY)
+    return read_top(gray, cfg, lambda im: ocr_words(im, config.lang_info(cfg)["ocr"], oc["oem"], oc["psm"],
+                                                    tessdata_dir(cfg), stop), cfg["early"].get("part", 0.35))
