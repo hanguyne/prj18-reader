@@ -17,7 +17,7 @@ Giai đoạn 1 (báo cáo môn học): `docs/tien-do.md`, `docs/cong-viec-con-la
 | B | Đọc trang đặt ở mọi góc 0–360° | 4/7 | 🔶 Code xong, chờ nâng camera và đo trên Pi |
 | C | Cắm nguồn là chạy, hoàn toàn offline | – | ➖ Bỏ khỏi yêu cầu (28/12) |
 | D | Giảm độ trễ | 0/6 | ⬜ Mới thử khả thi |
-| E | Đọc đúng nhiều kiểu trình bày trang (layout) | 3/8 | 🔶 Đang làm |
+| E | Đọc đúng nhiều kiểu trình bày trang (layout), nhiều loại giấy | 6/9 | 🔶 Đang làm |
 
 **Thứ tự làm:** A5 (thêm trang in thật) → B1 (nâng camera) → B → D → đo lại toàn bộ trên Pi.
 B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ảnh, nên mọi số đo sau đó phải lấy ở độ cao mới. D làm sau B vì B thêm một bước xử lý.
@@ -29,7 +29,7 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 **Yêu cầu:** trang có bảng kẻ dòng phải đọc đủ mọi ô, theo từng hàng, mỗi giá trị kèm tên cột; chữ trước và sau bảng đúng thứ tự. Trang không có bảng đọc như cũ.
 
 **Hiện tại**
-- Đã tìm đúng khung bảng, chia ô và đọc kiểu "tên cột: nội dung" (`code/table.py`).
+- Đã tìm đúng khung bảng, chia ô và đọc kiểu "tên cột: nội dung" (`code/layout.py` phần 4).
 - 8 ảnh chụp (7 giả lập, 1 thật), laptop: ô được đọc ra 96,4%, đúng thứ tự 96,1%.
 - Trang in thật chụp bằng Pi, cùng một trang, đọc trên laptop: ảnh `19-46-02` đúng 45/45 ô, ảnh `19-28-03` **mất 18/45 ô** mà máy không báo (`docs/nhat-ky-loi.md` E19).
 
@@ -144,7 +144,7 @@ B1 làm sớm vì đổi độ cao camera làm đổi độ nét của mọi ả
 
 ## E. Đọc đúng nhiều kiểu trình bày trang (thêm 28/12)
 
-Khảo sát 13 kiểu trang phổ biến bằng `eval/eval_layouts.py` (trang vẽ và "chụp" bằng phần mềm, máy thử, **chưa phải ảnh thật**).
+Khảo sát 20 kiểu trang phổ biến bằng `eval/eval_layouts.py` (trang vẽ và "chụp" bằng phần mềm, máy thử, **chưa phải ảnh thật**).
 
 | Kiểu trang | Kết quả 28/12 |
 |---|---|
@@ -153,20 +153,22 @@ Khảo sát 13 kiểu trang phổ biến bằng `eval/eval_layouts.py` (trang v�
 | Sách giáo khoa có khung bên cạnh; hình có chú thích; sách mở 2 trang | Đúng |
 | Bảng có kẻ dòng | Đúng (mục A) |
 | Danh sách, gạch đầu dòng; đáp án A B C D; mục lục; biểu mẫu "Tên: ..." | Đúng sau khi sửa 28/12 |
-| Bảng không kẻ dòng | Đủ chữ nhưng đọc liền, không có tên cột |
-| Hai khối ngắn cạnh nhau (đầu công văn, chỗ ký tên) | Đủ chữ nhưng trộn hai bên |
-| Tờ rơi có mảng nền đen ở mép trang | Báo "Không thấy trang" |
+| Bảng không kẻ dòng, thời khoá biểu, hoá đơn, thực đơn "món - giá" | Đúng sau khi sửa 28/12 |
+| Hai khối ngắn cạnh nhau (đầu công văn, chỗ ký tên) | Đúng sau khi sửa 28/12 |
+| Khổ khác A4: hoá đơn hẹp, danh thiếp, A5, thiệp vuông, tờ hướng dẫn thuốc | Đúng sau khi sửa 28/12 (trước đó hầu hết báo "Không thấy trang") |
+| Tờ rơi có mảng nền đen ở mép trang | **Chưa đúng:** đọc được phần còn lại, mất chữ trong mảng đen mà không báo |
 
 - [x] **E1** Khảo sát và script đo `eval/eval_layouts.py`.
 - [x] **E2** Danh sách, đáp án, biểu mẫu đọc từng mục (`layout.split_items()`, `layout.lists`).
 - [x] **E3** Mục lục, thực đơn: xoá hàng chấm, đọc "tên mục, số" (`layout.close_leaders()`).
-- [ ] **E4** Bảng không kẻ dòng: đọc theo ô như bảng có kẻ.
-- [ ] **E5** Hai khối ngắn cạnh nhau (công văn): đọc hết khối trái rồi đến khối phải.
-- [ ] **E6** Mảng nền đen, chữ trắng.
+- [x] **E4** Bảng không kẻ dòng, hoá đơn, thực đơn: tìm vùng trên ảnh, đọc riêng, nói "tên cột: nội dung" (`code/layout.py` phần 3, `layout.aligned`).
+- [x] **E5** Hai khối ngắn cạnh nhau (công văn): đọc hết khối trái rồi đến khối phải.
+- [ ] **E6** Mảng nền đen, chữ trắng. Hiện mất chữ trong mảng đen sát mép giấy.
 - [ ] **E7** Thử bằng trang in thật chụp trên Pi, mỗi kiểu ít nhất 1 trang.
 - [ ] **E8** Đo lại thời gian trên Pi.
+- [x] **E9** Giấy khổ khác A4 (`preprocess.find_other_paper()`, `preprocess.page_other_sizes`): chỉ tìm khi không thấy trang A4; phải thấy đủ 4 góc và giấy sáng hơn nền rõ ở cả 4 cạnh.
 
-Kiểm tra không làm hỏng trang cũ: 71 ảnh thật, chữ chỉ đổi ở 1 ảnh (bỏ một dấu gạch thừa), CER 0,318% trước và sau; thêm khoảng 0,02 s (máy thử). `tests/test_layout.py`.
+Kiểm tra không làm hỏng trang cũ: 71 ảnh thật (máy thử), CER 0,318 % trước và sau; bước đọc bảng không kẻ chỉ đổi chữ ở 4 ảnh vốn đã đọc ra chữ rác. Phần tìm bảng không kẻ thêm khoảng 0,03 s mỗi trang; trang có bảng loại này phải OCR thêm một lượt nhỏ. `tests/test_layout.py`, `tests/test_aligned.py`.
 
 ## Quyết định của nhóm (28/12)
 1. **Báo sẵn sàng:** có, máy píp 1 tiếng khi khởi động xong; vẫn dùng khi mở bằng tay.

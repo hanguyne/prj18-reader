@@ -236,6 +236,48 @@ def find_page_quad_v3(gray, min_area_ratio=0.10, ratio_tol=0.15, angle_tol=15.0,
     return quad if best is None else best / s
 
 
+# ----------------------------------------------- 1d. other paper sizes
+# Receipts, cards, leaflets, square flyers: not the shape of an A4 page, often much smaller.
+# Only looked for when no A4-shaped page was found, so an A4 page gives the same result as before.
+# Without the A4 ratio more things look like paper, so the proof is stricter: all 4 corners inside
+# the photo (a page cut off by the photo is still error 2), and along EVERY side the paper is
+# clearly brighter than the table.
+def find_other_paper(gray, min_area_ratio=0.015, min_ratio=0.25, angle_tol=10.0, min_contrast=30.0):
+    """4 corners of a sheet of any size (float32, original pixels) or None."""
+    s = 1000.0 / gray.shape[0]
+    small = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    blur = cv2.GaussianBlur(small, (5, 5), 0)
+    h, w = blur.shape
+    t1, _ = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    vals = blur[blur > t1]
+    thresholds = [t1]
+    if vals.size >= 1000:
+        thresholds.append(cv2.threshold(vals.reshape(-1, 1), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0])
+    best, best_area = None, 0.0
+    for thr in thresholds:
+        mask = ((blur > thr) * 255).astype(np.uint8)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+        for c in cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
+            area = cv2.contourArea(c)
+            if area < max(best_area, min_area_ratio * h * w):
+                continue
+            hull = cv2.convexHull(c)
+            if area < 0.93 * cv2.contourArea(hull):
+                continue                                 # dents: not a sheet of paper
+            for eps in (0.01, 0.02, 0.03, 0.05):
+                q = cv2.approxPolyDP(hull, eps * cv2.arcLength(hull, True), True).reshape(-1, 2).astype(np.float32)
+                if len(q) != 4:
+                    continue
+                m = 0.01 * max(h, w)
+                if ((q < m) | (q > [w - 1 - m, h - 1 - m])).any() or quad_ratio(q) < min_ratio \
+                        or not _shape_ok(q, 0, angle_tol) or _side_contrast(small, q) < min_contrast:
+                    continue
+                best, best_area = q, area
+                break
+    return None if best is None else best / s
+
+
 def find_quad(gray, finder="v1", min_area_ratio=0.10, ratio_tol=0.15, angle_tol=15.0):
     """The page finder chosen in config.yaml (preprocess.page_finder: v1 | v2 | v3)."""
     if finder == "v3":
@@ -447,12 +489,13 @@ def page_opts(pp):
             "page_min_area": pp.get("page_min_area", 0.10),
             "page_ratio_tol": pp.get("page_ratio_tol", 0.15),
             "page_angle_tol": pp.get("page_angle_tol", 15.0),
+            "page_other_sizes": pp.get("page_other_sizes", False),
             "shear_min_change": pp.get("shear_min_change", 0.3),
             "shear_bands": pp.get("shear_bands", 8)}
 
 
 def preprocess(img, steps=None, long_side=3200, page_finder="v1",
-               page_min_area=0.10, page_ratio_tol=0.15, page_angle_tol=15.0,
+               page_min_area=0.10, page_ratio_tol=0.15, page_angle_tol=15.0, page_other_sizes=False,
                shear_min_change=0.3, shear_bands=8):
     """img: BGR (or gray) photo.  Returns (clean gray image, info dict)."""
     steps = ALL_STEPS if steps is None else steps
@@ -471,6 +514,9 @@ def preprocess(img, steps=None, long_side=3200, page_finder="v1",
     if "page" in steps:
         a = time.perf_counter()
         quad = find_quad(g, page_finder, page_min_area, page_ratio_tol, page_angle_tol)
+        if quad is None and page_other_sizes:
+            quad = find_other_paper(g)
+            info["other_size"] = quad is not None
         if quad is not None:
             info["page_found"], info["quad"] = True, quad.tolist()
             info["quad_ratio"] = round(quad_ratio(quad), 3)

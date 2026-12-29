@@ -1,5 +1,5 @@
 """
-eval_layouts.py - 13 common page layouts, drawn and photographed in software, through the whole pipeline.
+eval_layouts.py - 20 common page layouts, drawn and photographed in software, through the whole pipeline.
 
     python eval/eval_layouts.py            # every layout: blocks read whole, pairs in the wrong order
     python eval/eval_layouts.py 9 10       # only these, with the text that would be spoken
@@ -33,7 +33,7 @@ class P:
   def para(s,x,y,w,k=3,size=32):
     txt=' '.join(S[(s.n+i)%len(S)] for i in range(k));s.n+=k
     return s.t(x,y,w,txt,size)+int(size*.7)
-pages={}
+pages={};ROWS=set()
 def pg(name,w=1654,h=2339):
   def deco(fn):
     p=P(w,h);fn(p);pages[name]=p
@@ -90,7 +90,7 @@ def _(p):
 def _(p):
   y=p.t(130,130,1300,'Library opening hours',48,'-Bold')+40;y=p.para(130,y,1390,2)+20
   for r in [('Room','Monday','Friday','Sunday'),('Reading room','08:00','09:00','closed'),('Printing','10:00','11:00','closed'),('Computer lab','07:30','08:30','13:00'),('Meeting room','09:15','10:45','14:00')]:
-    p.blocks.append(' | '.join(r))
+    p.blocks.append(' '.join(r));ROWS.add(p.blocks[-1])
     for c,t in enumerate(r):p.t(130+c*(380 if c else 0)+(60 if c else 0),y,360,t,32,'-Bold' if r[0]=='Room' else '',False)
     y+=75
   p.para(130,y+40,1390,3)
@@ -131,19 +131,66 @@ def _(p):
   for i,(h,x,y) in enumerate([('When',130,430),('Where',870,430),('Tickets',130,1130),('Guests',870,1130)]):
     yy=p.t(x,y,600,h,44,'-Bold')+15;p.para(x,yy,620,3,30)
   p.t(300,2000,1100,'Call 0912 345 678 for more information',38,'-Bold')
+@pg('14 hoa don ban le (giay hep)',640,1500)
+def _(p):
+  p.t(170,50,400,'GREEN CAFE',44,'-Bold');p.t(120,115,500,'12 Garden Street, Hanoi',28);y=190
+  for r in [('Item','Qty','Price'),('Black coffee','2','50.000'),('Milk tea','1','35.000'),('Bread','3','45.000'),('Orange juice','1','40.000')]:
+    p.blocks.append(' '.join(r));ROWS.add(p.blocks[-1])
+    for x,t in zip((40,370,470),r):p.t(x,y,300,t,28,track=False)
+    y+=62
+  for a,b in[('Total','170.000'),('Cash','200.000'),('Change','30.000')]:
+    p.t(40,y+20,300,a,30,'-Bold',False);p.t(470,y+20,300,b,30,'-Bold',False);p.blocks.append(a+' '+b);ROWS.add(p.blocks[-1]);y+=62
+  p.t(90,y+70,500,'Thank you and see you again',28)
+@pg('15 danh thiep',900,550)
+def _(p):
+  p.t(60,60,700,'Peter White',52,'-Bold');p.t(60,140,700,'Sales Manager',32);p.t(60,290,800,'Phone: 0912 345 678',30);p.t(60,340,800,'Email: peter@green.com',30);p.t(60,390,800,'Address: 12 Garden Street, Hanoi',30)
+@pg('16 to huong dan thuoc (kho dai, 2 cot)',1000,2200)
+def _(p):
+  p.t(60,50,880,'Vitamin C 500 mg tablets',44,'-Bold')
+  for x,hs in((60,('What it is','How to take it','Warnings')),(530,('Side effects','How to store it','More information'))):
+    y=150
+    for h in hs:y=p.t(x,y,420,h,30,'-Bold')+8;y=p.para(x,y,420,3,24)
+@pg('17 kho A5',1165,1654)
+def _(p):
+  y=p.t(100,90,950,'Notice to all residents',44,'-Bold')+20
+  for i in range(4):y=p.para(100,y,960,3,30)
+@pg('18 giay vuong / thiep moi',1200,1200)
+def _(p):
+  p.t(330,150,800,'You are invited',60,'-Bold');p.t(200,330,900,'to the opening of the new reading room',36);p.t(300,480,800,'Saturday, 9 January 2027',40);p.t(430,560,600,'at 9:00 in the morning',30);p.t(350,800,800,'City Library, 12 Garden Street',32)
+@pg('19 thuc don: mon - gia, khong cham')
+def _(p):
+  y=p.t(600,130,900,'MENU',60,'-Bold')+30
+  for h,L in[('Drinks',[('Black coffee','25.000'),('Milk tea','35.000'),('Orange juice','40.000')]),('Food',[('Beef noodle soup','60.000'),('Fried rice with egg','55.000'),('Bread with meat','30.000')])]:
+    y=p.t(150,y,900,h,44,'-Bold')+15
+    for a,b in L:p.t(150,y,900,a,36,track=False);p.t(1250,y,300,b,36,track=False);p.blocks.append(a+' '+b);y+=75
+    y+=30
+@pg('20 thoi khoa bieu khong ke, 5 cot')
+def _(p):
+  y=p.t(130,130,1300,'Class timetable',48,'-Bold')+50
+  for r in [('Time','Monday','Tuesday','Wednesday','Thursday'),('07:00','Math','History','Math','Music'),('08:30','English','Physics','English','Art'),('10:00','Biology','Sport','Chemistry','Math')]:
+    p.blocks.append(' '.join(r));ROWS.add(p.blocks[-1])
+    for c,t in enumerate(r):p.t(130+c*290,y,280,t,32,'-Bold' if r[0]=='Time' else '',False)
+    y+=90
 norm=lambda s:re.sub(r'[^a-z0-9 ]','',re.sub(r'\s+',' ',s.lower())).split()
+def sub_in(w,T):
+  it=iter(T);return all(x in it for x in w)
 def score(blocks,text):
   import difflib
   T=norm(text);pos=[];miss=[];hit=tot=0;order_text=[]
   for b in blocks:
     w=norm(b.replace('|',' '));m=difflib.SequenceMatcher(None,T,w,autojunk=False)
-    k=m.find_longest_match(0,len(T),0,len(w));pos.append((k.a-k.b,k.size/len(w)))
+    k=m.find_longest_match(0,len(T),0,len(w))
+    if b in ROWS:                                  # table row: every cell, in order (column names may stand between)
+      i=next((j for j in range(len(T)) if T[j]==w[0] and sub_in(w,T[j:j+4*len(w)+8])),-1)
+      pos.append((i,float(i>=0)));continue
+    pos.append((k.a-k.b,k.size/len(w)))
   inv=sum(a[0]>b[0] for a,b in itertools.combinations(pos,2))
   whole=sum(r>=.75 for _,r in pos)
   return whole,len(blocks),inv
 if __name__=='__main__':
   cfg=config.load();cfg['language']='en'
   show=len(sys.argv)>1
+  only=sys.argv[1:]
   rng=np.random.default_rng(0)
   for n,p in pages.items():
     if show and not any(n.startswith(k+" ") for k in sys.argv[1:]):continue

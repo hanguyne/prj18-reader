@@ -4,7 +4,9 @@
 - FR1: The user presses one button to capture a printed page and hear it read aloud.
 - FR2: The system corrects skew, perspective and uneven lighting before OCR.
        The page must be found first: only a shape that looks like an A4 page (side ratio 0.707 +-15 %,
-       corners 90 +-15 degrees, at least 10 % of the photo) is accepted, otherwise error 2.
+       corners 90 +-15 degrees, at least 10 % of the photo) is accepted. Phase 2 (28/12, not yet tried on
+       the Pi): if there is none, a sheet of another size (receipt, card, leaflet) is accepted when all 4
+       corners are in the photo and it is clearly brighter than the table on every side; otherwise error 2.
        Text lines whose angle changes along the page (fan-shaped skew) are straightened by the `shear`
        step; when its measurement is not reliable the step does nothing (no new error).
        Phase 2 (code/orient.py, docs/giai-doan-2.md B; not yet measured on the Pi): the page may lie at any angle (0-360 degrees) as long as
@@ -12,7 +14,7 @@
        the photo gives error 2.
 - FR3: The system recognizes English and Vietnamese text fully offline (Tesseract `eng`, `vie`, `vie+eng`).
 - FR4: Text is read in the correct reading order, including 2-column pages.
-       Tables with ruling lines are read cell by cell, row by row (`table.enabled`, `code/table.py`):
+       Tables with ruling lines are read cell by cell, row by row (`table.enabled`, `code/layout.py`):
        the header row once, then in every row the first cell and "column name: cell" for the others
        (`table.style: header`), or only the cells (`table.style: cells`). A page without such a table
        is read exactly as before (no new error). Tables without lines are read line by line.

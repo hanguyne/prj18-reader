@@ -1,30 +1,52 @@
 """
-layout.py - put the OCR words in reading order (WP2: layout ordering).
+layout.py - everything about the reading order of a page (WP2: layout ordering).
 
-Input : words from ocr.ocr_words() (text, conf, box), image size.
-Output: list of paragraphs, in the order a person reads the page.
+The words come from Tesseract (ocr.py); this file decides in which order, and in which pieces,
+they are spoken. ocr.page_text() calls read_with_tables() and then, for a page without ruled
+tables, read_page() or order_words().
 
-How (one idea per step):
- 1. Build lines. Start from Tesseract's own lines, but cut a line in two where
-    the space between two words is much wider than a normal space: that wide
-    space is the gap between two columns.
- 2. Drop junk: lines with very low confidence and almost no letters, and the
-    page number at the top/bottom of the page ("- 3 -", "12").
- 3. Find "wide" lines (wider than 60 % of the text area): titles and the lines
-    of a 1-column page. They split the page into horizontal bands.
- 4. Inside a band, the narrow lines form columns: count how many lines cover
-    each x position; where (almost) no line passes, there is a gap between two
-    columns. Read the columns left to right, each one top to bottom.
- 5. Join lines into paragraphs (a bigger vertical gap = new paragraph) and
-    re-join words cut by a hyphen at the end of a line ("infor-" + "mation").
+    part                               what it is for                               config.yaml
+    1. Columns        order_words()        our own column order (XY-cut)            layout.method: xycut
+    2. Items          split_items()        lists, answers A B C D, forms            layout.lists
+                      close_leaders()      contents pages: "Paper ........ 19"      layout.lists
+    3. Aligned text   read_page()          tables WITHOUT lines, price lists,       layout.aligned
+                                           receipts, letterheads, signatures
+    4. Ruled tables   read_with_tables()   tables WITH ruling lines, cell by cell   table.*
+
+Until 29/12 parts 3 and 4 were the files aligned.py and table.py.
+Which kinds of page are read right: docs/giai-doan-2.md, parts A and E.
+Tests: tests/test_layout.py (2), tests/test_aligned.py (3), tests/test_table.py (4).
+
+    python code/layout.py photo.jpg             # what would be spoken
+    python code/layout.py clean.png --clean     # an image that is already clean
 """
 import bisect
 import re
 import statistics
+import time
+from collections import Counter
 
 import cv2
 import numpy as np
 
+
+# ========================================================================================
+# 1. COLUMNS: put the words in reading order
+#
+# How (one idea per step):
+#  1. Build lines. Start from Tesseract's own lines, but cut a line in two where
+#     the space between two words is much wider than a normal space: that wide
+#     space is the gap between two columns.
+#  2. Drop junk: lines with very low confidence and almost no letters, and the
+#     page number at the top/bottom of the page ("- 3 -", "12").
+#  3. Find "wide" lines (wider than 60 % of the text area): titles and the lines
+#     of a 1-column page. They split the page into horizontal bands.
+#  4. Inside a band, the narrow lines form columns: count how many lines cover
+#     each x position; where (almost) no line passes, there is a gap between two
+#     columns. Read the columns left to right, each one top to bottom.
+#  5. Join lines into paragraphs (a bigger vertical gap = new paragraph) and
+#     re-join words cut by a hyphen at the end of a line ("infor-" + "mation").
+# ========================================================================================
 PAGE_NUM = re.compile(r"^[-–—.\s]*(page|trang)?\s*\d{1,4}[-–—.\s]*$", re.I)
 
 
@@ -171,7 +193,29 @@ def join_lines(lines):
     return out
 
 
-# --- lists, answers, contents, forms: lines that must NOT be joined into one paragraph ---------
+def order_words(words, img_shape, cfg=None):
+    """Main function: words -> (paragraphs in reading order, info)."""
+    cfg = cfg or {}
+    page_h = img_shape[0]
+    if not words:
+        return [], {"columns": 0, "mean_conf": 0.0, "n_words": 0, "removed": []}
+    lines, med_h = build_lines(words, cfg.get("gap_factor", 1.2))
+    min_conf = cfg.get("min_line_conf", 30)
+    junk = [ln["text"] for ln in lines if is_junk(ln, min_conf)]
+    lines = [ln for ln in lines if not is_junk(ln, min_conf)]
+    lines, removed = remove_page_number(lines, page_h)
+    ordered, ncols = order_lines(lines, cfg.get("wide_ratio", 0.6),
+                                 cfg.get("col_gap_factor", 0.8), med_h)
+    paras = to_paragraphs(ordered, med_h, cfg.get("para_gap", 0.8))
+    confs = [w["conf"] for w in words if w["conf"] >= 0]
+    return paras, {"columns": ncols,
+                   "mean_conf": round(sum(confs) / len(confs), 1) if confs else 0.0,
+                   "n_words": len(words), "removed": removed + junk}
+
+
+# ========================================================================================
+# 2. ITEMS: lists, answers, contents, forms: lines that must NOT be joined into one paragraph
+# ========================================================================================
 BULLET = re.compile(r"^[•●○◦▪■‣·¢*«»°+–—-]\s+(?=\w)")
 BULLET_AS_LETTER = re.compile(r"^[eo©]\s+(?=[A-ZÀ-ỸĐ])")          # Tesseract often reads a round bullet as e / o
 NUMBER = re.compile(r"^(\(?\d{1,2}[.)]|\(?[A-Za-z][.)])\s+(?=\S)")
@@ -291,38 +335,684 @@ def _leaders_apart(lines, leaders=False):
     return parts
 
 
-def order_words(words, img_shape, cfg=None):
-    """Main function: words -> (paragraphs in reading order, info)."""
-    cfg = cfg or {}
-    page_h = img_shape[0]
+# ========================================================================================
+# 3. ALIGNED TEXT: tables without ruling lines, price lists, receipts, letterheads, signatures
+#
+# Tesseract reads such a page line by line, straight across the wide spaces. Here the lines are
+# cut again at the wide spaces, and lines below each other whose pieces stand in the same columns
+# form a group:
+#
+#     3 columns or more          a table        -> "Printing. Monday: 10:00. Friday: 11:00."
+#     2 columns, left-aligned    a price list   -> "Black coffee, 25.000."
+#     2 columns, centred, or
+#     only 2-3 lines             side by side   -> the whole left block, then the right block
+#
+# Tesseract often cuts such a table into vertical columns by itself and can even drop the column with
+# the prices. So find_regions() first looks for them in the image (3 rows or more of short pieces in
+# the same columns); each region is cut out and read separately as one block (psm 6), like the tables
+# with ruling lines in part 4.
+#
+# Normal text never comes here: columns of a newspaper are different blocks for Tesseract, so
+# their lines have no wide space inside. Everything else goes to split_items().
+# ========================================================================================
+WIDE = 1.6                      # a space wider than this x letter height separates two pieces
+
+
+def _pieces(words, h):
+    """One printed line -> pieces {x0, x1, text} between wide spaces."""
+    words = sorted(words, key=lambda w: w["x"])
+    out = [[words[0]]]
+    for a, b in zip(words, words[1:]):
+        if b["x"] - a["x"] - a["w"] > WIDE * h:
+            out.append([])
+        out[-1].append(b)
+    return [{"x0": p[0]["x"], "x1": max(w["x"] + w["w"] for w in p), "text": " ".join(w["text"] for w in p)}
+            for p in out]
+
+
+def _tess_lines(words):
+    """Tesseract's lines in its reading order: {par, y0, y1, h, pieces, text}."""
+    groups, order = {}, []
+    for w in words:
+        k = (w["block"], w["par"], w["line"])
+        if k not in groups:
+            groups[k] = []
+            order.append(k)
+        groups[k].append(w)
+    page_h = statistics.median(w["h"] for w in words) if words else 1
+    out = []
+    for k in order:
+        ws = groups[k]
+        h = max(statistics.median(w["h"] for w in ws), 0.7 * page_h)
+        out.append({"par": k[:2], "y0": min(w["y"] for w in ws), "y1": max(w["y"] + w["h"] for w in ws), "h": h,
+                    "pieces": _pieces(ws, h), "text": " ".join(w["text"] for w in ws)})
+    return out
+
+
+def _columns(rows, gap):
+    """x ranges covered by the pieces of all rows, merged when they overlap: the columns."""
+    spans = sorted((p["x0"], p["x1"]) for r in rows for p in r["pieces"])
+    cols = [list(spans[0])]
+    for a, b in spans[1:]:
+        if a < cols[-1][1] + gap:
+            cols[-1][1] = max(cols[-1][1], b)
+        else:
+            cols.append([a, b])
+    return cols
+
+
+def _group(lines, i):
+    """The longest group of aligned lines that starts at line i -> (rows, columns) or None."""
+    best, need = None, len(lines[i]["pieces"])
+    if need < 2:
+        return None
+    rows = [lines[i]]
+    for ln in lines[i + 1:] + [None]:
+        cols = _columns(rows, 0.5 * rows[0]["h"])
+        # every row must keep its pieces apart: as many columns as the fullest row has pieces
+        if len(cols) < max(len(r["pieces"]) for r in rows):
+            break
+        if len(rows) >= 2 and len(cols) >= 2:
+            best = (list(rows), cols)
+        if ln is None or len(ln["pieces"]) < 2 or not 0 < ln["y0"] - rows[-1]["y0"] < \
+                (9 if len(ln["pieces"]) == len(rows[-1]["pieces"]) == 2 else 5) * rows[-1]["h"]:   # room to sign
+            break
+        rows.append(ln)
+    return best
+
+
+def _cells(row, cols):
+    cells = [""] * len(cols)
+    for p in row["pieces"]:
+        c = next(k for k, (a, b) in enumerate(cols) if a <= p["x0"] <= b)
+        cells[c] = f"{cells[c]} {p['text']}".strip()
+    return cells
+
+
+def _side_by_side(rows, cols):
+    """Two blocks to read one after the other, not two columns of a table?"""
+    if len(cols) != 2 or any(NUMBER.match(p["text"]) for r in rows for p in r["pieces"]):
+        return False                                    # "A. ...   B. ..." is read across
+    right = [r["pieces"][-1] for r in rows]
+    left = [r["pieces"][0] for r in rows]
+    if any(p["text"].endswith(":") for p in left):      # "Name:     Peter"
+        return False
+    if sum(not re.search(r"[^\W\d]{2}", p["text"]) for p in right) >= 0.5 * len(right):
+        return False                                    # prices, times
+    if len(rows) <= 2:
+        return True
+
+    def spread(ps, f):
+        return max(map(f, ps)) - min(map(f, ps))
+    h = rows[0]["h"]
+    centre = [spread(ps, lambda p: (p["x0"] + p["x1"]) / 2) for ps in (left, right)]
+    start = [spread(ps, lambda p: p["x0"]) for ps in (left, right)]
+    return len(rows) <= 6 and max(centre) < h and max(start) > max(centre)
+
+
+def _is_header(cells):
+    """The first row names the columns: no digits in it, except in the first cell."""
+    return all(c and not re.search(r"\d", c) for c in cells[1:])
+
+
+def _stop(s):
+    return s if s[-1:] in ".!?:" else s + "."
+
+
+def _speak(rows, cols, style):
+    cells = [_cells(r, cols) for r in rows]
+    if _side_by_side(rows, cols):
+        return [join_lines([_stop(c[k]) for c in cells if c[k]]) for k in (0, 1)]
+    if len(cols) >= 3 and _is_header(cells[0]) and style == "header":
+        return table_paragraphs(cells, "header")
+    out = []
+    for c in cells:
+        c = [x for x in c if x]
+        out.append(_stop(c[0] + "".join((" " if a.endswith(":") else ", ") + b for a, b in zip(c, c[1:]))))
+    return out
+
+
+def paragraphs(words, cfg, leaders=False):
+    """Words of Tesseract -> list of paragraphs / items, in Tesseract's reading order."""
     if not words:
-        return [], {"columns": 0, "mean_conf": 0.0, "n_words": 0, "removed": []}
-    lines, med_h = build_lines(words, cfg.get("gap_factor", 1.2))
-    min_conf = cfg.get("min_line_conf", 30)
-    junk = [ln["text"] for ln in lines if is_junk(ln, min_conf)]
-    lines = [ln for ln in lines if not is_junk(ln, min_conf)]
-    lines, removed = remove_page_number(lines, page_h)
-    ordered, ncols = order_lines(lines, cfg.get("wide_ratio", 0.6),
-                                 cfg.get("col_gap_factor", 0.8), med_h)
-    paras = to_paragraphs(ordered, med_h, cfg.get("para_gap", 0.8))
+        return []
+    lines = _tess_lines(words)
+    style = (cfg.get("table") or {}).get("style", "header")
+    out, normal, i = [], [], 0
+
+    def flush():
+        for k, ln in enumerate(normal):                 # lines of one paragraph together
+            if k == 0 or ln["par"] != normal[k - 1]["par"]:
+                pars.append([])
+            pars[-1].append(ln["text"])
+        for p in pars:
+            out.extend(" ".join(g) for g in split_items(p, leaders))
+        pars.clear()
+        normal.clear()
+    pars = []
+    while i < len(lines):
+        g = _group(lines, i)
+        if g and (len(g[1]) == 2 or len(g[0]) >= 3) and not all(NUMBER.match(r["text"]) for r in g[0]):
+            flush()
+            out += _speak(*g, style)
+            i += len(g[0])
+        else:
+            normal.append(lines[i])
+            i += 1
+    flush()
+    return out
+
+
+# find the regions in the image
+def _image_lines(gray):
+    """Rows of ink pieces, top to bottom: like _tess_lines(), but from the image, without text."""
+    bw = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 51, 25)
+    st = cv2.connectedComponentsWithStats(bw)[2][1:]
+    H, W = gray.shape
+    letters = st[(st[:, 3] >= 0.004 * max(H, W)) & (st[:, 3] < 0.06 * max(H, W)) & (st[:, 2] < 4 * st[:, 3])]
+    if len(letters) < 20:
+        return []
+    h = float(np.percentile(letters[:, 3], 60))              # between a small and a capital letter
+    joined = cv2.morphologyEx(bw, cv2.MORPH_CLOSE, np.ones((1, int(WIDE * h) | 1), np.uint8))
+    joined = cv2.morphologyEx(joined, cv2.MORPH_CLOSE, np.ones((max(3, int(0.3 * h)) | 1, 1), np.uint8))
+    boxes = [b for b in cv2.connectedComponentsWithStats(joined)[2][1:].tolist()
+             if b[3] >= 0.6 * h and b[2] >= 0.3 * h]
+    rows = []
+    for x, y, w, bh, _ in sorted(boxes, key=lambda b: b[1] + b[3] / 2):
+        cy = y + bh / 2
+        if rows and abs(cy - rows[-1]["cy"]) < 0.6 * h:
+            r = rows[-1]
+        else:
+            r = {"cy": cy, "y0": y, "y1": y + bh, "h": h, "pieces": []}
+            rows.append(r)
+        r["y0"], r["y1"] = min(r["y0"], y), max(r["y1"], y + bh)
+        r["pieces"].append({"x0": x, "x1": x + w})
+    for r in rows:
+        r["pieces"].sort(key=lambda p: p["x0"])
+    return rows
+
+
+def find_regions(gray, min_rows=3):
+    """[{"box": (x0, y0, x1, y1), "rows", "cols"}] of the tables without ruling lines. Columns of normal text are not
+    taken: their pieces are long. Here every column after the first must be short (a price, a time,
+    one or two words)."""
+    rows, out, i = _image_lines(gray), [], 0
+    while i < len(rows):
+        g = _group(rows, i)
+        if g is None or len(g[0]) < min_rows:
+            i += 1
+            continue
+        rs, cols = g
+        h = rs[0]["h"]
+        width = [statistics.median([p["x1"] - p["x0"] for r in rs for p in r["pieces"] if a <= p["x0"] <= b])
+                 for a, b in cols]
+        flat = all(0.7 * h < r["y1"] - r["y0"] < 2.6 * h for r in rs) \
+            and all(b["cy"] - a["cy"] > 1.2 * h for a, b in zip(rs, rs[1:]))      # lines of print, not specks
+        longest = max(p["x1"] - p["x0"] for r in rs for p in r["pieces"])        # a line of normal text
+        full = sum(len(r["pieces"]) for r in rs) >= 0.6 * len(rs) * len(cols)       # most cells are there
+        if flat and full and longest < 28 * h and width[0] < 25 * h and max(width[1:]) < 11 * h:
+            above = rows[i - 1] if i else None               # column names that stand closer than the columns
+            if (above and len(cols) >= 3 and len(above["pieces"]) >= 2 and rs[0]["cy"] - above["cy"] < 4 * h
+                    and 0.7 * h < above["y1"] - above["y0"] < 2.6 * h):
+                rs = [{**above, "pieces": [{"x0": a, "x1": b} for a, b in cols]}] + rs
+            pad = int(0.5 * h)
+            out.append({"rows": rs, "cols": cols, "box": (
+                max(0, cols[0][0] - pad), max(0, rs[0]["y0"] - pad),
+                min(gray.shape[1], cols[-1][1] + pad), min(gray.shape[0], rs[-1]["y1"] + pad))})
+        i += len(rs)
+    return out
+
+
+def _fill(region, words):
+    """Put the words of a region into the ink pieces found in the image (nearest row, then nearest piece)."""
+    for r in region["rows"]:
+        for p in r["pieces"]:
+            p["words"] = []
+    for w in words:
+        cx, cy = w["x"] + w["w"] / 2, w["y"] + w["h"] / 2
+        r = min(region["rows"], key=lambda r: abs(r["cy"] - cy))
+        p = min(r["pieces"], key=lambda p: max(p["x0"] - cx, cx - p["x1"], 0))
+        p["words"].append(w)
+    rows = []
+    for r in region["rows"]:
+        ps = [{**p, "text": " ".join(w["text"] for w in sorted(p["words"], key=lambda w: w["x"]))}
+              for p in r["pieces"] if p["words"]]
+        if ps:
+            rows.append({**r, "pieces": ps})
+    return rows
+
+
+def read_page(gray, cfg, ocr_fn, leaders=False):
+    """The whole page -> (paragraphs, number of regions). ocr_fn(image, psm=None) -> words."""
+    regions = find_regions(gray)
+    if not regions:
+        return paragraphs(ocr_fn(gray), cfg, leaders), 0
+    style = (cfg.get("table") or {}).get("style", "header")
+    page, inside, pad = gray.copy(), [], 20
+    for reg in regions:
+        x0, y0, x1, y1 = reg["box"]
+        paper = int(np.percentile(gray[y0:y1, x0:x1], 90))
+        crop = cv2.copyMakeBorder(gray[y0:y1, x0:x1], pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=paper)
+        words = [{**w, "x": w["x"] + x0 - pad, "y": w["y"] + y0 - pad} for w in ocr_fn(crop, 6)]
+        confs = [w["conf"] for w in words if w["conf"] >= 0]
+        if not confs or statistics.mean(confs) < 60:         # specks, a pattern: not a table
+            inside.append(None)
+            continue
+        inside.append(_fill(reg, words))
+        page[y0:y1, x0:x1] = paper
+    regions = [r for r, rows in zip(regions, inside) if rows is not None]
+    inside = [rows for rows in inside if rows is not None]
+    if not regions:
+        return paragraphs(ocr_fn(gray), cfg, leaders), 0
+    # Few lines left (a menu, a receipt): automatic page layout drops them, so read them as one block.
+    left = [r for r in _image_lines(page) if r["y1"] - r["y0"] < 2.6 * r["h"]]
+    few = len(left) <= 10 and all(len(r["pieces"]) == 1 for r in left)
+    pieces = [[] for _ in range(len(regions) + 1)]            # text before region 1, between, after
+    for w in ocr_fn(page, 6 if few else None):
+        pieces[sum(r["box"][1] <= w["y"] + w["h"] / 2 for r in regions)].append(w)
+    out = paragraphs(pieces[0], cfg, leaders)
+    for reg, rows, rest in zip(regions, inside, pieces[1:]):
+        if rows:
+            out += _speak(rows, reg["cols"], style)
+        out += paragraphs(rest, cfg, leaders)
+    return out, len(regions)
+
+
+# ========================================================================================
+# 4. RULED TABLES: read cell by cell
+#
+# Problem
+#     Tesseract and order_words() read a page line by line. In a table one line of the
+#     image crosses several cells, so the text of neighbouring cells gets mixed:
+#         "Network Managed / Private IP network Public Internet. type controlled by a provider."
+#     and the ruling lines are read as "|" (docs/nhat-ky-loi.md E15).
+#
+# Idea (one step each)
+#  1. Find the ruling lines. Turn the dark pixels white (adaptive threshold). Keep
+#     only long, thin horizontal runs (opening with a wide, flat kernel) and long,
+#     thin vertical runs (opening with a tall, narrow kernel). Letters are short,
+#     so they disappear; only the lines stay.
+#  2. A table is a group of lines that touch each other, with at least 2 rows
+#     and at least one row cut into 2 or more cells.
+#  3. Rows: the horizontal lines inside the table. Cells: inside each row, the
+#     vertical lines that cross that row (so a merged cell in one row is fine).
+#  4. Erase the lines (paint them white; without them there is no "|"). Run Tesseract on the
+#     page with the tables painted white, and separately on every table, cut out, as ONE block
+#     of text (table.psm: 6). On the whole page Tesseract skips short words that stand alone in
+#     a cell ("4", "Yes"): a real page lost 18 of 45 cells (docs/nhat-ky-loi.md E19).
+#     table.psm: 0 = one OCR of the whole page, as before 28/12.
+#  5. A word whose centre is inside a cell belongs to that cell. Words outside the
+#     tables are ordered as before (Tesseract's order, or order_words()), in pieces
+#     above / between / below the tables.
+#  6. Speak the table row by row. The header is the first row that has the usual
+#     number of cells. table.style in config.yaml:
+#         header  header row once, then for every row: its first cell, then
+#                 "column name: cell" for the other cells (default; the listener
+#                 always knows which column a value belongs to)
+#                     "Feature, IPTV, OTT."
+#                     "Network type. IPTV: Managed / Private IP network controlled
+#                      by a provider. OTT: Public Internet."
+#         cells   every row: its cells one after another.
+#
+# A page without a table gives None, and ocr.page_text() reads it exactly as before.
+# ========================================================================================
+END = ".!?:;"
+
+TABLE_DEFAULTS = {
+    "enabled": False,
+    "style": "header",        # header | cells
+    "psm": 6,                 # Tesseract page mode for a table cut out of the page; 0 = whole page once
+    "scale": 0.5,             # find the lines on a smaller image (faster); 1.0 = full size
+    "h_len": 0.06,            # shortest horizontal line, as a part of the page width
+    "v_len": 0.02,            # shortest vertical line piece, as a part of the page height
+    "line_cover": 0.5,        # a horizontal line must cover this part of the table width
+    "min_row": 0.008,         # lowest row, as a part of the page height
+    "min_cell": 0.02,         # narrowest cell, as a part of the page width
+    "min_width": 0.15,        # narrowest table, as a part of the page width
+    "min_rows": 2,            # fewest rows of a table
+    "max_thick": 0.0045,      # thickest line, as a part of the (small) image size, at least 7 px; thicker = filled area
+}
+
+
+def table_options(cfg):
+    o = dict(TABLE_DEFAULTS)
+    o.update((cfg or {}).get("table", {}) or {})
+    return o
+
+
+# step 1: lines
+def line_masks(gray, o=None):
+    """Return (horizontal, vertical) line masks (uint8 0/255) at the size of `gray`."""
+    o = o or TABLE_DEFAULTS
+    H, W = gray.shape[:2]
+    s = float(o.get("scale", 0.5))
+    small = cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s != 1 else gray
+    h, w = small.shape
+    block = max(15, (int(0.012 * max(h, w)) // 2) * 2 + 1)
+    bw = cv2.adaptiveThreshold(small, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, block, 10)
+
+    hl = max(10, int(o["h_len"] * w))
+    vl = max(10, int(o["v_len"] * h))
+    # Thicken across the line first (3 px), so a thin line that is slightly tilted or wavy in a
+    # photo stays one long run. No thickening ALONG the line: that would glue the letters of a
+    # word into one long run.
+    hor = cv2.dilate(bw, np.ones((3, 1), np.uint8))
+    hor = cv2.morphologyEx(hor, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (hl, 1)))
+    ver = cv2.dilate(bw, np.ones((1, 3), np.uint8))
+    ver = cv2.morphologyEx(ver, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, vl)))
+    # A ruling line is THIN. A wide dark area (a filled header cell, the dark background next to the
+    # page edge, a photo) also survives the opening: remove whatever is thicker than t pixels.
+    # The 3 px thickening above adds 2 px at every image size, so t must not shrink with a smaller
+    # page: at long_side 2400 it was 5, and normal lines of a photo were removed (E17). Never below 7.
+    t = max(7, round(o.get("max_thick", 0.0045) * max(h, w)))
+    thick_h = cv2.dilate(cv2.erode(hor, np.ones((t, 1), np.uint8)), np.ones((t + 4, 3), np.uint8))
+    thick_v = cv2.dilate(cv2.erode(ver, np.ones((1, t), np.uint8)), np.ones((3, t + 4), np.uint8))
+    hor[thick_h > 0] = 0
+    ver[thick_v > 0] = 0
+    m = max(2, int(0.01 * min(h, w)))                 # the page edge (dark background) is not a table line
+    for mask in (hor, ver):
+        mask[:m, :] = 0
+        mask[-m:, :] = 0
+        mask[:, :m] = 0
+        mask[:, -m:] = 0
+    if s != 1:
+        hor = cv2.resize(hor, (W, H), interpolation=cv2.INTER_NEAREST)
+        ver = cv2.resize(ver, (W, H), interpolation=cv2.INTER_NEAREST)
+    return hor, ver
+
+
+def _runs(flags, max_gap=2):
+    """Positions where flags is True, grouped: [(start, end)] (end inclusive)."""
+    idx = np.flatnonzero(flags)
+    if idx.size == 0:
+        return []
+    runs, start, prev = [], idx[0], idx[0]
+    for i in idx[1:]:
+        if i - prev > max_gap + 1:
+            runs.append((int(start), int(prev)))
+            start = i
+        prev = i
+    runs.append((int(start), int(prev)))
+    return runs
+
+
+def _cuts(lines, lo, hi, min_size):
+    """Line positions (run centres) -> sorted borders. The table edge (lo / hi) is used only
+    where no line is close to it (in a photo the outer line is a little inside the box).
+    Two lines closer than min_size count as one."""
+    out = []
+    pos = sorted((a + b) // 2 for a, b in lines)
+    if not pos or pos[0] - lo >= min_size:
+        out.append(lo)
+    for c in pos:
+        if out and c - out[-1] < min_size:
+            continue
+        out.append(c)
+    if hi - out[-1] >= min_size or len(out) == 1:
+        out.append(hi)
+    return out
+
+
+# 2-3. tables
+def find_tables(gray, o=None):
+    """Return (tables, hor, ver). A table: {"box": (x0, y0, x1, y1), "rows": [[cell box, ...], ...]}."""
+    o = o or TABLE_DEFAULTS
+    if gray.ndim == 3:
+        gray = cv2.cvtColor(gray, cv2.COLOR_BGR2GRAY)
+    H, W = gray.shape
+    hor, ver = line_masks(gray, o)
+    grid = cv2.dilate(cv2.bitwise_or(hor, ver), np.ones((7, 7), np.uint8))
+    n, _, stats, _ = cv2.connectedComponentsWithStats(grid, 8)
+    min_row, min_cell = max(8, int(o["min_row"] * H)), max(10, int(o["min_cell"] * W))
+    tables = []
+    for k in range(1, n):
+        x, y, w, h, _ = stats[k]
+        if w < o["min_width"] * W or h < 2 * min_row:
+            continue
+        x0, y0, x1, y1 = x, y, x + w, y + h
+        hb = hor[y0:y1, x0:x1] > 0
+        hlines = [(a + y0, b + y0) for a, b in _runs(hb.sum(axis=1) >= o["line_cover"] * w)]
+        if not hlines:
+            continue
+        ys = _cuts(hlines, y0, y1, min_row)
+        rows = []
+        for ya, yb in zip(ys, ys[1:]):
+            pad = max(2, (yb - ya) // 6)
+            band = ver[ya + pad: yb - pad, x0:x1] > 0
+            if band.shape[0] == 0:
+                continue
+            vlines = [r for r in _runs(band.mean(axis=0) >= 0.6, max_gap=3)
+                      if r[1] - r[0] <= 0.02 * W]               # a line, not a filled area
+            xs = _cuts([(a + x0, b + x0) for a, b in vlines], x0, x1, min_cell)
+            rows.append([(xa, ya, xb, yb) for xa, xb in zip(xs, xs[1:])])
+        if _looks_like_table(gray, rows, o):
+            tables.append({"box": (int(x0), int(y0), int(x1), int(y1)), "rows": rows})
+    tables.sort(key=lambda t: t["box"][1])
+    return tables, hor, ver
+
+
+def _looks_like_table(gray, rows, o):
+    """Reject groups of lines that are not a table (page edges, a photo, a box around a paragraph):
+     - at least min_rows rows, and the usual number of cells per row is >= 2 and found in
+       at least half of the rows (a real table has regular columns);
+     - most cells are paper inside: bright, with little ink (a photo or the background is not)."""
+    if len(rows) < int(o.get("min_rows", 2)):
+        return False
+    usual, n_usual = Counter(len(r) for r in rows).most_common(1)[0]
+    if usual < 2 or n_usual < 0.5 * len(rows):
+        return False
+    good = total = 0
+    for row in rows:
+        for x0, y0, x1, y1 in row:
+            dx, dy = (x1 - x0) // 6, (y1 - y0) // 6
+            inner = gray[y0 + dy: y1 - dy, x0 + dx: x1 - dx]
+            if inner.size == 0:
+                continue
+            total += 1
+            good += np.median(inner) >= 150 and (inner < 100).mean() <= 0.3
+    return total > 0 and good >= 0.7 * total
+
+
+def erase_lines(gray, hor, ver, tables, near=15):
+    """Paint the ruling lines of the tables with paper colour, so Tesseract does not read them
+    as "|". Only line pixels close to a row or cell border are painted: a letter like "I" that
+    happens to look like a short line piece stays."""
+    out = gray.copy() if gray.ndim == 2 else cv2.cvtColor(gray, cv2.COLOR_BGR2GRAY)
+    mask = np.zeros_like(hor)
+    for t in tables:
+        x0, y0, x1, y1 = t["box"]
+        for row in t["rows"]:
+            ya, yb = row[0][1], row[0][3]
+            for y in (ya, yb):                                   # row borders
+                a, b = max(0, y - near), y + near + 1
+                mask[a:b, x0:x1] |= hor[a:b, x0:x1]
+            for cx in {c[0] for c in row} | {c[2] for c in row}:  # cell borders
+                a, b = max(0, cx - near), cx + near + 1
+                mask[ya:yb, a:b] |= ver[ya:yb, a:b]
+    mask = cv2.dilate(mask, np.ones((5, 5), np.uint8))
+    out[mask > 0] = 255
+    return out
+
+
+# step 5: words -> cells
+def _centre(w):
+    return w["x"] + w["w"] / 2, w["y"] + w["h"] / 2
+
+
+def _inside(px, py, box):
+    x0, y0, x1, y1 = box
+    return x0 <= px < x1 and y0 <= py < y1
+
+
+def cell_text(words):
+    """Words of one cell -> text: lines top to bottom, words left to right."""
+    if not words:
+        return ""
+    med_h = statistics.median(w["h"] for w in words) or 1
+    words = sorted(words, key=lambda w: _centre(w)[1])
+    lines, cur, cur_y = [], [], None
+    for w in words:
+        cy = _centre(w)[1]
+        if cur and abs(cy - cur_y) > 0.6 * med_h:
+            lines.append(cur)
+            cur = []
+        cur.append(w)
+        cur_y = sum(_centre(v)[1] for v in cur) / len(cur)
+    lines.append(cur)
+    texts = [" ".join(w["text"] for w in sorted(ln, key=lambda w: w["x"])) for ln in lines]
+    return join_lines(texts)
+
+
+def assign(words, tables):
+    """Split words: cells[t][r][c] = list of words, rest = words outside all tables."""
+    cells = [[[[] for _ in row] for row in t["rows"]] for t in tables]
+    rest = []
+    for w in words:
+        px, py = _centre(w)
+        placed = False
+        for ti, t in enumerate(tables):
+            if not _inside(px, py, t["box"]):
+                continue
+            for ri, row in enumerate(t["rows"]):
+                for ci, box in enumerate(row):
+                    if _inside(px, py, box):
+                        cells[ti][ri][ci].append(w)
+                        placed = True
+                        break
+                if placed:
+                    break
+            placed = True                       # inside the table box (maybe on a line): not body text
+            break
+        if not placed:
+            rest.append(w)
+    return cells, rest
+
+
+# step 6: speak
+def _end(s):
+    s = s.strip().rstrip(",").strip()
+    return s if not s or s[-1] in END else s + "."
+
+
+def _bare(s):
+    return s.strip().rstrip(END + ",").strip()
+
+
+def table_paragraphs(rows, style="header"):
+    """rows: list of rows, each a list of cell texts -> list of paragraphs (one per row)."""
+    rows = [r for r in rows if any(c.strip() for c in r)]
+    if not rows:
+        return []
+    usual = Counter(len(r) for r in rows).most_common(1)[0][0]
+    head_i = next(i for i, r in enumerate(rows) if len(r) == usual)
+    if style != "header" or usual < 2 or len(rows) - head_i < 2:
+        return [" ".join(_end(c) for c in r if c.strip()) for r in rows]
+    header = rows[head_i]
+    out = [" ".join(_end(c) for c in r if c.strip()) for r in rows[:head_i]]   # title rows
+    out.append(", ".join(_bare(c) for c in header if c.strip()) + ".")
+    for r in rows[head_i + 1:]:
+        if len(r) != usual:
+            out.append(" ".join(_end(c) for c in r if c.strip()))
+            continue
+        parts = [_end(r[0])] if r[0].strip() else []
+        for h, c in zip(header[1:], r[1:]):
+            if c.strip():
+                parts.append(f"{_bare(h)}: {_end(c)}" if _bare(h) else _end(c))
+        out.append(" ".join(parts))
+    return [p for p in out if p]
+
+
+def _body_paragraphs(words, img_shape, cfg):
+    """Words outside the tables -> paragraphs, with the reading order chosen in layout.method."""
+    if not words:
+        return []
+    lay = cfg.get("layout", {}) or {}
+    if lay.get("method", "tesseract") == "xycut":
+        return order_words(words, img_shape, lay)[0]
+    if lay.get("lists", True) and lay.get("aligned", True):
+        return paragraphs(words, cfg)
+    # Tesseract's own order: block / paragraph / line ids
+    paras, order = {}, []
+    for w in words:
+        key = (w["block"], w["par"])
+        if key not in paras:
+            paras[key] = {}
+            order.append(key)
+        paras[key].setdefault(w["line"], []).append(w["text"])
+    out = []
+    for k in order:
+        lines = [" ".join(t) for t in paras[k].values()]
+        out += [join_lines(g) for g in (split_items(lines) if lay.get("lists", True) else [lines])]
+    return out
+
+
+def ocr_table(clean, table, ocr_fn, psm, border=20):
+    """OCR of one table, cut out of the page (lines already erased), with a white border.
+    Returns its words with the boxes in page coordinates."""
+    x0, y0, x1, y1 = table["box"]
+    crop = cv2.copyMakeBorder(clean[y0:y1, x0:x1], border, border, border, border,
+                              cv2.BORDER_CONSTANT, value=255)
+    return [{**w, "x": w["x"] + x0 - border, "y": w["y"] + y0 - border} for w in ocr_fn(crop, psm)]
+
+
+# main
+def read_with_tables(img, cfg, ocr_fn):
+    """img: clean page. ocr_fn(image, psm=None) -> words (ocr.ocr_words with the language already
+    set; psm None = ocr.psm of config.yaml).
+    Returns (None, info) when the page has no table, else (paragraphs, info)."""
+    o = table_options(cfg)
+    gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    t = time.perf_counter()
+    tables, hor, ver = find_tables(gray, o)
+    t_find = time.perf_counter() - t
+    if not tables:
+        return None, {"tables": 0, "t_table_s": round(t_find, 3)}
+    clean = erase_lines(gray, hor, ver, tables)
+    if o["psm"]:
+        in_tables = [w for tb in tables for w in ocr_table(clean, tb, ocr_fn, o["psm"])]
+        cells, _ = assign(in_tables, tables)
+        for tb in tables:                              # the page without its tables
+            x0, y0, x1, y1 = tb["box"]
+            clean[y0:y1, x0:x1] = 255
+        rest = ocr_fn(clean)
+        words = in_tables + rest
+    else:
+        words = ocr_fn(clean)
+        cells, rest = assign(words, tables)
+
+    pieces = [[] for _ in range(len(tables) + 1)]      # body text before table 1, between, after
+    for w in rest:
+        cy = _centre(w)[1]
+        k = sum(1 for tb in tables if tb["box"][1] <= cy)
+        pieces[k].append(w)
+    paras = []
+    for k in range(len(tables) + 1):
+        paras += _body_paragraphs(pieces[k], img.shape, cfg)
+        if k < len(tables):
+            rows = [[cell_text(c) for c in row] for row in cells[k]]
+            paras += table_paragraphs(rows, o.get("style", "header"))
     confs = [w["conf"] for w in words if w["conf"] >= 0]
-    return paras, {"columns": ncols,
-                   "mean_conf": round(sum(confs) / len(confs), 1) if confs else 0.0,
-                   "n_words": len(words), "removed": removed + junk}
+    info = {"tables": len(tables),
+            "table_cells": sum(len(r) for tb in tables for r in tb["rows"]),
+            "t_table_s": round(t_find, 3),
+            "mean_conf": round(sum(confs) / len(confs), 1) if confs else 0.0}
+    return paras, info
 
 
 if __name__ == "__main__":
-    # Try:  python code/layout.py dataset/en/en_p07_L1_A0.jpg
     import sys
-    import cv2
     import config
-    from ocr import ocr_words
-    from preprocess import preprocess
+    from ocr import page_text
+    from pipeline import clean_page, find_page
     cfg = config.load()
     img = cv2.imread(sys.argv[1])
-    clean, _ = preprocess(img, cfg["preprocess"]["steps"], cfg["preprocess"]["long_side"])
-    lang = sys.argv[2] if len(sys.argv) > 2 else config.lang_info(cfg)["ocr"]
-    paras, info = order_words(ocr_words(clean, lang), clean.shape, cfg.get("layout"))
+    if img is None:
+        raise SystemExit(f"Cannot read {sys.argv[1]}")
+    if "--clean" in sys.argv:
+        img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    else:
+        page, _ = find_page(img, cfg)
+        img, _ = clean_page(page if page is not None else img, cfg)
+    text, info = page_text(img, cfg)
     print(info)
-    for p in paras:
-        print("-", p[:100] + ("..." if len(p) > 100 else ""))
+    print(text)

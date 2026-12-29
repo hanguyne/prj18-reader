@@ -1,5 +1,5 @@
 """
-eval_tables.py - are tables read cell by cell, in the right order?  (WP2, table.py)
+eval_tables.py - are tables read cell by cell, in the right order?  (WP2, layout.py part 4)
 
     python tools/make_table_pages.py              # once: the test pages + answers
     python eval/eval_tables.py                    # all pages in dataset/tables/
@@ -11,7 +11,7 @@ Images (dataset/tables/):
     real_*.jpg      real photos, answer typed by hand in real_*.json
 Answer: <id>.json  blocks = paragraphs and tables (rows of cell texts), in reading order.
 
-Every image is read twice: table.enabled false (as before) and true (table.py).
+Every image is read twice: table.enabled false (as before) and true (layout.py part 4).
 Measures (one idea each):
     cells    share of table cells found WHOLE in the text (its words one after another,
              >= 80 % alike). A cell mixed with its neighbour line by line is not found.

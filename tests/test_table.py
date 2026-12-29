@@ -1,5 +1,5 @@
 """
-test_table.py - check reading tables cell by cell (code/table.py, docs/nhat-ky-loi.md E15).
+test_table.py - check reading tables cell by cell (code/layout.py, part 4, docs/nhat-ky-loi.md E15).
 
     python tests/test_table.py          # must print ALL PASS
 
@@ -30,7 +30,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
-import table as tb                                        # noqa: E402
+import layout as tb                                       # noqa: E402
 
 fails = []
 

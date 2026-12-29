@@ -42,6 +42,7 @@ preprocess:
                                   # v1 = the old finder: set  page_finder: v1  to go back.
   page_min_area: 0.10             # v2: smallest page, as a part of the photo (v1 used 0.25)
   page_ratio_tol: 0.15            # v2: allowed difference of short/long side from A4 (0.707); 0 = off
+  page_other_sizes: true          # no A4-shaped page: look for a receipt, card, leaflet ... (find_other_paper); false = A4 only
   page_angle_tol: 15              # v2: allowed difference of each corner from 90 degrees; 0 = off
   shear_min_change: 0.3           # shear: only act when the line angle changes by >= this many degrees from top to bottom
   shear_bands: 8                  # shear: number of horizontal bands in which the line angle is measured
@@ -64,7 +65,9 @@ layout:                           # reading order (WP2), code/layout.py
   min_line_conf: 30               # lines below this confidence with <= 3 letters are junk
   lists: true                     # list items, answers A B C D, contents and form lines are read one by one
                                   # (method tesseract); false = joined like normal text, as before 28/12
-table:                            # tables with ruling lines, read cell by cell (code/table.py, docs/nhat-ky-loi.md E15)
+  aligned: true                   # tables without ruling lines, price lists, letterheads, signatures (code/layout.py, part 3);
+                                  # false = read straight across, as before
+table:                            # tables with ruling lines, read cell by cell (code/layout.py, part 4, docs/nhat-ky-loi.md E15)
   enabled: true                   # false = read tables line by line as before (cells get mixed)
   style: header                   # header = header row once, then "column name: cell" in every row
                                   # cells  = only the cells of each row, one after another

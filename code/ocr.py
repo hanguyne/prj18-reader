@@ -7,7 +7,7 @@ ocr_words()  every word with its box and confidence -> layout.py puts the
 page_text()  chooses one of the two with  layout.method  in config.yaml
              (xycut = layout.py, tesseract = Tesseract's own order).
              With  table.enabled: true  it first looks for tables with ruling
-             lines (table.py); a page with a table is read cell by cell, a page
+             lines; a page with a table is read cell by cell, a page
              without one exactly as before.
 
 Which trained model ("tessdata") is used  (ocr.tessdata in config.yaml):
@@ -102,7 +102,7 @@ def ocr_words(img, lang="eng", oem=1, psm=3, tdir=None, stop=None):
 
 def page_text(img, cfg, lang=None, stop=None):
     """OCR + reading order (stop: see run_tesseract). Returns (text with one paragraph per line, info)."""
-    from layout import order_words
+    from layout import close_leaders, order_words, read_page, read_with_tables
     tess_lang = config.lang_info(cfg, lang)["ocr"]
     oc = cfg["ocr"]
     tdir = tessdata_dir(cfg)
@@ -111,8 +111,7 @@ def page_text(img, cfg, lang=None, stop=None):
     method = cfg.get("layout", {}).get("method", "tesseract")
     t = time.perf_counter()
     t_table = None
-    if (cfg.get("table") or {}).get("enabled"):        # tables with ruling lines: cell by cell (table.py)
-        from table import read_with_tables
+    if (cfg.get("table") or {}).get("enabled"):        # tables with ruling lines: cell by cell
         paras, tinfo = read_with_tables(
             img, cfg, lambda im, psm=None: ocr_words(im, tess_lang, oc["oem"], psm or oc["psm"], tdir, stop))
         if paras is not None:
@@ -120,8 +119,14 @@ def page_text(img, cfg, lang=None, stop=None):
             return "\n".join(paras), tinfo
         t_table = tinfo["t_table_s"]                    # no table: read the page as before
     if method == "tesseract":
-        text = ocr_text(img, tess_lang, oc["oem"], oc["psm"], tdir, stop,
-                        cfg.get("layout", {}).get("lists", True))
+        lay = cfg.get("layout", {}) or {}
+        if lay.get("lists", True) and lay.get("aligned", True):       # tables without lines, letterheads
+            page, n = close_leaders(img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
+            paras, regions = read_page(
+                page, cfg, lambda im, psm=None: ocr_words(im, tess_lang, oc["oem"], psm or oc["psm"], tdir, stop), n > 0)
+            text = "\n".join(paras)
+        else:
+            text = ocr_text(img, tess_lang, oc["oem"], oc["psm"], tdir, stop, lay.get("lists", True))
         info = {}
     else:
         words = ocr_words(img, tess_lang, oc["oem"], oc["psm"], tdir, stop)
